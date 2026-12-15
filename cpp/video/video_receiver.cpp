@@ -132,9 +132,13 @@ namespace rm_terminal
             return false;
         }
         decoder_.setProgram(executable);
-        // Software HEVC decode at 640x360: the raw pipe carries frameWidth x frameHeight
-        // BGR24, and two decoder threads plus low_delay keep the picture close to the
-        // official client without flooding the pipe. 1080p BGR24 is 373 MB/s at 60 fps.
+        // Decode at full 1920×1080 (or the endpoint's configured size): during dart
+        // blinding the video page is the operator's backup screen, so the full-screen
+        // pane must get real detail instead of a 640×360 image stretched to 1080p.
+        // The raw pipe carries width×height BGR24 (373 MB/s at 1080p60); the small
+        // info-page thumbnail and the commander wall tiles are downscaled at display
+        // time (VideoPane), and the commander's three wall receivers can ask for a
+        // smaller decode size of their own to keep three decoders affordable.
         // analyzeduration 0 starves the prober on a lossy pipe, so give probing a
         // real budget. Do not add +discardcorrupt: it silently drops ~8% of frames.
         // hwaccel=vaapi swaps only the decoder: frames come back to system memory and go
@@ -142,11 +146,17 @@ namespace rm_terminal
         // fps_mode passthrough: a decoder started before any VPS/SPS/PPS (a cold start
         // mid-stream; they ride about one frame per second) finishes probing without a
         // frame rate, assumes 25 fps and drops every frame above that for its whole life.
-        width_ = 640;
-        height_ = 360;
+        width_ = endpoint_.decode_width;
+        height_ = endpoint_.decode_height;
+        if (width_ <= 0 || height_ <= 0 || (width_ % 2) != 0 || (height_ % 2) != 0 || width_ > 7680 || height_ > 4320)
+        {
+            fail("invalid_decode_size");
+            return false;
+        }
         frame_bytes_ = qsizetype(width_) * height_ * 3;
+        const QString scale = QStringLiteral("scale=%1:%2").arg(width_).arg(height_);
         const QStringList hwaccel = active_hwaccel_ == QLatin1String("vaapi") ? QStringList{"-hwaccel", "vaapi", "-hwaccel_device", "/dev/dri/renderD128"} : QStringList{"-hwaccel", "none"};
-        decoder_.setArguments(QStringList{"-hide_banner", "-loglevel", "error"} + hwaccel + QStringList{"-fflags", "nobuffer", "-flags", "low_delay", "-threads", "2", "-probesize", "262144", "-analyzeduration", "2000000", "-f", "hevc", "-c:v", "hevc", "-i", "pipe:0", "-vf", "scale=640:360", "-threads", "2", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"});
+        decoder_.setArguments(QStringList{"-hide_banner", "-loglevel", "error"} + hwaccel + QStringList{"-fflags", "nobuffer", "-flags", "low_delay", "-threads", "2", "-probesize", "262144", "-analyzeduration", "2000000", "-f", "hevc", "-c:v", "hevc", "-i", "pipe:0", "-vf", scale, "-threads", "2", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"});
         decoder_.start();
         if (!decoder_.waitForStarted(1000))
         {
@@ -526,6 +536,6 @@ namespace rm_terminal
     {
         const Published p = published();
         const auto& s = p.stats;
-        return {{"state", p.state}, {"failure", p.failure}, {"online", p.online}, {"port", p.port}, {"decoder_pid", p.decoder_pid}, {"decoded_frames", p.decoded_frames}, {"decoder_failures", p.failures}, {"recoveries", p.reconnects + p.decoder_restarts}, {"reconnects", p.reconnects}, {"decoder_restarts", p.decoder_restarts}, {"invalid_frames", p.invalid_frames}, {"decoder_stderr_bytes", p.stderr_bytes}, {"packets", qint64(s.packets_received)}, {"completed", qint64(s.frames_completed)}, {"duplicates", qint64(s.packets_duplicated)}, {"out_of_order", qint64(s.packets_out_of_order)}, {"malformed", qint64(s.malformed_packets)}, {"stale_packets", qint64(s.stale_packets)}, {"missing_packets", qint64(s.packets_missing)}, {"incomplete", qint64(s.frames_dropped_incomplete)}, {"expired", qint64(s.frames_dropped_stale)}, {"cached_frames", p.cached_frames}, {"raw_bytes", p.raw_bytes}, {"queued_bytes", p.queued_bytes}, {"frame_bytes", p.latest.size()}, {"frame_sha256", QString::fromLatin1(QCryptographicHash::hash(p.latest, QCryptographicHash::Sha256).toHex())}};
+        return {{"state", p.state}, {"failure", p.failure}, {"online", p.online}, {"port", p.port}, {"decoder_pid", p.decoder_pid}, {"decoded_frames", p.decoded_frames}, {"decoder_failures", p.failures}, {"recoveries", p.reconnects + p.decoder_restarts}, {"reconnects", p.reconnects}, {"decoder_restarts", p.decoder_restarts}, {"invalid_frames", p.invalid_frames}, {"decoder_stderr_bytes", p.stderr_bytes}, {"width", p.width}, {"height", p.height}, {"packets", qint64(s.packets_received)}, {"completed", qint64(s.frames_completed)}, {"duplicates", qint64(s.packets_duplicated)}, {"out_of_order", qint64(s.packets_out_of_order)}, {"malformed", qint64(s.malformed_packets)}, {"stale_packets", qint64(s.stale_packets)}, {"missing_packets", qint64(s.packets_missing)}, {"incomplete", qint64(s.frames_dropped_incomplete)}, {"expired", qint64(s.frames_dropped_stale)}, {"cached_frames", p.cached_frames}, {"raw_bytes", p.raw_bytes}, {"queued_bytes", p.queued_bytes}, {"frame_bytes", p.latest.size()}, {"frame_sha256", QString::fromLatin1(QCryptographicHash::hash(p.latest, QCryptographicHash::Sha256).toHex())}};
     }
 } // namespace rm_terminal

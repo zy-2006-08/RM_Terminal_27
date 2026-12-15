@@ -1,5 +1,6 @@
 #pragma once
 
+#include "battle_analysis.h"
 #include "domain.h"
 #include "field_map.h"
 #include "map_effects.h"
@@ -106,6 +107,11 @@ namespace rm_terminal
         void setEffects(std::vector<MapEffect> effects, MonotonicMs now);
         const std::vector<MapEffect>& effects() const { return effects_; }
 
+        // 常驻显示四个阵地的控制状态和双方控制度(和战场数据分析共用 ZoneBoard)。
+        // 地图用颜色表达:完全控制是整块阵营色渐变,临时控制是斜纹,无人控制/缺数据不涂;
+        // 有推进计时时在阵地上标「红推 3s / 蓝推 2s」;顶部中间一条控制度对比条。
+        void setZoneBoard(const ZoneBoard& board);
+
         // 操作手的界面设置:场地底图不透明度(0.2–1.0),画不画敌方机器人和地图标记。
         // 藏起来的敌方只是不画,地图下方的「位置缺失」文字照常,点选敌方标记照常。
         void setDisplayOptions(double background_opacity, bool show_enemies, bool show_marks, std::uint32_t own_faction);
@@ -131,6 +137,7 @@ namespace rm_terminal
         std::vector<std::uint32_t> low_health_;
         std::vector<std::pair<double, double>> sentry_path_;
         std::vector<RuneRing> rune_rings_;
+        ZoneBoard zone_board_;
         std::vector<MapEffect> effects_;
         MonotonicMs effects_now_ = 0;
         MonotonicMs effects_wall_ = 0;

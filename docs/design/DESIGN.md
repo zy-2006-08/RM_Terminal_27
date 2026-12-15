@@ -53,10 +53,16 @@ up to 1920×1080. Top bar 106 px.
   point in the lower 40 % of the field so they stay inside the map. The map repaints at 30 fps only
   while something is playing.
 - Overview (`overview.{h,cpp}`, `overview_pane.{h,cpp}`): the commander's analysis card becomes 「大局」.
-  Top line pairs two verdicts (now / at 7:00) coloured by who wins; the middle plot is our control lead
-  per second (fill above the zero line in our colour, below in theirs) with a dashed projection to the end;
-  three text lines below (flip point red when we are projected to lose, buffs, next timeline mark). Short
-  cards drop the plot before any text. Rules live in `docs/design/大局判断表.md`.
+  The top caption row spells out the current control score and lead/deficit (「现在控制度 41:74 落后 33」);
+  the next normal-size line carries the rule 5.8 outcome (「照这样到终场 · 会输」, not a large warning
+  colour); the main line is the highlighted control projection (「终场控制度 41:187 落后 146」, large Barlow
+  numbers in text white plus a cyan accent lead/deficit); below it a chamfered glass action strip in the
+  cyan accent gives the single best flip/hold action with its deadline countdown, seconds left and gain
+  (or the original flip sentence when there is no structured action); the buff line sits at the bottom
+  when height allows. The separate 「接下来的时间点」 card (`timeline_pane.{h,cpp}`) sits beside it in the
+  commander's standard layout: the next mark is a normal-height glass row with its countdown and title
+  on one line, followed by compact rows with wait time, a coloured tick and the event title. Rules live in
+  `docs/design/大局判断表.md`.
 - Next step (`next_step.{h,cpp}`): fixed rule table in five groups (save life, defend, seize
   chances, resupply, score). One exception to the table order: while a heal card is up, a focus-fire
   card whose target the rounds on hand can finish (within 4 heat cycles) goes just ahead of it.

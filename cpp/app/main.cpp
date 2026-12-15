@@ -659,6 +659,10 @@ int main(int argc, char* argv[])
             rm_terminal::VideoEndpoint endpoint;
             endpoint.address = QHostAddress::AnyIPv4;
             endpoint.port = rm_terminal::wall_port(cfg.video_wall_port, static_cast<int>(robot));
+            // 指挥手同时解三路图传。大图传墙在 1920×1080 上每格约 919×517,960×540
+            // 已经够铺满,三路同时解 1080p 的裸流则要三倍的解码和管道带宽。
+            endpoint.decode_width = 960;
+            endpoint.decode_height = 540;
             const bool listening = receiver->start(endpoint);
             rm_terminal::StructuredLog::write(listening ? rm_terminal::LogLevel::info : rm_terminal::LogLevel::warning, QStringLiteral("video_wall"), {QStringLiteral("state=%1").arg(listening ? QStringLiteral("listening") : QStringLiteral("start_failed")), QStringLiteral("robot=%1").arg(robot), QStringLiteral("port=%1").arg(endpoint.port)});
             wall.emplace_back(robot, std::move(receiver));

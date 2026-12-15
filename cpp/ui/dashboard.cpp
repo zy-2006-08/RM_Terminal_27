@@ -447,8 +447,8 @@ namespace rm_terminal
 
     VideoPane::VideoPane(QWidget* parent) : QWidget(parent)
     {
-        // Half the decode resolution at 16:9. A 320x180 floor here forced the info page
-        // to 696px, silently overriding the app's own 620px window minimum.
+        // Smallest usable 16:9 picture area (the decoder itself now outputs full
+        // 1920x1080; the small info-page pane downscales that frame for display).
         setMinimumSize(160, 90);
         setAutoFillBackground(false);
     }
@@ -655,9 +655,17 @@ namespace rm_terminal
         {
             // Cover 用 KeepAspectRatioByExpanding 铺满,再靠 clip 裁掉溢出画面的部分,
             // 溢出量左右/上下均分,所以画面中心仍是格子中心。
-            const Qt::AspectRatioMode mode = scaling_ == Scaling::Cover ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio;
-            const QImage scaled = image_.scaled(size(), mode, Qt::SmoothTransformation);
-            const QPoint origin((width() - scaled.width()) / 2, (height() - scaled.height()) / 2);
+            const double source_width = image_.width();
+            const double source_height = image_.height();
+            const double scale = scaling_ == Scaling::Cover
+                                     ? std::max(width() / source_width, height() / source_height)
+                                     : std::min(width() / source_width, height() / source_height);
+            const QSizeF target_size(source_width * scale, source_height * scale);
+            const QPointF origin((width() - target_size.width()) / 2.0, (height() - target_size.height()) / 2.0);
+            // 小窗要把 1920×1080 的原帧大幅缩小,继续用 QImage::scaled 做面积平均;
+            // 全屏格子和源图几乎一样大时直接带平滑变换画到目标矩形,不再每帧分配一张
+            // 和全屏一样大的中间 QImage。
+            const bool heavy_downscale = source_width * source_height > 2.0 * width() * height();
             if (rotated_)
             {
                 // 图传方向「反向」:绕格子中心转 180°,相机倒着装时画面才是正的。
@@ -665,13 +673,25 @@ namespace rm_terminal
                 painter.translate(width() / 2.0, height() / 2.0);
                 painter.rotate(180);
                 painter.translate(-width() / 2.0, -height() / 2.0);
-                painter.drawImage(origin, scaled);
-                painter.restore();
+            }
+            if (heavy_downscale)
+            {
+                const Qt::AspectRatioMode mode = scaling_ == Scaling::Cover ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio;
+                const QImage scaled = image_.scaled(size(), mode, Qt::SmoothTransformation);
+                const QPoint scaled_origin((width() - scaled.width()) / 2, (height() - scaled.height()) / 2);
+                painter.drawImage(scaled_origin, scaled);
+            }
+            else if (target_size == image_.size())
+            {
+                painter.drawImage(origin, image_);
             }
             else
             {
-                painter.drawImage(origin, scaled);
+                painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+                painter.drawImage(QRectF(origin, target_size), image_);
             }
+            if (rotated_)
+                painter.restore();
         }
         else
         {
@@ -694,6 +714,9 @@ namespace rm_terminal
         painter.drawText(line, Qt::AlignRight | Qt::AlignBottom, QStringLiteral("点击放大"));
     }
 
+    // Hands ONE already-owned full-resolution frame to both panes; the small info-page
+    // pane downscales it for display in VideoPane::paintEvent, the full-screen pane draws
+    // it at full resolution.
     void apply_frame(VideoPane* thumbnail, VideoPane* full, const QImage& frame)
     {
         thumbnail->setFrame(frame);
@@ -1784,7 +1807,9 @@ namespace rm_terminal
             timeline_->setClock(playing && elapsed.value ? elapsed.value : std::nullopt, playing ? snapshot.game.stage_countdown_sec.value : std::nullopt);
         }
         analysis_->setFortress(fortress_status(snapshot));
-        analysis_->setZoneBoard(zone_board(snapshot));
+        const ZoneBoard zones = zone_board(snapshot);
+        analysis_->setZoneBoard(zones);
+        map_->setZoneBoard(zones);
         // 标记转发给哨兵的单价要看哨兵是自动还是半自动(规则 5.7.2)。协议没发时按规则默认「自动」。
         if (mark_toolbar_)
             mark_toolbar_->setSentryAutomatic(snapshot.game.sentry_control.value != std::optional<std::uint32_t>(1));

@@ -120,8 +120,10 @@ namespace
         check(o.now.text == QStringLiteral("敌方赢 · 控制度 50:80"), "now: behind on control");
         check(o.at_end.text == QStringLiteral("敌方赢 · 控制度 50:400"), "at 7:00: 80 + 320 x 1");
         check(o.flip.contains(QStringLiteral("临时控制敌方基地阵地")) && o.flip.contains(QStringLiteral("1:57")), "the base zone flips it with the most room: 350 / 3 + 1 = 117 s");
+        check(o.flip_action && o.flip_action->tag == QStringLiteral("翻盘") && o.flip_action->deadline == QStringLiteral("1:57") && o.flip_action->wait_sec == 203 && o.flip_action->gain == 3, "structured flip action matches the sentence");
         check(o.flip_urgent, "losing is urgent");
         check(o.projection == -1.0 && o.trend.size() == 11 && o.trend.back().second == -30, "trend and slope");
+        check(o.now_control == std::make_pair(50u, 80u) && o.end_control == std::make_pair(50u, 400u), "current and projected control scores in our order");
         check(o.rates == QStringLiteral("控制度每秒 我 +0 · 敌 +1"), "header rates");
         check(o.next_mark.startsWith(QStringLiteral("下一个：")), "next timeline mark");
     }

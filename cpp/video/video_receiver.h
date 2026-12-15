@@ -14,6 +14,12 @@
 
 namespace rm_terminal
 {
+    // 2027 官方图传是 1920×1080。终端全屏图传页在致盲时是备份眼睛,按全分辨率解码;
+    // 信息页的小窗和指挥手图传墙的格子都在显示时再降采样。指挥手同时解三路,可以给
+    // 每一路单独设较小的解码尺寸(见 main.cpp 的图传墙),不必三路都解 1080p。
+    constexpr int kVideoDecodeWidth = 1920;
+    constexpr int kVideoDecodeHeight = 1080;
+
     struct VideoEndpoint
     {
         QHostAddress address = QHostAddress::LocalHost;
@@ -21,6 +27,10 @@ namespace rm_terminal
         QString ffmpeg = "ffmpeg";
         // "vaapi" = 核显硬件解码,其余值 = 软件解码。见 Config::video_hwaccel。
         QString hwaccel = "none";
+        // 解码器输出给 BGR24 裸流的尺寸。两维都必须为正且是偶数(HEVC 4:2:0 的要求),
+        // 默认 1920×1080 全分辨率。
+        int decode_width = kVideoDecodeWidth;
+        int decode_height = kVideoDecodeHeight;
     };
     // 收包、重组、喂解码器、读解码结果,全在这个对象所在的线程里做。实况的本机图传把它整个挪到
     // 一条工作线程(main.cpp):界面线程等屏幕刷新、窗口最小化后每秒只刷一次,都不再耽误收包,
@@ -69,7 +79,7 @@ namespace rm_terminal
             qint64 cached_frames = 0, raw_bytes = 0, queued_bytes = 0;
             VideoStats stats;
             QByteArray latest;
-            int width = 640, height = 360;
+            int width = kVideoDecodeWidth, height = kVideoDecodeHeight;
         };
         class PublishOnExit;
         void publish();
@@ -106,8 +116,8 @@ namespace rm_terminal
         // respawned decoder dozens of duplicate parameter sets, which stalls decoding.
         QByteArray vps_, sps_, pps_;
         bool decoder_primed_ = false;
-        int width_ = 640;
-        int height_ = 360;
+        int width_ = kVideoDecodeWidth;
+        int height_ = kVideoDecodeHeight;
         qsizetype frame_bytes_ = qsizetype(width_) * height_ * 3;
         qint64 decoded_frames_ = 0, failures_ = 0, invalid_frames_ = 0, stderr_bytes_ = 0;
         qint64 last_packet_ = -1, last_datagram_ = -1, last_frame_ = -1, last_launch_ = -1000, submitted_ = -1;

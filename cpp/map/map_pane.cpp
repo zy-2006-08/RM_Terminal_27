@@ -7,6 +7,7 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QHash>
+#include <QLinearGradient>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
@@ -230,6 +231,198 @@ namespace rm_terminal
             painter.drawText(box, Qt::AlignCenter, text);
         }
 
+        QPainterPath zone_path(const FieldExtent& field, const MapViewport& view, const std::vector<FieldPoint>& outline)
+        {
+            QPainterPath path;
+            for (std::size_t i = 0; i < outline.size(); ++i)
+            {
+                const Projected p = project(field, view, outline[i].x, outline[i].y);
+                if (i == 0)
+                    path.moveTo(p.point.x, p.point.y);
+                else
+                    path.lineTo(p.point.x, p.point.y);
+            }
+            if (!outline.empty())
+                path.closeSubpath();
+            return path;
+        }
+
+        struct ZoneTint
+        {
+            std::uint32_t faction = 0;
+            bool full = false;
+        };
+
+        std::optional<ZoneTint> zone_tint(ZoneControl control)
+        {
+            switch (control)
+            {
+            case ZoneControl::RedFull: return ZoneTint{1, true};
+            case ZoneControl::RedTemporary: return ZoneTint{1, false};
+            case ZoneControl::BlueFull: return ZoneTint{2, true};
+            case ZoneControl::BlueTemporary: return ZoneTint{2, false};
+            case ZoneControl::Neutral:
+            case ZoneControl::Unknown: break;
+            }
+            return std::nullopt;
+        }
+
+        // 四个阵地在场地上的画法:前哨阵地在中央高地两侧,基地阵地在基地外面那圈六边形。
+        // 顺序与战场数据分析的 ZoneBoard 一致:红基地、红前哨、蓝前哨、蓝基地。
+        FieldZone zone_area(std::size_t index) { return index == 0 || index == 3 ? FieldZone::BaseBuff : FieldZone::CentralHighland; }
+        std::uint32_t zone_home(std::size_t index) { return index < 2 ? 1u : 2u; }
+
+        // 用颜色把阵地控制状态铺在场地上:完全控制是整块阵营色渐变,临时控制是斜纹,
+        // 无人控制/缺数据不涂。配色和战场数据分析的阵地色块同一套,面板和地图对得上。
+        void paint_zone_control(QPainter& painter, const FieldExtent& field, const MapViewport& view, const ZoneBoard& board)
+        {
+            painter.save();
+            painter.setRenderHint(QPainter::Antialiasing, true);
+            for (std::size_t i = 0; i < board.zones.size() && i < 4; ++i)
+            {
+                const std::optional<ZoneTint> tint = zone_tint(board.zones[i].control);
+                if (!tint)
+                    continue;
+                const std::vector<FieldPoint> outline = zone_outline(zone_area(i), zone_home(i));
+                if (outline.empty())
+                    continue;
+                const QPainterPath path = zone_path(field, view, outline);
+                const QRectF box = path.boundingRect();
+                const QColor base = faction_color(tint->faction);
+                if (tint->full)
+                {
+                    // 完全控制:整块阵营色渐变 + 描边和一圈很淡的外晕。
+                    QLinearGradient fill(box.topLeft(), box.bottomRight());
+                    fill.setColorAt(0.0, with_alpha(base.lighter(108), 0.30));
+                    fill.setColorAt(1.0, with_alpha(base.darker(112), 0.10));
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(fill);
+                    painter.drawPath(path);
+                    painter.setBrush(Qt::NoBrush);
+                    painter.setPen(QPen(with_alpha(base.lighter(115), 0.20), 5.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                    painter.drawPath(path);
+                    painter.setPen(QPen(with_alpha(base.lighter(125), 0.86), 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                    painter.drawPath(path);
+                }
+                else
+                {
+                    // 临时控制:和数据分析面板同一套 -45° 斜纹 + 虚线边框。
+                    const double period = std::max(6.0, view.height * 0.019);
+                    const qreal step = static_cast<qreal>(period / 2.0);
+                    QLinearGradient stripes(box.topLeft(), box.topLeft() + QPointF(-step, -step));
+                    stripes.setSpread(QGradient::RepeatSpread);
+                    stripes.setColorAt(0.0, with_alpha(base.lighter(108), 0.25));
+                    stripes.setColorAt(0.4999, with_alpha(base.lighter(108), 0.25));
+                    stripes.setColorAt(0.5, with_alpha(base, 0.045));
+                    stripes.setColorAt(1.0, with_alpha(base, 0.045));
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(stripes);
+                    painter.drawPath(path);
+                    QPen border(with_alpha(base.lighter(122), 0.80), 1.5, Qt::CustomDashLine, Qt::FlatCap, Qt::RoundJoin);
+                    border.setDashPattern({4.0, 3.0});
+                    painter.setBrush(Qt::NoBrush);
+                    painter.setPen(border);
+                    painter.drawPath(path);
+                }
+                // 正在被推进时把哪一方、还剩几秒写清楚;不推进时不占地方。
+                const ZoneStatus& zone = board.zones[i];
+                if (zone.progress && *zone.progress != 0)
+                {
+                    const std::uint32_t pusher = *zone.progress > 0 ? 1u : 2u;
+                    const QColor ink = faction_color(pusher).lighter(130);
+                    painter.setPen(QPen(with_alpha(ink, 0.92), 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                    painter.setBrush(Qt::NoBrush);
+                    painter.drawPath(path);
+                    const QPointF centre = box.center();
+                    const double base_r = std::max(12.0, view.height * 0.06);
+                    const QString text = QStringLiteral("%1推 %2s").arg(pusher == 1 ? QStringLiteral("红") : QStringLiteral("蓝")).arg(std::abs(*zone.progress));
+                    effect_tag(painter, tag_point(view, centre, base_r * 0.6), text, ink, 1.0);
+                }
+            }
+            painter.restore();
+        }
+
+        // 顶部中间的控制度对比条:红蓝数字 + 按控制度比例分色的条。和地图上的阵地
+        // 颜色一起回答「现在控了多少、哪边占优」;双方数据都没有时先不画,免得挡场地。
+        void paint_control_degree(QPainter& painter, const FieldExtent& field, const MapViewport& view, const ZoneBoard& board)
+        {
+            if (!board.red_control_points && !board.blue_control_points)
+                return;
+            const double height = std::clamp(view.height * 0.072, 24.0, 32.0);
+            const double width = std::clamp(view.width * 0.42, 220.0, 310.0);
+            const QRectF pill(view.x + (view.width - width) / 2.0, view.y + std::max(6.0, view.height * 0.022), width, height);
+            if (pill.left() < view.x || pill.right() > view.x + view.width || pill.bottom() > view.y + view.height)
+                return;
+            painter.save();
+            painter.setRenderHint(QPainter::Antialiasing, true);
+            theme::paintGlass(painter, pill, 4.0, false, QColor(8, 14, 26, 218), QColor(150, 180, 230, 62), true);
+
+            const int label_px = std::max(theme::kMinLabelPx, static_cast<int>(std::lround(height * 0.42)));
+            const int number_px = std::max(theme::kMinNumberPx, static_cast<int>(std::lround(height * 0.58)));
+            const QFont label_font = theme::labelPx(label_px, QFont::Medium);
+            const QFont number_font = theme::numericPx(number_px, QFont::Bold);
+            const QString red_text = QStringLiteral("红 %1").arg(board.red_control_points ? QString::number(*board.red_control_points) : QStringLiteral("--"));
+            const QString blue_text = QStringLiteral("蓝 %1").arg(board.blue_control_points ? QString::number(*board.blue_control_points) : QStringLiteral("--"));
+            const qreal red_width = theme::mixedTextWidth(red_text, label_font, number_font);
+            const qreal blue_width = theme::mixedTextWidth(blue_text, label_font, number_font);
+            const qreal pad = std::max(8.0, height * 0.34);
+            const qreal gap = std::max(6.0, height * 0.24);
+            const bool show_label = width >= 250.0;
+            const QString title = QStringLiteral("控制度");
+            const qreal title_width = show_label ? QFontMetricsF(label_font).horizontalAdvance(title) : 0.0;
+            qreal cursor = pill.left() + pad;
+            if (show_label)
+            {
+                painter.setFont(label_font);
+                painter.setPen(theme::kTextSecondary);
+                painter.drawText(QRectF(cursor, pill.top(), title_width + 2.0, pill.height()), Qt::AlignLeft | Qt::AlignVCenter, title);
+                cursor += title_width + gap;
+            }
+            theme::paintMixedText(painter, QRectF(cursor, pill.top(), red_width + 2.0, pill.height()), Qt::AlignLeft | Qt::AlignVCenter, red_text, label_font, number_font, theme::kRedText);
+            cursor += red_width + gap;
+            const qreal blue_left = pill.right() - pad - blue_width;
+            theme::paintMixedText(painter, QRectF(blue_left, pill.top(), blue_width + 2.0, pill.height()), Qt::AlignLeft | Qt::AlignVCenter, blue_text, label_font, number_font, theme::kBlueText);
+
+            const qreal bar_left = cursor;
+            const qreal bar_right = blue_left - gap;
+            if (bar_right > bar_left + 8.0)
+            {
+                const qreal bar_height = std::clamp(height * 0.16, 4.0, 6.0);
+                const QRectF track(bar_left, pill.center().y() - bar_height / 2.0, bar_right - bar_left, bar_height);
+                QPainterPath track_path;
+                track_path.addRoundedRect(track, bar_height / 2.0, bar_height / 2.0);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(255, 255, 255, 26));
+                painter.drawPath(track_path);
+                const double red_value = board.red_control_points ? static_cast<double>(*board.red_control_points) : 0.0;
+                const double blue_value = board.blue_control_points ? static_cast<double>(*board.blue_control_points) : 0.0;
+                const double total = red_value + blue_value;
+                if (total > 0.0)
+                {
+                    painter.save();
+                    painter.setClipPath(track_path);
+                    const qreal split = track.width() * static_cast<qreal>(red_value / total);
+                    const qreal gap_px = (red_value > 0.0 && blue_value > 0.0) ? std::min<qreal>(2.0, track.width() * 0.04) : 0.0;
+                    if (red_value > 0.0)
+                    {
+                        const qreal w = std::max<qreal>(1.5, split - gap_px / 2.0);
+                        painter.fillRect(QRectF(track.left(), track.top(), w, track.height()), theme::kFillRed);
+                    }
+                    if (blue_value > 0.0)
+                    {
+                        const qreal w = std::max<qreal>(1.5, track.width() - split - gap_px / 2.0);
+                        painter.fillRect(QRectF(track.right() - w, track.top(), w, track.height()), theme::kFillBlue);
+                    }
+                    painter.restore();
+                }
+                // 中点刻度:一眼看出是不是过半。
+                const qreal mid = track.center().x();
+                painter.setPen(QPen(QColor(255, 255, 255, 90), 1.0));
+                painter.drawLine(QPointF(mid, track.top() - 2.0), QPointF(mid, track.bottom() + 2.0));
+            }
+            painter.restore();
+        }
+
         // 一层动画。area 为真时画铺在地上的(阵地换手、堡垒被偷),画在机器人下面;否则画飞镖、波纹这些,盖在最上面。
         void paint_effects(QPainter& painter, const FieldExtent& field, const MapViewport& view, const std::vector<MapEffect>& effects, MonotonicMs t, bool area)
         {
@@ -431,6 +624,7 @@ namespace rm_terminal
     {
         setMinimumSize(160, 86);
         setAutoFillBackground(false);
+        setToolTip(QStringLiteral("阵地颜色：实色=完全控制，斜纹=临时控制；顶部为双方控制度"));
         effect_timer_.setInterval(33);
         QObject::connect(&effect_timer_, &QTimer::timeout, this, [this] { update();
         });
@@ -445,6 +639,12 @@ namespace rm_terminal
             effect_timer_.stop();
         else if (!effect_timer_.isActive())
             effect_timer_.start();
+        update();
+    }
+
+    void MapPane::setZoneBoard(const ZoneBoard& board)
+    {
+        zone_board_ = board;
         update();
     }
 
@@ -493,6 +693,9 @@ namespace rm_terminal
                 painter.restore();
             }
         }
+
+        if (view.width > 0)
+            paint_zone_control(painter, field_, view, zone_board_);
 
         const MapStatus status = map_status(markers_, field_);
 
@@ -672,6 +875,8 @@ namespace rm_terminal
         // 飞镖、波纹这些一下子的动画盖在机器人和标记上面。
         if (!effects_.empty() && view.width > 0)
             paint_effects(painter, field_, view, effects_, effect_t, false);
+        if (view.width > 0)
+            paint_control_degree(painter, field_, view, zone_board_);
         painter.setFont(label_font);
 
         // 自下而上叠在场地上:故障行是例外情况,给它预留常驻高度会在常态下留一条黑缝。

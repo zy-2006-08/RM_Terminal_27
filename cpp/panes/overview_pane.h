@@ -7,9 +7,9 @@
 namespace rm_terminal
 {
 
-    // 指挥手的「大局」(大局判断表.md):上面一行现在结束和照这样到 7:00 谁赢,中间是控制度差的
-    // 趋势线(实线是已经发生的,虚线照现在的速度画到 7:00),下面是翻盘点、增益和下一个时间点。
-    // 矮的时候先省掉趋势线,字都留着。
+    // 指挥手的「大局」(大局判断表.md):顶上一行写现在控制度,下一行普通字号写照这样到终场会赢/会输,
+    // 中间突出终场控制度(我方:敌方和领先/落后多少),下面是翻盘/守住那条行动建议(带倒计时)和增益。
+    // 配色只用主题的白和青色点缀;固定的时间点在旁边的「接下来的时间点」面板;格子矮时先收起增益行。
     class OverviewPane : public QWidget
     {
     public:
@@ -26,8 +26,6 @@ namespace rm_terminal
         void paintEvent(QPaintEvent*) override;
 
     private:
-        void paintTrend(QPainter& painter, const QRectF& area) const;
-
         Overview overview_;
         std::uint32_t own_faction_ = 1;
     };

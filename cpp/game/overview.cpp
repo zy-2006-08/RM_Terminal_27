@@ -291,6 +291,14 @@ namespace rm_terminal
         const std::int64_t remaining = fresh(g.stage_countdown_sec).value_or(kMatchSec - last.elapsed);
         o.match_sec = static_cast<std::int32_t>(last.elapsed + remaining);
         o.now = judge(last, ours);
+        const auto side_control = [&](const MatchSample& sample) -> std::optional<std::pair<std::uint32_t, std::uint32_t>> {
+            const auto mine = sample.*pick(ours, &MatchSample::red_control, &MatchSample::blue_control);
+            const auto enemy = sample.*pick(theirs, &MatchSample::red_control, &MatchSample::blue_control);
+            if (!mine || !enemy)
+                return std::nullopt;
+            return std::make_pair(*mine, *enemy);
+        };
+        o.now_control = side_control(last);
 
         for (const MatchSample& sample : samples)
             if (sample.red_control && sample.blue_control)
@@ -323,6 +331,12 @@ namespace rm_terminal
                 *end.red_control += static_cast<std::uint32_t>(rates->first * remaining);
             if (end.blue_control)
                 *end.blue_control += static_cast<std::uint32_t>(rates->second * remaining);
+            o.end_control = side_control(end);
+        }
+        else
+        {
+            // 阵地数据不全时不算终场控制度,不把现在的数当成终场数显示。
+            o.end_control.reset();
         }
         for (const auto field : {&MatchSample::red_damage, &MatchSample::blue_damage})
             if (const auto grow = per_second(samples, field); grow && *grow > 0 && end.*field)
@@ -356,19 +370,29 @@ namespace rm_terminal
         else if (rates && (o.at_end.leader == Leader::Theirs || o.at_end.leader == Leader::Even))
         {
             const double gap = control_of(theirs) - control_of(ours);
-            if (const auto change = best_change(last.zones, ours, gap, remaining, true))
-                o.flip = QStringLiteral("翻盘：%1，倒计时 %2 前拿下（之后每秒多 %3）").arg(change->what, clock(change->deadline)).arg(change->gain);
-            else
-                o.flip = QStringLiteral("换一个阵地也追不上控制度，只能打掉敌方基地");
             o.flip_urgent = o.at_end.leader == Leader::Theirs;
+            if (const auto change = best_change(last.zones, ours, gap, remaining, true))
+            {
+                o.flip = QStringLiteral("翻盘：%1，倒计时 %2 前拿下（之后每秒多 %3）").arg(change->what, clock(change->deadline)).arg(change->gain);
+                o.flip_action = FlipAction{QStringLiteral("翻盘"), change->what, clock(change->deadline), remaining - change->deadline, change->gain, o.flip_urgent};
+            }
+            else
+            {
+                o.flip = QStringLiteral("换一个阵地也追不上控制度，只能打掉敌方基地");
+            }
         }
         else if (rates && o.at_end.leader == Leader::Ours)
         {
             const double gap = control_of(ours) - control_of(theirs);
             if (const auto change = best_change(last.zones, theirs, gap, remaining, false))
+            {
                 o.flip = QStringLiteral("守住：敌方%1，倒计时 %2 前拿下就能翻").arg(change->what, clock(change->deadline));
+                o.flip_action = FlipAction{QStringLiteral("守住"), QStringLiteral("别让敌方") + change->what, clock(change->deadline), remaining - change->deadline, change->gain, false};
+            }
             else
+            {
                 o.flip = QStringLiteral("照这样敌方换一个阵地也翻不了");
+            }
         }
 
         QStringList parts;

@@ -242,7 +242,7 @@ namespace
         check(map->isVisible(), "the map is visible in info mode");
         check(thumbnail->isVisible(), "the thumbnail is visible in info mode");
         check(area(map) > 4 * area(thumbnail), "the map outweighs the thumbnail by over 4x");
-        check(thumbnail->width() <= 320 && thumbnail->height() <= 180, "the thumbnail is capped at the decoder's 320x180");
+        check(thumbnail->width() <= 320 && thumbnail->height() <= 180, "the info layout caps the thumbnail at 320x180");
     }
 
     // The panels must fit the screen they are given. An earlier build stacked enough
@@ -520,20 +520,50 @@ namespace
         thumbnail.resize(320, 180);
         full.resize(960, 540);
 
-        QImage frame(VideoReceiver().frameWidth(), VideoReceiver().frameHeight(), QImage::Format_BGR888);
-        for (int y = 0; y < frame.height(); ++y)
-        {
-            for (int x = 0; x < frame.width(); ++x)
-            {
-                frame.setPixel(x, y, qRgb((x * 7) % 256, (y * 5) % 256, (x + y) % 256));
-            }
-        }
+        VideoReceiver probe;
+        check(probe.frameWidth() == 1920 && probe.frameHeight() == 1080, "the decoder defaults to full 1920x1080 output");
+        QImage frame(probe.frameWidth(), probe.frameHeight(), QImage::Format_BGR888);
+        frame.fill(QColor(12, 34, 56));
+        frame.setPixel(0, 0, qRgb(200, 100, 50));
 
         apply_frame(&thumbnail, &full, frame);
 
         check(!thumbnail.currentFrame().isNull(), "the thumbnail received a frame");
         check(!full.currentFrame().isNull(), "the hidden full pane received the same tick's frame");
         check(thumbnail.currentFrame() == full.currentFrame(), "both panes hold a pixel-identical frame");
+    }
+
+    // Full 1920x1080 frames are what the decoder produces for the full-screen blind
+    // backup; the info-page thumbnail keeps that source frame and downscales it for
+    // display, while the full-screen pane draws at full resolution.
+    void full_resolution_frames_render_in_both_panes()
+    {
+        VideoEndpoint endpoint;
+        check(endpoint.decode_width == 1920 && endpoint.decode_height == 1080, "video endpoint defaults to full 1920x1080 decode");
+
+        QImage frame(1920, 1080, QImage::Format_RGB32);
+        {
+            QPainter painter(&frame);
+            painter.fillRect(0, 0, 960, 1080, Qt::red);
+            painter.fillRect(960, 0, 960, 1080, Qt::blue);
+        }
+        VideoPane thumbnail;
+        thumbnail.resize(320, 180);
+        thumbnail.setScaling(VideoPane::Scaling::Cover);
+        VideoPane full;
+        full.resize(960, 540);
+        full.setScaling(VideoPane::Scaling::Fit);
+        apply_frame(&thumbnail, &full, frame);
+        check(thumbnail.currentFrame().width() == 1920 && full.currentFrame().width() == 1920, "the panes hold the full-resolution frame");
+        thumbnail.show();
+        full.show();
+        QCoreApplication::processEvents();
+        const QImage thumb = thumbnail.grab().toImage();
+        const QImage shown = full.grab().toImage();
+        const auto reddish = [](const QColor& c) { return c.red() > 180 && c.blue() < 80; };
+        const auto bluish = [](const QColor& c) { return c.blue() > 180 && c.red() < 80; };
+        check(reddish(thumb.pixelColor(20, 90)) && bluish(thumb.pixelColor(300, 90)), "the small pane downscales the full frame for display");
+        check(reddish(shown.pixelColor(20, 270)) && bluish(shown.pixelColor(940, 270)), "the full-screen pane displays the full frame");
     }
 
     // The single-source rule is a property of the code, not of one recorded tick:
@@ -1613,6 +1643,7 @@ int main(int argc, char* argv[])
         rune_events_name_the_side();
         the_event_time_fits_its_column();
         both_panes_receive_one_identical_frame();
+        full_resolution_frames_render_in_both_panes();
         the_frame_source_is_read_exactly_once();
         the_layout_dump_is_reproducible_and_hides_unlaid_geometry();
         a_blocking_popup_renders_above_both_pages_without_moving_the_layout();

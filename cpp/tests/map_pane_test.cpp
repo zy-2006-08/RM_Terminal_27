@@ -59,6 +59,35 @@ namespace
         return image;
     }
 
+    QImage render_with_board(const ZoneBoard& board, const std::vector<MapRobot>& robots = {})
+    {
+        MapPane pane;
+        pane.resize(kWidth, kHeight);
+        pane.setRobots(robots);
+        pane.setZoneBoard(board);
+        QImage image(kWidth, kHeight, QImage::Format_ARGB32);
+        image.fill(Qt::black);
+        pane.render(&image);
+        return image;
+    }
+
+    QRect zone_pixel_box(std::size_t index)
+    {
+        const FieldExtent field = default_field_extent();
+        const MapViewport view = map_viewport(field, kWidth, kHeight);
+        const FieldZone area = index == 0 || index == 3 ? FieldZone::BaseBuff : FieldZone::CentralHighland;
+        const std::uint32_t home = index < 2 ? 1u : 2u;
+        const std::vector<FieldPoint> outline = zone_outline(area, home);
+        QRectF box;
+        for (std::size_t i = 0; i < outline.size(); ++i)
+        {
+            const Projected p = project(field, view, outline[i].x, outline[i].y);
+            const QRectF point_rect(p.point.x, p.point.y, 0.1, 0.1);
+            box = i == 0 ? point_rect : box.united(point_rect);
+        }
+        return box.toAlignedRect().adjusted(-3, -3, 3, 3).intersected(QRect(0, 0, kWidth, kHeight));
+    }
+
     bool is_background(QRgb pixel) { return qRed(pixel) == kBackground.red() && qGreen(pixel) == kBackground.green() && qBlue(pixel) == kBackground.blue(); }
 
     // Hue tests rather than exact matches: antialiased marker edges blend toward the
@@ -345,6 +374,86 @@ namespace
         check(alert_pixels > 0, "the self-unavailable warning is drawn in the alert colour");
     }
 
+    ZoneBoard mixed_zone_board()
+    {
+        ZoneBoard board;
+        board.zones[0].name = QStringLiteral("红方基地区");
+        board.zones[0].control = ZoneControl::RedFull;
+        board.zones[1].name = QStringLiteral("红方前哨区");
+        board.zones[1].control = ZoneControl::RedTemporary;
+        board.zones[2].name = QStringLiteral("蓝方前哨区");
+        board.zones[2].control = ZoneControl::BlueTemporary;
+        board.zones[3].name = QStringLiteral("蓝方基地区");
+        board.zones[3].control = ZoneControl::BlueFull;
+        board.red_control_points = 42;
+        board.blue_control_points = 61;
+        return board;
+    }
+
+    void zone_control_is_drawn_with_faction_colours()
+    {
+        const QImage bare = render_with_board(ZoneBoard{});
+        const QImage tinted = render_with_board(mixed_zone_board());
+        const QRect red_base = zone_pixel_box(0);
+        const QRect red_outpost = zone_pixel_box(1);
+        const QRect blue_outpost = zone_pixel_box(2);
+        const QRect blue_base = zone_pixel_box(3);
+        check(count_pixels(tinted, red_base, is_reddish) > count_pixels(bare, red_base, is_reddish) + 100, "red full base zone is filled red on the map");
+        check(count_pixels(tinted, blue_base, is_bluish) > count_pixels(bare, blue_base, is_bluish) + 100, "blue full base zone is filled blue on the map");
+        check(count_pixels(tinted, red_outpost, is_reddish) > count_pixels(bare, red_outpost, is_reddish) + 100, "red temporary outpost zone still shows red (hatched)");
+        check(count_pixels(tinted, blue_outpost, is_bluish) > count_pixels(bare, blue_outpost, is_bluish) + 100, "blue temporary outpost zone still shows blue (hatched)");
+
+        // 临时控制必须是斜纹而不是另一块实色:像素分布和完全控制明显不同。
+        ZoneBoard red_full = mixed_zone_board();
+        red_full.zones[0].control = ZoneControl::RedFull;
+        red_full.zones[1].control = ZoneControl::RedFull;
+        ZoneBoard red_temp = mixed_zone_board();
+        red_temp.zones[0].control = ZoneControl::RedTemporary;
+        red_temp.zones[1].control = ZoneControl::RedTemporary;
+        const QImage full_image = render_with_board(red_full);
+        const QImage temp_image = render_with_board(red_temp);
+        check(!regions_identical(full_image, temp_image, red_base), "temporary control looks different from full control");
+        check(count_pixels(full_image, red_base, is_reddish) > count_pixels(temp_image, red_base, is_reddish), "full control has a denser fill than hatched temporary control");
+    }
+
+    void neutral_and_unknown_zones_are_left_unpainted()
+    {
+        ZoneBoard neutral;
+        for (ZoneStatus& zone : neutral.zones)
+            zone.control = ZoneControl::Neutral;
+        const QImage bare = render_with_board(ZoneBoard{});
+        const QImage unpainted = render_with_board(neutral);
+        check(regions_identical(bare, unpainted, field_region()), "neutral or unknown zones add no tint over the field");
+    }
+
+    void control_degree_pill_shows_score_colours()
+    {
+        ZoneBoard scored;
+        scored.red_control_points = 42;
+        scored.blue_control_points = 61;
+        const QImage with_score = render_with_board(scored);
+        const QImage without = render_with_board(ZoneBoard{});
+        const QRect view = field_region();
+        const QRect pill(view.center().x() - 180, view.top(), 360, 70);
+        check(!regions_identical(without, with_score, pill), "red and blue control points draw the map score pill");
+        check(count_pixels(with_score, pill, is_reddish) > count_pixels(without, pill, is_reddish) + 20, "the score pill adds red pixels");
+        check(count_pixels(with_score, pill, is_bluish) > count_pixels(without, pill, is_bluish) + 20, "the score pill adds blue pixels");
+        check(count_pixels(with_score, pill, is_reddish) > 0 && count_pixels(with_score, pill, is_bluish) > 0, "the score pill carries both faction colours");
+    }
+
+    void zone_progress_marks_the_pushing_side()
+    {
+        ZoneBoard pushing = mixed_zone_board();
+        pushing.zones[1].progress = 3;
+        pushing.red_control_points.reset();
+        pushing.blue_control_points.reset();
+        ZoneBoard still = pushing;
+        still.zones[1].progress.reset();
+        const QImage pushing_image = render_with_board(pushing);
+        const QImage still_image = render_with_board(still);
+        check(!regions_identical(pushing_image, still_image, zone_pixel_box(1)), "an active zone push is labelled on the map");
+    }
+
     // Ordering must be stable so the map does not reshuffle between ticks.
     void markers_are_sorted_by_id()
     {
@@ -396,6 +505,10 @@ int main(int argc, char* argv[])
         empty_roster_states_that_there_is_no_data();
         out_of_bounds_is_listed_instead_of_drawn();
         missing_self_is_called_out_specifically();
+        zone_control_is_drawn_with_faction_colours();
+        neutral_and_unknown_zones_are_left_unpainted();
+        control_degree_pill_shows_score_colours();
+        zone_progress_marks_the_pushing_side();
         markers_are_sorted_by_id();
     }
     catch (const std::exception& error)

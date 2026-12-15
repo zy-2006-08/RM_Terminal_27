@@ -85,6 +85,17 @@ namespace rm_terminal
         QString text; // 「我方赢 · 控制度 120:85」,数都是我方在前
     };
 
+    // 翻盘点里能直接写成一行行动建议的那一种(拿下哪个阵地/守住哪个阵地)。
+    struct FlipAction
+    {
+        QString tag; // 翻盘 / 守住
+        QString action; // 拿下敌方基地阵地 / 别让敌方拿下我方前哨阵地……
+        QString deadline; // 最晚到倒计时几分几秒(clock 格式)
+        std::int64_t wait_sec = 0; // 从现在到最晚时刻还有多少秒
+        int gain = 0; // 换手之后每秒控制度差多出多少
+        bool urgent = false; // 照这样我方输:标红/标黄提醒
+    };
+
     struct Overview
     {
         bool in_match = false;
@@ -92,8 +103,11 @@ namespace rm_terminal
         Verdict at_end; // 照这样打到 7:00
         QString flip; // 翻盘点
         bool flip_urgent = false; // 照这样我方输:标红
+        std::optional<FlipAction> flip_action; // 能写成行动建议时同时给结构化字段,界面按预览的倒计时行画
         QString buffs; // 双方能量机关还剩几秒、堡垒有没有人偷
         QString next_mark;
+        // {我方, 敌方} 控制度:现在的和照这样到终场推算的。缺数据时为空。
+        std::optional<std::pair<std::uint32_t, std::uint32_t>> now_control, end_control;
         // 控制度差(我方减敌方),每秒一个点:(比赛第几秒, 差)。projection 是照现在的速度每秒多多少。
         std::vector<std::pair<std::int32_t, std::int64_t>> trend;
         std::optional<double> projection;

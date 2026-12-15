@@ -168,7 +168,9 @@ namespace rm_terminal
         bool rotated_ = false;
     };
 
-    // Hands ONE already-owned frame to both panes.
+    // Hands ONE already-owned full-resolution frame to both panes. The small info-page
+    // pane downscales it for display in VideoPane::paintEvent; the full-screen pane
+    // draws it at full resolution.
     //
     // Both panes are fed unconditionally, including the one on the hidden page. A
     // visibility short-circuit would leave the target pane holding the previous frame

@@ -146,9 +146,9 @@ LEAKS=$(find "$APP/Contents" -type f -print0 | xargs -0 otool -l 2>/dev/null \
 [ -z "$LEAKS" ] || die "程序包里还有库指向 Homebrew，拿到别的 Mac 上会打不开：
 $LEAKS"
 
-FRAME_BYTES=$((640 * 360 * 3))
+FRAME_BYTES=$((1920 * 1080 * 3))
 DECODED=$("$APP/Contents/MacOS/ffmpeg" -hide_banner -loglevel quiet -hwaccel none -fflags nobuffer -flags low_delay \
-  -threads 2 -probesize 262144 -analyzeduration 2000000 -f hevc -c:v hevc -i pipe:0 -vf scale=640:360 -threads 2 \
+  -threads 2 -probesize 262144 -analyzeduration 2000000 -f hevc -c:v hevc -i pipe:0 -vf scale=1920:1080 -threads 2 \
   -fps_mode passthrough -frames:v 60 -f rawvideo -pix_fmt bgr24 pipe:1 <sim/assets/sim_feed.h265 | wc -c || true)
 [ $((DECODED / FRAME_BYTES)) -gt 0 ] || die "包里的 ffmpeg 解不出测试图传 sim/assets/sim_feed.h265"
 
