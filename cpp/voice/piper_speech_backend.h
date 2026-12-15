@@ -22,8 +22,7 @@ namespace rm_terminal
         Q_OBJECT
     public:
         // `install_dir` 为空时用 ~/.local/share/rm_terminal/tts;`script` 是 tts_say.py 的路径。
-        PiperSpeechBackend(const QString& install_dir, const QString& script,
-                           QObject* parent = nullptr);
+        PiperSpeechBackend(const QString& install_dir, const QString& script, QObject* parent = nullptr);
         ~PiperSpeechBackend() override;
 
         bool available() const override { return unavailable_.isEmpty(); }

@@ -21,19 +21,12 @@ namespace rm_terminal
     };
     enum class Quality
     {
-        Missing,
-        Valid,
-        Invalid
-    };
+        Missing, Valid, Invalid };
     enum class Freshness
     {
-        NeverReceived,
-        Fresh,
-        Stale
-    };
+        NeverReceived, Fresh, Stale };
 
-    template <class T>
-    struct Field
+    template <class T> struct Field
     {
         std::optional<T> value;
         std::optional<MonotonicMs> last_valid;
@@ -52,8 +45,7 @@ namespace rm_terminal
 
     // The same field vocabulary supports optional patches and timestamped domain values.
     // 一律按红蓝存:协议里「己方/对方」的字段在解码时按席位换算好,界面不必再知道自己是哪方。
-    template <template <class> class F>
-    struct GameFields
+    template <template <class> class F> struct GameFields
     {
         // GameStatus,5Hz
         F<std::uint32_t> current_round, total_rounds, red_score, blue_score, current_stage;
@@ -73,8 +65,7 @@ namespace rm_terminal
         // 堡垒:这一方的堡垒正被对方激活了几秒(满 10 秒这一方的基地护甲展开)。
         F<std::int32_t> red_fortress_activation_sec, blue_fortress_activation_sec;
         // 阵地激活计时:>0 红方在推进,<0 蓝方在推进,0 没有变化。
-        F<std::int32_t> red_outpost_zone_progress, blue_outpost_zone_progress,
-            red_base_zone_progress, blue_base_zone_progress;
+        F<std::int32_t> red_outpost_zone_progress, blue_outpost_zone_progress, red_base_zone_progress, blue_base_zone_progress;
         // GlobalLogisticsStatus,1Hz,只有己方
         F<std::uint32_t> economy;
         F<std::uint64_t> total_economy;
@@ -85,23 +76,10 @@ namespace rm_terminal
         // RobotPerformanceSelectionSync,1Hz,自机:发射 1 冷却优先 2 爆发优先;底盘 1 血量优先 2 功率优先;
         // 哨兵控制方式 0 自动 1 半自动
         F<std::uint32_t> selected_shooter, selected_chassis, sentry_control;
-        auto fields() { return std::tie(current_round, total_rounds, red_score, blue_score,
-                                        current_stage, stage_countdown_sec, stage_elapsed_sec, is_paused, winner, end_reason,
-                                        red_base_hp, red_base_max_hp, blue_base_hp, blue_base_max_hp,
-                                        red_base_status, blue_base_status,
-                                        red_outpost_hp, red_outpost_max_hp, blue_outpost_hp, blue_outpost_max_hp,
-                                        red_outpost_zone, blue_outpost_zone, red_base_zone, blue_base_zone,
-                                        red_total_damage, blue_total_damage, red_control_points, blue_control_points,
-                                        red_fortress_activation_sec, blue_fortress_activation_sec,
-                                        red_outpost_zone_progress, blue_outpost_zone_progress,
-                                        red_base_zone_progress, blue_base_zone_progress,
-                                        economy, total_economy, tech_level, encryption_level,
-                                        rune_status, rune_activated_arms, rune_average_rings,
-                                        selected_shooter, selected_chassis, sentry_control); }
+        auto fields() { return std::tie(current_round, total_rounds, red_score, blue_score, current_stage, stage_countdown_sec, stage_elapsed_sec, is_paused, winner, end_reason, red_base_hp, red_base_max_hp, blue_base_hp, blue_base_max_hp, red_base_status, blue_base_status, red_outpost_hp, red_outpost_max_hp, blue_outpost_hp, blue_outpost_max_hp, red_outpost_zone, blue_outpost_zone, red_base_zone, blue_base_zone, red_total_damage, blue_total_damage, red_control_points, blue_control_points, red_fortress_activation_sec, blue_fortress_activation_sec, red_outpost_zone_progress, blue_outpost_zone_progress, red_base_zone_progress, blue_base_zone_progress, economy, total_economy, tech_level, encryption_level, rune_status, rune_activated_arms, rune_average_rings, selected_shooter, selected_chassis, sentry_control); }
     };
     // RobotDynamicStatus,10Hz,只有自机。
-    template <template <class> class F>
-    struct DynamicFields
+    template <template <class> class F> struct DynamicFields
     {
         F<std::uint32_t> current_hp;
         F<double> heat, bullet_speed;
@@ -109,72 +87,55 @@ namespace rm_terminal
         F<bool> out_of_combat;
         F<std::uint32_t> out_of_combat_countdown;
         F<bool> can_remote_heal, can_remote_ammo;
-        auto fields() { return std::tie(current_hp, heat, bullet_speed, buffer_energy, experience,
-                                        experience_for_upgrade, total_fired, remaining_ammo, out_of_combat,
-                                        out_of_combat_countdown, can_remote_heal, can_remote_ammo); }
+        auto fields() { return std::tie(current_hp, heat, bullet_speed, buffer_energy, experience, experience_for_upgrade, total_fired, remaining_ammo, out_of_combat, out_of_combat_countdown, can_remote_heal, can_remote_ammo); }
     };
     // RobotStaticStatus,1Hz,只有自机。robot_id 用来核对开机选的席位。
-    template <template <class> class F>
-    struct StaticFields
+    template <template <class> class F> struct StaticFields
     {
-        F<std::uint32_t> connection_state, field_state, alive_state, robot_id, robot_type,
-            shooter_system, chassis_system, level, max_hp, max_heat;
+        F<std::uint32_t> connection_state, field_state, alive_state, robot_id, robot_type, shooter_system, chassis_system, level, max_hp, max_heat;
         F<double> heat_cooldown_rate;
         F<std::uint32_t> max_power, max_buffer_energy, max_chassis_energy;
-        auto fields() { return std::tie(connection_state, field_state, alive_state, robot_id,
-                                        robot_type, shooter_system, chassis_system, level, max_hp, max_heat, heat_cooldown_rate,
-                                        max_power, max_buffer_energy, max_chassis_energy); }
+        auto fields() { return std::tie(connection_state, field_state, alive_state, robot_id, robot_type, shooter_system, chassis_system, level, max_hp, max_heat, heat_cooldown_rate, max_power, max_buffer_energy, max_chassis_energy); }
     };
-    template <template <class> class F>
-    struct ModuleFields
+    template <template <class> class F> struct ModuleFields
     {
-        F<std::uint32_t> power_manager, rfid, light_strip, small_shooter, big_shooter,
-            uwb, armor, video_transmission, capacitor, main_controller;
+        F<std::uint32_t> power_manager, rfid, light_strip, small_shooter, big_shooter, uwb, armor, video_transmission, capacitor, main_controller;
         // 仅重装:有没有模块化 42mm 发射机构的安装权限(0/1),不是在线状态,不计入模块在线数。
         F<std::uint32_t> modular_42mm;
-        auto fields() { return std::tie(power_manager, rfid, light_strip, small_shooter,
-                                        big_shooter, uwb, armor, video_transmission, capacitor, main_controller, modular_42mm); }
+        auto fields() { return std::tie(power_manager, rfid, light_strip, small_shooter, big_shooter, uwb, armor, video_transmission, capacitor, main_controller, modular_42mm); }
     };
-    template <template <class> class F>
-    struct PositionFields
+    template <template <class> class F> struct PositionFields
     {
         F<double> x, y, yaw;
         auto fields() { return std::tie(x, y, yaw); }
     };
     // RobotRespawnStatus,1Hz,只有自机。
-    template <template <class> class F>
-    struct RespawnFields
+    template <template <class> class F> struct RespawnFields
     {
         F<bool> pending;
         F<std::uint32_t> total_progress, current_progress;
         F<bool> can_free;
         F<std::uint32_t> gold_cost;
         F<bool> can_pay;
-        auto fields() { return std::tie(pending, total_progress, current_progress, can_free,
-                                        gold_cost, can_pay); }
+        auto fields() { return std::tie(pending, total_progress, current_progress, can_free, gold_cost, can_pay); }
     };
     // Buff(2.2.14),只有自机。获得增益时发一次,之后 1Hz 一直发到失去增益;失去时服务器不另发,
     // 所以「现在还有没有」看最后一次收到是不是还在时效窗口里(Freshness)。终端只用类型 6「可兑换
     // 允许发弹量」:机器人站在补给区、己方基地增益点或前哨站增益点上(规则手册 5.4.2、5.6.4)。
-    template <template <class> class F>
-    struct BuffFields
+    template <template <class> class F> struct BuffFields
     {
         F<bool> can_exchange_ammo;
         auto fields() { return std::tie(can_exchange_ammo); }
     };
     // RobotInjuryStat(2.2.8),1Hz,只有自机:这一条命里各种原因扣了多少血,复活后清零。
-    template <template <class> class F>
-    struct InjuryFields
+    template <template <class> class F> struct InjuryFields
     {
-        F<std::uint32_t> total, collision, small_projectile, large_projectile, dart_splash, module_offline,
-            offline, penalty, server_kill, killer_id;
-        auto fields() { return std::tie(total, collision, small_projectile, large_projectile, dart_splash,
-                                        module_offline, offline, penalty, server_kill, killer_id); }
+        F<std::uint32_t> total, collision, small_projectile, large_projectile, dart_splash, module_offline, offline, penalty, server_kill, killer_id;
+        auto fields() { return std::tie(total, collision, small_projectile, large_projectile, dart_splash, module_offline, offline, penalty, server_kill, killer_id); }
     };
     // 我方操作界面被飞镖遮挡的状态。2027 协议没有这条消息:由 Store 按 Event 9(飞镖命中)
     // 和规则手册 5.7.3 的时长在本机推算,每次取快照时现算,见 store.cpp。
-    template <template <class> class F>
-    struct BlindFields
+    template <template <class> class F> struct BlindFields
     {
         F<bool> self_base_blinded;
         F<std::int32_t> blind_remaining_ms;
@@ -182,24 +143,19 @@ namespace rm_terminal
         auto fields() { return std::tie(self_base_blinded, blind_remaining_ms, target); }
     };
     // TechCoreMotionStateSync,1Hz,重装装配。
-    template <template <class> class F>
-    struct TechCoreFields
+    template <template <class> class F> struct TechCoreFields
     {
-        F<std::uint32_t> maximum_difficulty, basic_state, putin_state, move_state, rotate_state,
-            enemy_core_status, remain_time_all, remain_time_step;
-        auto fields() { return std::tie(maximum_difficulty, basic_state, putin_state, move_state,
-                                        rotate_state, enemy_core_status, remain_time_all, remain_time_step); }
+        F<std::uint32_t> maximum_difficulty, basic_state, putin_state, move_state, rotate_state, enemy_core_status, remain_time_all, remain_time_step;
+        auto fields() { return std::tie(maximum_difficulty, basic_state, putin_state, move_state, rotate_state, enemy_core_status, remain_time_all, remain_time_step); }
     };
     // DartSelectTargetStatusSync,1Hz,指挥手。gate:0 关闭 1 开启中 2 已开启。
-    template <template <class> class F>
-    struct DartFields
+    template <template <class> class F> struct DartFields
     {
         F<std::uint32_t> target_id, gate;
         auto fields() { return std::tie(target_id, gate); }
     };
     // SentryStatusSync,1Hz,指挥手。posture:1 进攻 2 防御 3 移动。
-    template <template <class> class F>
-    struct SentryFields
+    template <template <class> class F> struct SentryFields
     {
         F<std::uint32_t> posture;
         F<bool> weakened, powered;
@@ -263,7 +219,7 @@ namespace rm_terminal
         bool ammo_fresh = false, field_fresh = false, buffs_fresh = false;
         std::optional<MonotonicMs> age_ms;
         std::array<EnemyIntel, 4> robots{}; // 顺序同 kFieldRobots:1、3、4、7
-        std::uint32_t sentry_posture = 0;   // 1 进攻 2 防御 3 移动,4–6 是这三种的强化
+        std::uint32_t sentry_posture = 0; // 1 进攻 2 防御 3 移动,4–6 是这三种的强化
         std::uint32_t gold = 0, total_gold = 0;
         // 0x0A04 偏移 4 和 8 的两个 32 位字原样:增益点、地形跨越点、阵地控制,位定义见协议表 1-44。
         std::uint32_t buff_points = 0, crossings = 0;

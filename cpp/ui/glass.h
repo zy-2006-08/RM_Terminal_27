@@ -1,14 +1,17 @@
 #pragma once
 
+#include "domain.h"
 #include "layout_profile.h"
 #include "theme.h"
 
 #include <QColor>
+#include <QElapsedTimer>
 #include <QFrame>
 #include <QLabel>
 #include <QPixmap>
 #include <QPushButton>
 #include <QString>
+#include <QTimer>
 #include <QWidget>
 #include <optional>
 #include <vector>
@@ -67,10 +70,7 @@ namespace rm_terminal
     public:
         enum class Kind
         {
-            Command,
-            Chip,
-            Accent
-        };
+            Command, Chip, Accent };
 
         explicit GlassButton(const QString& text, QWidget* parent = nullptr, Kind kind = Kind::Command);
 
@@ -125,9 +125,7 @@ namespace rm_terminal
     public:
         enum class Tone
         {
-            Normal,
-            Alert
-        };
+            Normal, Alert };
 
         explicit ChipLabel(QWidget* parent = nullptr);
         void setTone(Tone tone);
@@ -174,10 +172,7 @@ namespace rm_terminal
     public:
         enum class Tone
         {
-            Info,
-            Warning,
-            Critical
-        };
+            Info, Warning, Critical };
 
         explicit GlowBanner(QWidget* parent = nullptr);
         void show(const QString& text, Tone tone, double remaining);
@@ -195,8 +190,40 @@ namespace rm_terminal
         QPixmap icon_;
     };
 
+    // 严重告警(基地被攻击、前哨完全失守)时的整屏边缘红光:亮起 → 停留 → 渐隐,
+    // 只亮一次不循环。画在所有面板上面,透明区域不接收鼠标,不挪任何布局。
+    constexpr MonotonicMs kCriticalEdgeFadeInMs = 500;
+    constexpr MonotonicMs kCriticalEdgeHoldMs = 1000;
+    constexpr MonotonicMs kCriticalEdgeFadeOutMs = 2000;
+    constexpr MonotonicMs kCriticalEdgeTotalMs = kCriticalEdgeFadeInMs + kCriticalEdgeHoldMs + kCriticalEdgeFadeOutMs;
+
+    // 0..1 的可见强度。分段:淡入、保持、渐隐,结束后为 0。
+    double critical_edge_strength(MonotonicMs elapsed_ms);
+
+    class CriticalEdgeGlow final : public QWidget
+    {
+        Q_OBJECT
+    public:
+        explicit CriticalEdgeGlow(QWidget* parent = nullptr);
+        // 每次严重告警触发一轮 0→1→0;前一轮没结束时先排队,结束后依次亮起。
+        void trigger();
+        bool active() const { return active_; }
+        double strength() const { return strength_; }
+
+    protected:
+        void paintEvent(QPaintEvent* event) override;
+
+    private:
+        void beginPulse();
+        void tick();
+        QElapsedTimer clock_;
+        QTimer timer_;
+        bool active_ = false;
+        double strength_ = 0.0;
+        int queued_ = 0;
+    };
+
     // 一份布局的缩略图:每块面板一个小方块,highlight 那块用点缀色。界面设置页的方案按钮上用。
-    void paintLayoutThumbnail(QPainter& painter, const QRectF& box, const std::vector<PaneSlot>& cells,
-                              std::optional<PaneId> highlight);
+    void paintLayoutThumbnail(QPainter& painter, const QRectF& box, const std::vector<PaneSlot>& cells, std::optional<PaneId> highlight);
 
 } // namespace rm_terminal

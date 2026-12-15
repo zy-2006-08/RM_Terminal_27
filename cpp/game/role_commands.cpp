@@ -36,8 +36,7 @@ namespace rm_terminal
         return message.SerializeAsString();
     }
 
-    std::optional<std::uint32_t> sentry_cost(std::uint32_t command_id, std::optional<std::int32_t> remaining_sec,
-                                             bool automatic)
+    std::optional<std::uint32_t> sentry_cost(std::uint32_t command_id, std::optional<std::int32_t> remaining_sec, bool automatic)
     {
         constexpr std::uint32_t kRemoteAmmoPrice = 150;
         constexpr std::uint32_t kSentryLevel = 1;
@@ -89,8 +88,7 @@ namespace rm_terminal
         return message.SerializeAsString();
     }
 
-    CommandGate::CommandGate(MonotonicMs min_interval_ms)
-        : interval_ms_(std::max<MonotonicMs>(min_interval_ms, 0)) {}
+    CommandGate::CommandGate(MonotonicMs min_interval_ms) : interval_ms_(std::max<MonotonicMs>(min_interval_ms, 0)) {}
 
     bool CommandGate::allow(MonotonicMs now)
     {
@@ -141,13 +139,9 @@ namespace rm_terminal
         return std::clamp(held / static_cast<double>(hold_ms_), 0.0, 1.0);
     }
 
-    bool HoldGate::ready(MonotonicMs now) const
-    {
-        return pressed_ && now - pressed_at_ >= hold_ms_;
-    }
+    bool HoldGate::ready(MonotonicMs now) const { return pressed_ && now - pressed_at_ >= hold_ms_; }
 
-    EchoWatch::EchoWatch(MonotonicMs timeout_ms)
-        : timeout_ms_(std::max<MonotonicMs>(timeout_ms, 0)) {}
+    EchoWatch::EchoWatch(MonotonicMs timeout_ms) : timeout_ms_(std::max<MonotonicMs>(timeout_ms, 0)) {}
 
     void EchoWatch::sent(MonotonicMs now, std::uint32_t tag, std::uint64_t baseline)
     {
@@ -176,8 +170,7 @@ namespace rm_terminal
         (void)now;
         // 超时后迟到的结果照样收:操作手要知道那条指令最终成了还是败了。
         // 但不接受别的 command_id 的回复 —— 那会把失败归到无关的按钮上。
-        if (result_.status == EchoStatus::Idle || result_.status == EchoStatus::Confirmed ||
-            result_.status == EchoStatus::Failed)
+        if (result_.status == EchoStatus::Idle || result_.status == EchoStatus::Confirmed || result_.status == EchoStatus::Failed)
             return result_;
         if (tag != tag_)
             return result_;
@@ -214,9 +207,7 @@ namespace rm_terminal
         constexpr int kButtonHeight = 32;
         constexpr int kButtonPoint = 11;
 
-        QString base_rules(const QColor& idle_bg, const QColor& hover_bg, const QColor& border)
-        {
-            return QStringLiteral(R"(
+        QString base_rules(const QColor& idle_bg, const QColor& hover_bg, const QColor& border) { return QStringLiteral(R"(
 QPushButton {
     background: %1;
     color: %2;
@@ -231,42 +222,26 @@ QPushButton:hover:enabled { background: %4; border-color: %5; }
 QPushButton:pressed:enabled { background: %5; }
 QPushButton:checked { background: %5; color: %6; border-color: %6; }
 QPushButton:disabled { background: %9; color: %10; border-color: %9; }
-)")
-                .arg(idle_bg.name(), theme::kTextPrimary.name(), border.name(), hover_bg.name(),
-                     theme::kCyanDim.name(), theme::kCyan.name())
-                .arg(kButtonHeight)
-                .arg(kButtonPoint)
-                .arg(theme::kOffline.name(), theme::kTextMuted.name());
-        }
+)").arg(idle_bg.name(), theme::kTextPrimary.name(), border.name(), hover_bg.name(), theme::kCyanDim.name(), theme::kCyan.name()).arg(kButtonHeight).arg(kButtonPoint).arg(theme::kOffline.name(), theme::kTextMuted.name()); }
 
     } // namespace
 
-    QString command_button_style()
-    {
-        return base_rules(theme::kSurfaceRaised, theme::kBorder, theme::kBorder);
-    }
+    QString command_button_style() { return base_rules(theme::kSurfaceRaised, theme::kBorder, theme::kBorder); }
 
     QString hold_button_style(double progress)
     {
         const double stop = std::clamp(progress, 0.0, 1.0);
         // 已按住的比例用斜切不方便(样式表没有路径),改成横向渐变:左侧实心到 stop,
         // 右侧仍是普通底色,读起来就是一条正在填满的进度。
-        const QString fill =
-            QStringLiteral("qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:%2 %1, "
-                           "stop:%3 %4, stop:1 %4)")
-                .arg(theme::kCyanDim.name())
-                .arg(stop, 0, 'f', 4)
-                .arg(std::min(stop + 0.001, 1.0), 0, 'f', 4)
-                .arg(theme::kSurfaceRaised.name());
-        return base_rules(theme::kSurfaceRaised, theme::kBorder, theme::kBorderBright) +
-               QStringLiteral("QPushButton:enabled { background: %1; }").arg(fill);
+        const QString fill = QStringLiteral("qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:%2 %1, "
+                                            "stop:%3 %4, stop:1 %4)").arg(theme::kCyanDim.name()).arg(stop, 0, 'f', 4).arg(std::min(stop + 0.001, 1.0), 0, 'f', 4).arg(theme::kSurfaceRaised.name());
+        return base_rules(theme::kSurfaceRaised, theme::kBorder, theme::kBorderBright) + QStringLiteral("QPushButton:enabled { background: %1; }").arg(fill);
     }
 
     namespace role_paint
     {
 
-        void tile(QPainter& painter, const QRect& box, const QString& label, const QString& value,
-                  const QColor& ink)
+        void tile(QPainter& painter, const QRect& box, const QString& label, const QString& value, const QColor& ink)
         {
             painter.setPen(Qt::NoPen);
             painter.setBrush(theme::kSurfaceRaised);
@@ -275,21 +250,17 @@ QPushButton:disabled { background: %9; color: %10; border-color: %9; }
             const int pad = 8;
             painter.setFont(theme::labelFont(9));
             painter.setPen(theme::kTextMuted);
-            painter.drawText(QRect(box.left() + pad, box.top() + 3, box.width() - pad * 2, 13),
-                             Qt::AlignLeft | Qt::AlignVCenter, label);
+            painter.drawText(QRect(box.left() + pad, box.top() + 3, box.width() - pad * 2, 13), Qt::AlignLeft | Qt::AlignVCenter, label);
 
             painter.setFont(theme::labelFont(12, true));
             painter.setPen(ink);
             // 值可能是「等待 TechCoreMotionStateSync」这种长串。省略号而不是裁断:
             // 裁断看起来像一个短的、真的值,省略号明确说明「这里还有」。
-            const QRect value_box(box.left() + pad, box.top() + 15, box.width() - pad * 2,
-                                  box.height() - 17);
-            painter.drawText(value_box, Qt::AlignLeft | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(value, Qt::ElideRight, value_box.width()));
+            const QRect value_box(box.left() + pad, box.top() + 15, box.width() - pad * 2, box.height() - 17);
+            painter.drawText(value_box, Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(value, Qt::ElideRight, value_box.width()));
         }
 
-        void row(QPainter& painter, const QRect& box, const QString& label, const QString& value,
-                 const QColor& ink)
+        void row(QPainter& painter, const QRect& box, const QString& label, const QString& value, const QColor& ink)
         {
             painter.setFont(theme::labelFont(10));
             painter.setPen(theme::kTextMuted);
@@ -299,12 +270,10 @@ QPushButton:disabled { background: %9; color: %10; border-color: %9; }
             painter.setFont(theme::labelFont(10, true));
             painter.setPen(ink);
             const QRect value_box(box.left() + label_w, box.top(), box.width() - label_w, box.height());
-            painter.drawText(value_box, Qt::AlignRight | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(value, Qt::ElideRight, value_box.width()));
+            painter.drawText(value_box, Qt::AlignRight | Qt::AlignVCenter, painter.fontMetrics().elidedText(value, Qt::ElideRight, value_box.width()));
         }
 
-        void chip(QPainter& painter, const QRect& box, const QString& text, bool done,
-                  const QColor& accent)
+        void chip(QPainter& painter, const QRect& box, const QString& text, bool done, const QColor& accent)
         {
             const QPainterPath shape = theme::skewPath(QRectF(box), 4);
             painter.setPen(Qt::NoPen);

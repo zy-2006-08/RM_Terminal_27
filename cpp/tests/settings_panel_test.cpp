@@ -77,8 +77,7 @@ namespace
         QTemporaryDir directory;
         const QString path = QDir(directory.path()).filePath(QStringLiteral("terminal_settings.json"));
         QString error;
-        check(load_terminal_settings(path, &error) == TerminalSettings{} && error.isEmpty(),
-              "no file yet: the defaults, without an error");
+        check(load_terminal_settings(path, &error) == TerminalSettings{} && error.isEmpty(), "no file yet: the defaults, without an error");
         TerminalSettings changed;
         changed.sensitivity = 80;
         changed.volume = 35;
@@ -88,24 +87,16 @@ namespace
         QFile broken(path);
         check(broken.open(QIODevice::WriteOnly | QIODevice::Truncate) && broken.write("{not json") > 0, "file broken");
         broken.close();
-        check(load_terminal_settings(path, &error) == TerminalSettings{} && !error.isEmpty(),
-              "a broken file falls back to the defaults and says so");
+        check(load_terminal_settings(path, &error) == TerminalSettings{} && !error.isEmpty(), "a broken file falls back to the defaults and says so");
         TerminalSettings wild;
         wild.sensitivity = 400;
         wild.volume = -5;
         check(normalized(wild).sensitivity == 100 && normalized(wild).volume == 0, "out-of-range values are pulled back");
-        check(sensitivity_scale(50) == 1.0 && sensitivity_scale(100) == 2.0 && sensitivity_scale(25) == 0.5,
-              "sensitivity 50 sends mouse moves as they are, 100 doubles them");
+        check(sensitivity_scale(50) == 1.0 && sensitivity_scale(100) == 2.0 && sensitivity_scale(25) == 0.5, "sensitivity 50 sends mouse moves as they are, 100 doubles them");
 #if defined(RM_TERMINAL_PIPER_SPEECH)
-        check(player_arguments(QStringLiteral("/usr/bin/pw-play"), QStringLiteral("a.wav"), 0.35) ==
-                  QStringList({QStringLiteral("--volume=0.35"), QStringLiteral("a.wav")}),
-              "pw-play gets the volume as 0-1");
-        check(player_arguments(QStringLiteral("/usr/bin/paplay"), QStringLiteral("a.wav"), 0.5) ==
-                  QStringList({QStringLiteral("--volume=32768"), QStringLiteral("a.wav")}),
-              "paplay gets the volume as 0-65536");
-        check(player_arguments(QStringLiteral("/usr/bin/aplay"), QStringLiteral("a.wav"), 0.5) ==
-                  QStringList({QStringLiteral("a.wav")}),
-              "aplay has no volume option");
+        check(player_arguments(QStringLiteral("/usr/bin/pw-play"), QStringLiteral("a.wav"), 0.35) == QStringList({QStringLiteral("--volume=0.35"), QStringLiteral("a.wav")}), "pw-play gets the volume as 0-1");
+        check(player_arguments(QStringLiteral("/usr/bin/paplay"), QStringLiteral("a.wav"), 0.5) == QStringList({QStringLiteral("--volume=32768"), QStringLiteral("a.wav")}), "paplay gets the volume as 0-65536");
+        check(player_arguments(QStringLiteral("/usr/bin/aplay"), QStringLiteral("a.wav"), 0.5) == QStringList({QStringLiteral("a.wav")}), "aplay has no volume option");
 #endif
     }
 
@@ -134,17 +125,15 @@ namespace
         check(focus_accepts(claims), "without the guard a widget that claims text input takes the input method");
         InputMethodGuard guard;
         QStringList blocked;
-        QObject::connect(&guard, &InputMethodGuard::blocked, [&blocked](const QString& what)
-                         { blocked << what; });
+        QObject::connect(&guard, &InputMethodGuard::blocked, [&blocked](const QString& what) { blocked << what;
+        });
         qApp->installEventFilter(&guard);
         check(!focus_accepts(claims), "with the guard it does not: Y, H, O, I, P and WASD reach the terminal");
-        check(blocked.size() == 1 && blocked[0].startsWith(QStringLiteral("QWidget in QWidget")),
-              "the blocked widget is reported once for the log");
+        check(blocked.size() == 1 && blocked[0].startsWith(QStringLiteral("QWidget in QWidget")), "the blocked widget is reported once for the log");
         focus_accepts(claims);
         check(blocked.size() == 1, "and only once");
         check(!focus_accepts(list) && !focus_accepts(plain), "lists and buttons never take the input method");
-        check(focus_accepts(line) && focus_accepts(spin) && focus_accepts(editable),
-              "real text boxes still take Chinese input");
+        check(focus_accepts(line) && focus_accepts(spin) && focus_accepts(editable), "real text boxes still take Chinese input");
         line->setFocus();
         QCoreApplication::processEvents();
         check(InputMethodGuard::takesText(line), "a visible text box takes text");
@@ -191,8 +180,7 @@ namespace
         pane.setRotated(true);
         QCoreApplication::processEvents();
         const QImage turned = pane.grab().toImage();
-        check(turned.pixelColor(20, 50) == QColor(Qt::blue) && turned.pixelColor(180, 50) == QColor(Qt::red),
-              "reverse: the picture is turned 180° for an upside-down camera");
+        check(turned.pixelColor(20, 50) == QColor(Qt::blue) && turned.pixelColor(180, 50) == QColor(Qt::red), "reverse: the picture is turned 180° for an upside-down camera");
     }
 
     SettingsView infantry_prep()
@@ -221,32 +209,24 @@ namespace
         std::vector<std::pair<std::optional<std::uint32_t>, std::optional<std::uint32_t>>> picks;
         std::vector<bool> displays;
         int resets = 0;
-        panel.setActions([&changes](const TerminalSettings& settings)
-                         { changes.push_back(settings); },
-                         [&picks](std::optional<std::uint32_t> shooter, std::optional<std::uint32_t> chassis)
-                         {
-                             picks.emplace_back(shooter, chassis);
-                         },
-                         [&displays](bool full)
-                         { displays.push_back(full); }, [&resets]
-                         { ++resets; });
+        panel.setActions([&changes](const TerminalSettings& settings) { changes.push_back(settings);
+        }, [&picks](std::optional<std::uint32_t> shooter, std::optional<std::uint32_t> chassis) { picks.emplace_back(shooter, chassis);
+        }, [&displays](bool full) { displays.push_back(full);
+        }, [&resets] { ++resets;
+        });
         int opened = 0;
-        QObject::connect(&panel, &SettingsPanel::openChanged, [&opened](bool)
-                         { ++opened; });
+        QObject::connect(&panel, &SettingsPanel::openChanged, [&opened](bool) { ++opened;
+        });
         check(!panel.isOpen(), "closed until P");
         panel.toggle();
         QCoreApplication::processEvents();
         const QRect box = panel.geometry();
-        check(panel.isOpen() && opened == 1 && host.rect().contains(box) &&
-                  std::abs(box.center().x() - 720) <= 1 && std::abs(box.center().y() - 450) <= 1,
-              "P opens the panel in the middle of the screen");
+        check(panel.isOpen() && opened == 1 && host.rect().contains(box) && std::abs(box.center().x() - 720) <= 1 && std::abs(box.center().y() - 450) <= 1, "P opens the panel in the middle of the screen");
 
         panel.setView(infantry_prep());
-        check(button(panel, "settingsChassisHp")->isChecked() && button(panel, "settingsShooterCooling")->isChecked(),
-              "the choice the server reports is lit");
+        check(button(panel, "settingsChassisHp")->isChecked() && button(panel, "settingsShooterCooling")->isChecked(), "the choice the server reports is lit");
         button(panel, "settingsChassisPower")->click();
-        check(picks.size() == 1 && !picks[0].first && picks[0].second == std::optional<std::uint32_t>(2),
-              "power-first sends the chassis choice and keeps the shooter");
+        check(picks.size() == 1 && !picks[0].first && picks[0].second == std::optional<std::uint32_t>(2), "power-first sends the chassis choice and keeps the shooter");
         button(panel, "settingsShooterBurst")->click();
         check(picks.back().first == std::optional<std::uint32_t>(2) && !picks.back().second, "burst-first: shooter 2");
         check(button(panel, "settingsReset")->isEnabled(), "reset works in the preparation stage");
@@ -262,8 +242,7 @@ namespace
         match.performance_open = false;
         match.performance_note = QStringLiteral("比赛中已锁定");
         panel.setView(match);
-        check(!button(panel, "settingsChassisHp")->isEnabled() && !button(panel, "settingsReset")->isEnabled(),
-              "in the match the performance choice and the reset are locked, like the official client");
+        check(!button(panel, "settingsChassisHp")->isEnabled() && !button(panel, "settingsReset")->isEnabled(), "in the match the performance choice and the reset are locked, like the official client");
         button(panel, "settingsChassisHp")->click();
         check(picks.size() == 2, "a locked choice sends nothing");
 
@@ -271,17 +250,14 @@ namespace
         hero.has_performance = false;
         hero.performance_note = QStringLiteral("重装没有性能体系");
         panel.setView(hero);
-        check(!button(panel, "settingsChassisPower")->isEnabled() && !button(panel, "settingsChassisHp")->isChecked(),
-              "the hero has no performance system: greyed out, nothing lit");
+        check(!button(panel, "settingsChassisPower")->isEnabled() && !button(panel, "settingsChassisHp")->isChecked(), "the hero has no performance system: greyed out, nothing lit");
 
         slider(panel, "settingsSensitivity")->setValue(80);
         check(!changes.empty() && changes.back().sensitivity == 80, "the sensitivity slider changes the setting");
         button(panel, "settingsVideoReverse")->click();
-        check(changes.back().video_reversed && button(panel, "settingsVideoReverse")->isChecked(),
-              "video direction reverse");
+        check(changes.back().video_reversed && button(panel, "settingsVideoReverse")->isChecked(), "video direction reverse");
         slider(panel, "settingsVolume")->setValue(40);
-        check(changes.back().volume == 40 && changes.back().video_reversed && changes.back().sensitivity == 80,
-              "each change keeps the others");
+        check(changes.back().volume == 40 && changes.back().video_reversed && changes.back().sensitivity == 80, "each change keeps the others");
         SettingsView mute = hero;
         mute.volume_adjustable = false;
         panel.setView(mute);
@@ -291,13 +267,11 @@ namespace
         SettingsView full = mute;
         full.fullscreen = true;
         panel.setView(full);
-        check(button(panel, "settingsFullscreen")->isChecked() && !button(panel, "settingsWindowed")->isChecked(),
-              "the display buttons follow the real window state");
+        check(button(panel, "settingsFullscreen")->isChecked() && !button(panel, "settingsWindowed")->isChecked(), "the display buttons follow the real window state");
 
         TerminalSettings defaults;
         panel.setSettings(defaults);
-        check(slider(panel, "settingsSensitivity")->value() == 50 && button(panel, "settingsVideoForward")->isChecked(),
-              "settings put back from outside (after a reset) show up on the panel");
+        check(slider(panel, "settingsSensitivity")->value() == 50 && button(panel, "settingsVideoForward")->isChecked(), "settings put back from outside (after a reset) show up on the panel");
         const std::size_t before = changes.size();
         TerminalSettings by_hand;
         by_hand.sensitivity = 70;

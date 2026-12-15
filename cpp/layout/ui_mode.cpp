@@ -3,9 +3,7 @@
 namespace rm_terminal
 {
 
-    UiModeMachine::UiModeMachine(MonotonicMs exit_hysteresis_ms, MonotonicMs stale_fallback_ms)
-        : exit_hysteresis_ms_(exit_hysteresis_ms < 0 ? 0 : exit_hysteresis_ms),
-          stale_fallback_ms_(stale_fallback_ms < 0 ? 0 : stale_fallback_ms) {}
+    UiModeMachine::UiModeMachine(MonotonicMs exit_hysteresis_ms, MonotonicMs stale_fallback_ms) : exit_hysteresis_ms_(exit_hysteresis_ms < 0 ? 0 : exit_hysteresis_ms), stale_fallback_ms_(stale_fallback_ms < 0 ? 0 : stale_fallback_ms) {}
 
     ModeDecision UiModeMachine::step(bool blind_asserted, Freshness blind_freshness, MonotonicMs now)
     {
@@ -46,8 +44,7 @@ namespace rm_terminal
         return ModeDecision{mode_, reason_};
     }
 
-    void UiModeMachine::advanceAutomatic(bool blind_asserted, Freshness blind_freshness,
-                                         MonotonicMs now, bool timers_trustworthy)
+    void UiModeMachine::advanceAutomatic(bool blind_asserted, Freshness blind_freshness, MonotonicMs now, bool timers_trustworthy)
     {
         // Only a live reading can be acted on. A stale `true` is not an assertion and
         // a stale `false` is not a clear - staleness is handled as its own case below.
@@ -73,8 +70,7 @@ namespace rm_terminal
 
             // Terminating condition. Without it a dead publisher keeps the terminal
             // fullscreen forever, long after the blinding actually ended.
-            if (timers_trustworthy && stale_fallback_ms_ > 0 &&
-                now - *stale_since_ >= stale_fallback_ms_)
+            if (timers_trustworthy && stale_fallback_ms_ > 0 && now - *stale_since_ >= stale_fallback_ms_)
             {
                 mode_ = UiMode::Info;
                 reason_ = ModeReason::BlindSignalLost;

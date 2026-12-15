@@ -26,24 +26,13 @@ namespace rm_terminal
     // 数据来自 2027 通信协议 V1.0.0 的 GlobalUnitStatus / GlobalSpecialMechanism。
     enum class AlertKind
     {
-        OutpostTemp,
-        OutpostFull,
-        ControlBehind,
-        Fortress,
-        DartGate,
-        Energy,
-        EnemyLowHp,
-        BaseAttacked,
-        Intrusion,
+        OutpostTemp, OutpostFull, ControlBehind, Fortress, DartGate, Energy, EnemyLowHp, BaseAttacked, Intrusion,
     };
 
     // 横幅颜色和排队优先级。
     enum class AlertLevel
     {
-        Critical,
-        Warning,
-        Info
-    };
+        Critical, Warning, Info };
 
     struct MatchAlert
     {

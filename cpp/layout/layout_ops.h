@@ -26,12 +26,7 @@ namespace rm_terminal
     // 松手落在哪:正中间是换位置,四条边是插到那一边(那一块让出地方)。
     enum class DropSide
     {
-        Center,
-        Left,
-        Right,
-        Top,
-        Bottom
-    };
+        Center, Left, Right, Top, Bottom };
 
     // 把 pane(画面里的或者组件库里新拖来的)放到 target 上。
     // - 画面里的放到 Center:两块换位置,大小也跟着换。
@@ -51,10 +46,7 @@ namespace rm_terminal
         int line = 0;
         int from = 0;
         int to = 0;
-        bool operator==(const Seam& other) const
-        {
-            return vertical == other.vertical && line == other.line && from == other.from && to == other.to;
-        }
+        bool operator==(const Seam& other) const { return vertical == other.vertical && line == other.line && from == other.from && to == other.to; }
         bool operator!=(const Seam& other) const { return !(*this == other); }
     };
 

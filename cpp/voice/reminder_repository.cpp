@@ -20,14 +20,9 @@ namespace rm_terminal
             if (config.version != kReminderConfigVersion)
                 return QStringLiteral("unsupported version %1").arg(config.version);
             if (config.reminders.size() > kMaxReminders)
-                return QStringLiteral("too many reminders: %1 > %2")
-                    .arg(config.reminders.size())
-                    .arg(kMaxReminders);
+                return QStringLiteral("too many reminders: %1 > %2").arg(config.reminders.size()).arg(kMaxReminders);
             if (config.rate_wpm < kMinReminderRateWpm || config.rate_wpm > kMaxReminderRateWpm)
-                return QStringLiteral("rate_wpm %1 out of range [%2, %3]")
-                    .arg(config.rate_wpm)
-                    .arg(kMinReminderRateWpm)
-                    .arg(kMaxReminderRateWpm);
+                return QStringLiteral("rate_wpm %1 out of range [%2, %3]").arg(config.rate_wpm).arg(kMinReminderRateWpm).arg(kMaxReminderRateWpm);
             if (QString::fromStdString(config.voice).size() > 100)
                 return QStringLiteral("voice name too long");
             QSet<QString> ids;
@@ -40,9 +35,7 @@ namespace rm_terminal
                     return QStringLiteral("duplicate reminder id %1").arg(id);
                 ids.insert(id);
                 if (item.remaining_sec < 0 || item.remaining_sec > kMaxReminderRemainingSec)
-                    return QStringLiteral("reminder %1 remaining_sec %2 out of range")
-                        .arg(id)
-                        .arg(item.remaining_sec);
+                    return QStringLiteral("reminder %1 remaining_sec %2 out of range").arg(id).arg(item.remaining_sec);
                 // 按 Unicode 码点数而不是字节数限制:中文播报按字节算会被过早截断。
                 const auto text = QString::fromStdString(item.text);
                 const auto length = static_cast<std::size_t>(text.size());
@@ -56,15 +49,9 @@ namespace rm_terminal
 
     ReminderRepository::ReminderRepository(QString directory) : directory_(std::move(directory)) {}
 
-    QString ReminderRepository::defaultDirectory()
-    {
-        return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    }
+    QString ReminderRepository::defaultDirectory() { return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation); }
 
-    QString ReminderRepository::filePath() const
-    {
-        return QDir(directory_).filePath(QString::fromLatin1(kFileName));
-    }
+    QString ReminderRepository::filePath() const { return QDir(directory_).filePath(QString::fromLatin1(kFileName)); }
 
     ReminderLoad ReminderRepository::load() const
     {

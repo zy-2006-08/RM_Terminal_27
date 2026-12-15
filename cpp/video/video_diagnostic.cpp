@@ -20,8 +20,7 @@ int main(int argc, char** argv)
     const int port = parser.value("port").toInt(&port_ok);
     const int duration = parser.value("duration").toInt(&duration_ok);
     const QHostAddress address(parser.value("bind"));
-    if (!parser.positionalArguments().isEmpty() || !port_ok || port < 0 || port > 65535 ||
-        !duration_ok || duration < 1 || duration > 60 || address.isNull())
+    if (!parser.positionalArguments().isEmpty() || !port_ok || port < 0 || port > 65535 || !duration_ok || duration < 1 || duration > 60 || address.isNull())
         return 2;
     const auto log_path = parser.value("log");
     if (!log_path.isEmpty())
@@ -32,9 +31,8 @@ int main(int argc, char** argv)
             QTextStream(stderr) << "log error: " << error << Qt::endl;
             return 4;
         }
-        rm_terminal::set_log_sink([](rm_terminal::LogLevel level, const QString& event,
-                                     const QStringList& fields)
-                                  { rm_terminal::StructuredLog::write(level, event, fields); });
+        rm_terminal::set_log_sink([](rm_terminal::LogLevel level, const QString& event, const QStringList& fields) { rm_terminal::StructuredLog::write(level, event, fields);
+        });
     }
     // Detaches the sink before closing the file on every return path, including
     // the early bind failure, so no queued record can write to a closed QFile.
@@ -47,8 +45,7 @@ int main(int argc, char** argv)
         }
     } log_guard;
     rm_terminal::VideoReceiver receiver;
-    const auto report = [&]
-    {
+    const auto report = [&] {
         auto state = receiver.snapshot();
         state.insert("pid", app.applicationPid());
         QTextStream(stdout) << QJsonDocument(state).toJson(QJsonDocument::Compact) << Qt::endl;

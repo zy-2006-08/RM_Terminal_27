@@ -100,20 +100,17 @@ namespace
         rm_terminal::ControllerLink link(path, 115200);
         int signalled = 0;
         QByteArray last;
-        QObject::connect(&link, &rm_terminal::ControllerLink::frameReceived,
-                         [&](const QByteArray& data)
-                         {
+        QObject::connect(&link, &rm_terminal::ControllerLink::frameReceived, [&](const QByteArray& data) {
                              ++signalled;
                              last = data;
-                         });
+        });
         link.start();
         check(link.stats().open, "the link opens an existing serial path");
 
         for (std::uint8_t seq = 0; seq < 3; ++seq)
             cable.send(joint_frame(0.1f * (seq + 1), seq));
-        check(wait_until([&]
-                         { return signalled == 3; }, 1000),
-              "three frames are forwarded");
+        check(wait_until([&] { return signalled == 3;
+              }, 1000), "three frames are forwarded");
         auto stats = link.stats();
         check(stats.frames == 3, "three frames are counted");
         check(stats.last_frame_at.has_value(), "the last frame time is recorded");
@@ -124,36 +121,30 @@ namespace
         QByteArray corrupt = joint_frame(9.0f, 9);
         corrupt[20] = static_cast<char>(corrupt[20] ^ 0x40);
         cable.send(corrupt);
-        check(wait_until([&]
-                         { return link.stats().bad_frames >= 1; }, 1000),
-              "a corrupt frame is counted");
+        check(wait_until([&] { return link.stats().bad_frames >= 1;
+              }, 1000), "a corrupt frame is counted");
         // 回归:VMIN=0 时「暂时没数据」的 read 返回 0,被当成拔线,串口每读一批就关掉重开。
-        check(link.stats().open && link.stats().error.isEmpty(),
-              "an idle line is not mistaken for an unplugged cable");
+        check(link.stats().open && link.stats().error.isEmpty(), "an idle line is not mistaken for an unplugged cable");
         check(signalled == 3, "a corrupt frame is never forwarded");
 
         // 拔线:设备读错 + 路径消失。
         cable.unplug();
-        check(wait_until([&]
-                         { return !link.stats().open; }, 1000),
-              "unplugging closes the link");
+        check(wait_until([&] { return !link.stats().open;
+              }, 1000), "unplugging closes the link");
         check(!link.stats().error.isEmpty(), "the close reason is reported");
-        check(wait_until([&]
-                         { return link.stats().error.contains(QStringLiteral("找不到串口")); }, 1500),
-              "retries report the missing path");
+        check(wait_until([&] { return link.stats().error.contains(QStringLiteral("找不到串口"));
+              }, 1500), "retries report the missing path");
         const int before = signalled;
         QCoreApplication::processEvents();
         check(signalled == before, "nothing is forwarded while unplugged");
 
         // 插回:同一路径重新出现,自动重开,不用重启终端。
         check(cable.plug(path), "fake cable plugged back");
-        check(wait_until([&]
-                         { return link.stats().open; }, 2000),
-              "replugging reopens the link");
+        check(wait_until([&] { return link.stats().open;
+              }, 2000), "replugging reopens the link");
         cable.send(joint_frame(0.7f, 10));
-        check(wait_until([&]
-                         { return signalled == before + 1; }, 1000),
-              "frames flow again after replug");
+        check(wait_until([&] { return signalled == before + 1;
+              }, 1000), "frames flow again after replug");
         cable.unplug();
     }
 
@@ -167,28 +158,27 @@ void send_reaches_the_controller_and_stops_when_unplugged(const QString& path)
     link.start();
     check(link.stats().open, "the link opens before sending");
 
-    const QByteArray frame = rm_terminal::encode_referee_frame(
-        rm_terminal::kArmFeedbackCmd, QByteArray(rm_terminal::kCustomControllerDataBytes, '\x11'), 3);
+    const QByteArray frame = rm_terminal::encode_referee_frame(rm_terminal::kArmFeedbackCmd, QByteArray(rm_terminal::kCustomControllerDataBytes, '\x11'), 3);
     check(link.send(frame), "a frame is written while the port is open");
     check(link.stats().sent == 1, "sent frames are counted");
 
     QByteArray received;
-    check(wait_until([&]
-                     {
-              pollfd ready{cable.master, POLLIN, 0};
-              if (::poll(&ready, 1, 0) > 0) {
-                  char buffer[128];
-                  const ssize_t got = ::read(cable.master, buffer, sizeof(buffer));
-                  if (got > 0) received.append(buffer, static_cast<int>(got));
-              }
-              return received.size() >= frame.size(); }, 1000),
-          "the controller side receives the bytes");
+    check(wait_until([&] {
+                  pollfd ready{cable.master, POLLIN, 0};
+                  if (::poll(&ready, 1, 0) > 0)
+                  {
+                      char buffer[128];
+                      const ssize_t got = ::read(cable.master, buffer, sizeof(buffer));
+                      if (got > 0)
+                          received.append(buffer, static_cast<int>(got));
+                  }
+                  return received.size() >= frame.size();
+          }, 1000), "the controller side receives the bytes");
     check(received == frame, "the frame arrives byte for byte");
 
     cable.unplug();
-    check(wait_until([&]
-                     { return !link.stats().open; }, 1000),
-          "unplugging closes the link");
+    check(wait_until([&] { return !link.stats().open;
+          }, 1000), "unplugging closes the link");
     check(!link.send(frame), "nothing is sent while unplugged");
     check(link.stats().sent == 1, "a failed send is not counted");
 }
@@ -202,35 +192,33 @@ void auto_finds_the_port_that_sends_controller_frames(const QTemporaryDir& dir)
     QStringList ports{other.link, arm.link};
 
     rm_terminal::ControllerLink link(QStringLiteral("auto"), 115200);
-    link.setCandidateLister([&ports]
-                            { return ports; });
+    link.setCandidateLister([&ports] { return ports;
+    });
     int signalled = 0;
-    QObject::connect(&link, &rm_terminal::ControllerLink::frameReceived, [&](const QByteArray&)
-                     { ++signalled; });
+    QObject::connect(&link, &rm_terminal::ControllerLink::frameReceived, [&](const QByteArray&) { ++signalled;
+    });
 
     // 另一个设备一直在发别的东西(夹着 0xA5 的乱码),机械臂 25Hz 发控制器帧。
     FakeCable* arm_now = &arm;
     std::uint8_t seq = 0;
     QTimer traffic;
-    QObject::connect(&traffic, &QTimer::timeout, [&]
-                     {
-        other.send(QByteArray::fromHex("a50102") + QByteArray(" not a controller"));
-        if (arm_now) arm_now->send(joint_frame(0.1f, seq++)); });
+    QObject::connect(&traffic, &QTimer::timeout, [&] {
+                         other.send(QByteArray::fromHex("a50102") + QByteArray(" not a controller"));
+                         if (arm_now)
+                             arm_now->send(joint_frame(0.1f, seq++));
+    });
     traffic.start(40);
 
     link.start();
     check(link.stats().configured && !link.stats().open, "auto starts by looking, not as open");
-    const QByteArray feedback = rm_terminal::encode_referee_frame(
-        rm_terminal::kArmFeedbackCmd, QByteArray(rm_terminal::kCustomControllerDataBytes, '\x22'), 1);
+    const QByteArray feedback = rm_terminal::encode_referee_frame(rm_terminal::kArmFeedbackCmd, QByteArray(rm_terminal::kCustomControllerDataBytes, '\x22'), 1);
     check(!link.send(feedback), "nothing is written before a port is known to be the controller");
 
-    check(wait_until([&]
-                     { return link.stats().open; }, 3000),
-          "auto picks the port that sends controller frames");
+    check(wait_until([&] { return link.stats().open;
+          }, 3000), "auto picks the port that sends controller frames");
     check(link.stats().path == arm.link, "the arm's port is the one picked");
-    check(wait_until([&]
-                     { return signalled >= 3; }, 1000),
-          "frames flow once the port is found");
+    check(wait_until([&] { return signalled >= 3;
+          }, 1000), "frames flow once the port is found");
     check(link.stats().bad_frames == 0, "bytes from the other device are not counted as bad frames");
     check(link.send(feedback), "feedback is written once the controller is found");
 
@@ -238,19 +226,16 @@ void auto_finds_the_port_that_sends_controller_frames(const QTemporaryDir& dir)
     arm.unplug();
     arm_now = nullptr;
     ports = {other.link};
-    check(wait_until([&]
-                     { return !link.stats().open; }, 1000),
-          "unplugging the arm closes the link");
-    check(wait_until([&]
-                     { return link.stats().error.contains(QStringLiteral("都没收到控制器的数据")); }, 3000),
-          "with only the other device left, the link says no controller answers");
+    check(wait_until([&] { return !link.stats().open;
+          }, 1000), "unplugging the arm closes the link");
+    check(wait_until([&] { return link.stats().error.contains(QStringLiteral("都没收到控制器的数据"));
+          }, 3000), "with only the other device left, the link says no controller answers");
     FakeCable spare;
     check(spare.plug(dir.filePath(QStringLiteral("c_spare"))), "a spare adapter plugged");
     ports = {other.link, spare.link};
     arm_now = &spare;
-    check(wait_until([&]
-                     { return link.stats().open; }, 3000),
-          "the spare adapter is found without a config change");
+    check(wait_until([&] { return link.stats().open;
+          }, 3000), "the spare adapter is found without a config change");
     check(link.stats().path == spare.link, "the spare's port is the one picked");
     traffic.stop();
     spare.unplug();

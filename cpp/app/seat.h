@@ -8,14 +8,9 @@
 namespace rm_terminal
 {
 
-    // 终端坐在哪个席位上。2027 协议附录二的选手端只有重装 1、步兵 3/4、空中 6(蓝方 +100);
-    // 规则手册表 3-1:指挥手操作空中系统和飞镖系统的选手端。哨兵 7 号没有操作手,不能选。
     enum class Role
     {
-        Infantry,
-        Hero,
-        Commander
-    };
+        Infantry, Hero, Commander };
 
     class Seat
     {

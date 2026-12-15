@@ -14,9 +14,7 @@ namespace rm_terminal
             {
                 if (error)
                 {
-                    *error = QStringLiteral("line %1: invalid %2=%3; expected positive integer")
-                                 .arg(line)
-                                 .arg(key, value);
+                    *error = QStringLiteral("line %1: invalid %2=%3; expected positive integer").arg(line).arg(key, value);
                 }
                 return false;
             }
@@ -38,9 +36,7 @@ namespace rm_terminal
                 if (error)
                 {
                     *error = QStringLiteral("line %1: invalid %2=%3; expected non-negative integer "
-                                            "(0 disables the fallback)")
-                                 .arg(line)
-                                 .arg(key, value);
+                                            "(0 disables the fallback)").arg(line).arg(key, value);
                 }
                 return false;
             }
@@ -62,9 +58,7 @@ namespace rm_terminal
             }
             if (error)
             {
-                *error = QStringLiteral("line %1: invalid %2=%3; expected true or false")
-                             .arg(line)
-                             .arg(key, value);
+                *error = QStringLiteral("line %1: invalid %2=%3; expected true or false").arg(line).arg(key, value);
             }
             return false;
         }
@@ -89,10 +83,7 @@ namespace rm_terminal
 
     const QStringList& alert_kind_names()
     {
-        static const QStringList names{
-            QStringLiteral("outpost"), QStringLiteral("control"), QStringLiteral("fortress"),
-            QStringLiteral("dart"), QStringLiteral("energy"),
-            QStringLiteral("low_hp"), QStringLiteral("base"), QStringLiteral("intrusion")};
+        static const QStringList names{QStringLiteral("outpost"), QStringLiteral("control"), QStringLiteral("fortress"), QStringLiteral("dart"), QStringLiteral("energy"), QStringLiteral("low_hp"), QStringLiteral("base"), QStringLiteral("intrusion")};
         return names;
     }
 
@@ -178,15 +169,11 @@ namespace rm_terminal
             }
             else if (key == QLatin1String("video_hwaccel"))
             {
-                if (value != QLatin1String("none") && value != QLatin1String("vaapi") &&
-                    value != QLatin1String("auto"))
+                if (value != QLatin1String("none") && value != QLatin1String("vaapi") && value != QLatin1String("auto"))
                 {
                     if (error)
                     {
-                        *error = QStringLiteral(
-                                     "line %1: invalid video_hwaccel=%2; expected none, vaapi, or auto")
-                                     .arg(line)
-                                     .arg(value);
+                        *error = QStringLiteral("line %1: invalid video_hwaccel=%2; expected none, vaapi, or auto").arg(line).arg(value);
                     }
                     return false;
                 }
@@ -201,9 +188,7 @@ namespace rm_terminal
                     if (error)
                     {
                         *error = QStringLiteral("line %1: invalid self_robot_id=%2; expected "
-                                                "1, 3, 4, 6, 101, 103, 104, or 106")
-                                     .arg(line)
-                                     .arg(config->self_robot_id);
+                                                "1, 3, 4, 6, 101, 103, 104, or 106").arg(line).arg(config->self_robot_id);
                     }
                     return false;
                 }
@@ -230,8 +215,7 @@ namespace rm_terminal
             }
             else if (key == QLatin1String("blind_stale_fallback_ms"))
             {
-                if (!parse_non_negative_integer(value, key, line, &config->blind_stale_fallback_ms,
-                                                error))
+                if (!parse_non_negative_integer(value, key, line, &config->blind_stale_fallback_ms, error))
                 {
                     return false;
                 }
@@ -264,9 +248,7 @@ namespace rm_terminal
                     {
                         *error = QStringLiteral("line %1: invalid controller_baud=%2; expected 9600, "
                                                 "19200, 38400, 57600, 115200, 230400, 460800, or "
-                                                "921600")
-                                     .arg(line)
-                                     .arg(value);
+                                                "921600").arg(line).arg(value);
                     }
                     return false;
                 }
@@ -292,9 +274,7 @@ namespace rm_terminal
                     if (error)
                     {
                         *error = QStringLiteral("line %1: invalid log_level=%2; expected debug, info, "
-                                                "warning, or error")
-                                     .arg(line)
-                                     .arg(value);
+                                                "warning, or error").arg(line).arg(value);
                     }
                     return false;
                 }
@@ -306,9 +286,7 @@ namespace rm_terminal
                     if (error)
                     {
                         *error = QStringLiteral("line %1: invalid video_relay_host=%2; expected an IPv4 "
-                                                "address such as 10.27.0.6")
-                                     .arg(line)
-                                     .arg(value);
+                                                "address such as 10.27.0.6").arg(line).arg(value);
                     }
                     return false;
                 }
@@ -323,9 +301,7 @@ namespace rm_terminal
                     if (error)
                     {
                         *error = QStringLiteral("line %1: invalid video_wall_port=%2; expected at most "
-                                                "65531 (robot 4 listens on video_wall_port + 4)")
-                                     .arg(line)
-                                     .arg(value);
+                                                "65531 (robot 4 listens on video_wall_port + 4)").arg(line).arg(value);
                     }
                     return false;
                 }
@@ -344,10 +320,7 @@ namespace rm_terminal
                 continue;
             if (error)
             {
-                *error = QStringLiteral("invalid video_wall_port=%1; video_wall_port + %2 is udp_port %3")
-                             .arg(config->video_wall_port)
-                             .arg(robot)
-                             .arg(config->udp_port);
+                *error = QStringLiteral("invalid video_wall_port=%1; video_wall_port + %2 is udp_port %3").arg(config->video_wall_port).arg(robot).arg(config->udp_port);
             }
             return false;
         }

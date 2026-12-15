@@ -10,8 +10,7 @@ namespace rm_terminal
 
         // 一个字段可用 = 值在、质量合法、标记新鲜、时间戳既不过期也不来自未来。
         // 逐字段独立判定沿用既有领域模型的约定:一个字段过期不该让旁边好的字段一起失效。
-        template <class T>
-        bool usable(const Field<T>& field, MonotonicMs now, int stale_ms)
+        template <class T> bool usable(const Field<T>& field, MonotonicMs now, int stale_ms)
         {
             if (!field.value || field.quality != Quality::Valid)
                 return false;
@@ -23,8 +22,7 @@ namespace rm_terminal
 
     } // namespace
 
-    ReminderScheduler::ReminderScheduler(ReminderConfig config, int freshness_stale_ms)
-        : config_(std::move(config)), freshness_ms_(freshness_stale_ms)
+    ReminderScheduler::ReminderScheduler(ReminderConfig config, int freshness_stale_ms) : config_(std::move(config)), freshness_ms_(freshness_stale_ms)
     {
         if (freshness_stale_ms <= 0)
             throw std::invalid_argument("reminder freshness window must be positive");
@@ -93,9 +91,7 @@ namespace rm_terminal
                 suspend(&out);
             out.settings_locked = locked_;
             out.playback_generation = playback_generation_;
-            out.status = master_off_ ? ReminderStatus::Disabled
-                         : in_match_ ? ReminderStatus::Suspended
-                                     : ReminderStatus::Idle;
+            out.status = master_off_ ? ReminderStatus::Disabled : in_match_ ? ReminderStatus::Suspended : ReminderStatus::Idle;
             return out;
         }
 
@@ -178,8 +174,7 @@ namespace rm_terminal
                 suspend(&out);
             baseline_.reset();
             out.playback_generation = playback_generation_;
-            out.status = awaiting_countdown_ ? ReminderStatus::WaitingForCountdown
-                                             : ReminderStatus::Suspended;
+            out.status = awaiting_countdown_ ? ReminderStatus::WaitingForCountdown : ReminderStatus::Suspended;
             return out;
         }
 
@@ -238,16 +233,12 @@ namespace rm_terminal
         }
         // 剩余秒数降序:一次跨过多个阈值时先播时间靠前的那条。同一秒的多条保持保存
         // 顺序,靠 stable_sort 而不是 sort 保证。
-        std::stable_sort(crossed.begin(), crossed.end(),
-                         [](const ReminderItem& left, const ReminderItem& right)
-                         {
-                             return left.remaining_sec > right.remaining_sec;
-                         });
+        std::stable_sort(crossed.begin(), crossed.end(), [](const ReminderItem& left, const ReminderItem& right) { return left.remaining_sec > right.remaining_sec;
+        });
 
         // 派发即标记已消费,与是否真的播出无关。音频没准备好时这批内容被丢弃而不是
         // 排队:到点很久之后才响的战术提醒是误导,不如不响。
-        const bool audio_ready = inputs.audio.state == AudioReadiness::Ready &&
-                                 inputs.audio.generation == config_generation_;
+        const bool audio_ready = inputs.audio.state == AudioReadiness::Ready && inputs.audio.generation == config_generation_;
         for (const auto& item : crossed)
             consumed_.insert(item.id);
         out.due = crossed;

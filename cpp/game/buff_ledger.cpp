@@ -24,24 +24,16 @@ namespace rm_terminal
         constexpr MonotonicMs kPoweredCapMs = 15000;
         constexpr MonotonicMs kSentryStepCapMs = 1000;
 
-        template <class T>
-        std::optional<T> fresh(const Field<T>& field)
+        template <class T> std::optional<T> fresh(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || field.freshness != Freshness::Fresh || !field.value)
                 return std::nullopt;
             return field.value;
         }
 
-        template <class T>
-        std::optional<T> valid(const Field<T>& field)
-        {
-            return field.quality == Quality::Valid ? field.value : std::nullopt;
-        }
+        template <class T> std::optional<T> valid(const Field<T>& field) { return field.quality == Quality::Valid ? field.value : std::nullopt; }
 
-        int seconds_until(MonotonicMs until, MonotonicMs now)
-        {
-            return static_cast<int>(std::max<MonotonicMs>(0, until - now + 999) / 1000);
-        }
+        int seconds_until(MonotonicMs until, MonotonicMs now) { return static_cast<int>(std::max<MonotonicMs>(0, until - now + 999) / 1000); }
 
         // 协议只说「百分比」。规则把攻击增益写成 150%、200%(伤害 ×1.5、×2),也可能发的是多出来的 50:
         // 规则里没有低于原始伤害的攻击增益,所以不到 100 的按「多出来的」算。
@@ -115,8 +107,7 @@ namespace rm_terminal
             if (e.cooling_plus.amount > 0)
                 chips.push_back({chip_text(QStringLiteral("冷却+%1").arg(e.cooling_plus.amount), e.cooling_plus), BuffTone::Good});
             else if (e.cooling_times.amount > 100)
-                chips.push_back(
-                    {chip_text(QStringLiteral("冷却×%1").arg(times_text(e.cooling_times.amount)), e.cooling_times), BuffTone::Good});
+                chips.push_back({chip_text(QStringLiteral("冷却×%1").arg(times_text(e.cooling_times.amount)), e.cooling_times), BuffTone::Good});
             if (e.heal.amount > 0)
                 chips.push_back({chip_text(QStringLiteral("回血%1%").arg(e.heal.amount), e.heal), BuffTone::Good});
             if (e.power.amount > 100)
@@ -239,9 +230,7 @@ namespace rm_terminal
         void apply_posture(Effects& e, const SentryPostureInfo& sentry)
         {
             if (sentry.posture == 2)
-                e.defense.offer(sentry.powered ? 99 : sentry.weakened ? 25
-                                                                      : 50,
-                                std::nullopt, false);
+                e.defense.offer(sentry.powered ? 99 : sentry.weakened ? 25 : 50, std::nullopt, false);
             if (sentry.posture == 1 || sentry.posture == 3)
                 e.vulnerable.offer(25, std::nullopt, false);
         }
@@ -295,9 +284,7 @@ namespace rm_terminal
             return (compact ? QStringLiteral("停%1s") : QStringLiteral("暂停 %1秒")).arg(seconds_until(rune.paused_until, now));
         if (!rune.timed)
             return QStringLiteral("生效中");
-        return (compact ? QStringLiteral("%1%2s") : QStringLiteral("%1%2秒"))
-            .arg(rune.estimated ? QStringLiteral("约") : QString())
-            .arg(seconds_until(rune.until, now));
+        return (compact ? QStringLiteral("%1%2s") : QStringLiteral("%1%2秒")).arg(rune.estimated ? QStringLiteral("约") : QString()).arg(seconds_until(rune.until, now));
     }
 
     QString rune_buff_text(const RuneBuff& rune, MonotonicMs now)
@@ -312,18 +299,9 @@ namespace rm_terminal
     {
         switch (posture)
         {
-        case 1:
-            return powered    ? QStringLiteral("不积热量 · 功率1/2 · 易伤25%")
-                   : weakened ? QStringLiteral("冷却×2 · 功率1/2 · 易伤25%")
-                              : QStringLiteral("冷却×3 · 功率1/2 · 易伤25%");
-        case 2:
-            return powered    ? QStringLiteral("防御99% · 功率1/2 · 冷却1/3")
-                   : weakened ? QStringLiteral("防御25% · 功率1/2 · 冷却1/3")
-                              : QStringLiteral("防御50% · 功率1/2 · 冷却1/3");
-        case 3:
-            return powered    ? QStringLiteral("功率200W · 冷却1/3 · 易伤25%")
-                   : weakened ? QStringLiteral("功率×1.2 · 冷却1/3 · 易伤25%")
-                              : QStringLiteral("功率×1.5 · 冷却1/3 · 易伤25%");
+        case 1: return powered ? QStringLiteral("不积热量 · 功率1/2 · 易伤25%") : weakened ? QStringLiteral("冷却×2 · 功率1/2 · 易伤25%") : QStringLiteral("冷却×3 · 功率1/2 · 易伤25%");
+        case 2: return powered ? QStringLiteral("防御99% · 功率1/2 · 冷却1/3") : weakened ? QStringLiteral("防御25% · 功率1/2 · 冷却1/3") : QStringLiteral("防御50% · 功率1/2 · 冷却1/3");
+        case 3: return powered ? QStringLiteral("功率200W · 冷却1/3 · 易伤25%") : weakened ? QStringLiteral("功率×1.2 · 冷却1/3 · 易伤25%") : QStringLiteral("功率×1.5 · 冷却1/3 · 易伤25%");
         default: return QString();
         }
     }
@@ -388,8 +366,7 @@ namespace rm_terminal
     {
         if (!our_activated_at_)
             return;
-        const bool big = our_info_.kind != 0 ? our_info_.kind == 2
-                                             : our_info_.arms > 0 || our_activated_elapsed_.value_or(0) >= kBigRuneFromSec;
+        const bool big = our_info_.kind != 0 ? our_info_.kind == 2 : our_info_.arms > 0 || our_activated_elapsed_.value_or(0) >= kBigRuneFromSec;
         const std::uint32_t arms = our_info_.arms != 0 ? our_info_.arms : our_arms_seen_;
         const double rings = our_info_.rings > 0 ? our_info_.rings : our_rings_seen_;
         const MonotonicMs paused = our_rune_ ? our_rune_->paused_until : 0;
@@ -506,8 +483,7 @@ namespace rm_terminal
             // 认领前后 3 秒内离得最近的那一次。
             auto best = pending_.end();
             for (auto it = pending_.begin(); it != pending_.end(); ++it)
-                if (our_timed_ && std::llabs(it->at - now) <= kRuneMatchMs &&
-                    (best == pending_.end() || std::llabs(it->at - now) < std::llabs(best->at - now)))
+                if (our_timed_ && std::llabs(it->at - now) <= kRuneMatchMs && (best == pending_.end() || std::llabs(it->at - now) < std::llabs(best->at - now)))
                     best = it;
             if (best != pending_.end())
             {
@@ -650,8 +626,7 @@ namespace rm_terminal
         if (their_rune_ && now < their_rune_->until)
             other.rune = their_rune_;
 
-        const auto offer_structure = [](SideBuffs& side, int percent, const QString& source, bool estimated)
-        {
+        const auto offer_structure = [](SideBuffs& side, int percent, const QString& source, bool estimated) {
             if (percent <= side.structure_defense)
                 return;
             side.structure_defense = percent;
@@ -660,9 +635,7 @@ namespace rm_terminal
         };
         for (SideBuffs* side : {&mine, &other})
             if (side->rune && side->rune->active(now))
-                offer_structure(*side, side->rune->defense_percent,
-                                side->rune->big ? QStringLiteral("大能量机关") : QStringLiteral("小能量机关"),
-                                side->rune->estimated);
+                offer_structure(*side, side->rune->defense_percent, side->rune->big ? QStringLiteral("大能量机关") : QStringLiteral("小能量机关"), side->rune->estimated);
         const std::uint32_t tech = valid(snapshot.game.tech_level).value_or(0);
         if (tech >= 4)
             offer_structure(mine, 50, QStringLiteral("装配四级"), false);
@@ -677,15 +650,13 @@ namespace rm_terminal
             info.powered = fresh(snapshot.sentry.powered).value_or(false);
             info.weakened = fresh(snapshot.sentry.weakened).value_or(false);
             info.held_sec = static_cast<std::int32_t>(held_ms_[*posture] / 1000);
-            info.powered_left_sec =
-                static_cast<std::int32_t>(std::max<MonotonicMs>(0, kPoweredCapMs - powered_ms_[*posture]) / 1000);
+            info.powered_left_sec = static_cast<std::int32_t>(std::max<MonotonicMs>(0, kPoweredCapMs - powered_ms_[*posture]) / 1000);
             info.effect = sentry_posture_effect(info.posture, info.powered, info.weakened);
             board.sentry = info;
         }
 
         const auto elapsed = fresh(snapshot.game.stage_elapsed_sec);
-        const MonotonicMs touched_at = [&]() -> MonotonicMs
-        {
+        const MonotonicMs touched_at = [&]() -> MonotonicMs {
             const auto found = snapshot.robots.find(*snapshot.self);
             if (found == snapshot.robots.end())
                 return 0;
@@ -699,11 +670,9 @@ namespace rm_terminal
                 const std::uint32_t id = faction == kBlue ? number + 100 : number;
                 const bool is_self = id == self_id;
                 const bool own = faction == ours;
-                const auto health = std::find_if(snapshot.robot_health.begin(), snapshot.robot_health.end(),
-                                                 [id](const RobotHealth& robot)
-                                                 { return robot.id.value == id; });
-                std::optional<std::uint32_t> hp = health != snapshot.robot_health.end() ? fresh(health->current_hp)
-                                                                                        : std::nullopt;
+                const auto health = std::find_if(snapshot.robot_health.begin(), snapshot.robot_health.end(), [id](const RobotHealth& robot) { return robot.id.value == id;
+                });
+                std::optional<std::uint32_t> hp = health != snapshot.robot_health.end() ? fresh(health->current_hp) : std::nullopt;
                 if (is_self)
                     if (const auto found = snapshot.robots.find(*snapshot.self); found != snapshot.robots.end())
                         if (const auto dynamic = fresh(found->second.dynamic.current_hp))
@@ -755,9 +724,7 @@ namespace rm_terminal
                         if (now < end)
                             e.invincible.offer(1, seconds_until(end, now), false);
                         const auto self_state = snapshot.robots.find(*snapshot.self);
-                        const auto fired = self_state != snapshot.robots.end()
-                                               ? valid(self_state->second.dynamic.total_fired)
-                                               : std::nullopt;
+                        const auto fired = self_state != snapshot.robots.end() ? valid(self_state->second.dynamic.total_fired) : std::nullopt;
                         const bool shot_since = r.fired && fired && *fired > *r.fired;
                         e.weak = r.paid ? now < r.at + kPaidReviveMs : !touched && !shot_since;
                     }

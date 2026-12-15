@@ -44,9 +44,7 @@ namespace rm_terminal
     public:
         enum class Mode
         {
-            Compact,
-            Full
-        };
+            Compact, Full };
         explicit VideoWall(Mode mode, QWidget* parent = nullptr);
         void setFeeds(std::vector<WallFeed> feeds);
         const std::vector<WallFeed>& feeds() const { return feeds_; }

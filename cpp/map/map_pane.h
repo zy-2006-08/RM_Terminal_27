@@ -108,8 +108,7 @@ namespace rm_terminal
 
         // 操作手的界面设置:场地底图不透明度(0.2–1.0),画不画敌方机器人和地图标记。
         // 藏起来的敌方只是不画,地图下方的「位置缺失」文字照常,点选敌方标记照常。
-        void setDisplayOptions(double background_opacity, bool show_enemies, bool show_marks,
-                               std::uint32_t own_faction);
+        void setDisplayOptions(double background_opacity, bool show_enemies, bool show_marks, std::uint32_t own_faction);
 
         // 指挥手:点地图下标记。点到敌方机器人(22 像素内)时 enemy_id 有值,否则是点位标记。
         // 没设回调时地图不响应点击。

@@ -17,18 +17,11 @@ namespace
     {
         ReminderConfig out;
         out.master_enabled = true;
-        out.reminders = {{"thirty", 30, "Thirty", true},
-                         {"sixty", 60, "Sixty", true},
-                         {"sixty-second", 60, "Same time", true},
-                         {"disabled", 45, "Disabled", false}};
+        out.reminders = {{"thirty", 30, "Thirty", true}, {"sixty", 60, "Sixty", true}, {"sixty-second", 60, "Same time", true}, {"disabled", 45, "Disabled", false}};
         return out;
     }
 
-    template <class T>
-    Field<T> field(T value, MonotonicMs time)
-    {
-        return {value, time, Quality::Valid, Freshness::Fresh};
-    }
+    template <class T> Field<T> field(T value, MonotonicMs time) { return {value, time, Quality::Valid, Freshness::Fresh}; }
 
     ReminderInputs sample(MonotonicMs time, int seconds, unsigned stage = 4)
     {
@@ -46,17 +39,13 @@ namespace
         ReminderScheduler m(config(), 2200);
         check(m.step(sample(0, 61), 0).enqueue.empty(), "startup establishes baseline only");
         auto d = m.step(sample(100, 59), 100);
-        check(d.enqueue.size() == 2 && d.enqueue[0].id == "sixty" &&
-                  d.enqueue[1].id == "sixty-second",
-              "61->59 consumes 60 in stable saved order");
+        check(d.enqueue.size() == 2 && d.enqueue[0].id == "sixty" && d.enqueue[1].id == "sixty-second", "61->59 consumes 60 in stable saved order");
         check(m.step(sample(100, 59), 200).enqueue.empty(), "repeated snapshot cannot redispatch after failure");
         check(m.step(sample(300, 59), 300).enqueue.empty(), "repeated value with new timestamp does not redispatch");
         ReminderScheduler skipped(config(), 2200);
         skipped.step(sample(0, 70), 0);
         d = skipped.step(sample(100, 20), 100);
-        check(d.enqueue.size() == 3 && d.enqueue[0].id == "sixty" &&
-                  d.enqueue[2].id == "thirty",
-              "multiple thresholds sorted descending, disabled item excluded");
+        check(d.enqueue.size() == 3 && d.enqueue[0].id == "sixty" && d.enqueue[2].id == "thirty", "multiple thresholds sorted descending, disabled item excluded");
         ReminderScheduler late(config(), 2200);
         check(late.step(sample(0, 59), 0).enqueue.empty(), "startup at 59 skips past 60");
         late.step(sample(100, 31), 100);
@@ -74,14 +63,11 @@ namespace
             m.step(sample(0, 61), 0);
             m.step(sample(100, 59), 100);
             auto end = m.step(sample(200, 70, stage), 200);
-            check(end.cancel == ReminderCancellation::All && !end.settings_locked,
-                  "fresh non-4 ends playback and unlocks settings");
+            check(end.cancel == ReminderCancellation::All && !end.settings_locked, "fresh non-4 ends playback and unlocks settings");
             auto cached = sample(300, 59);
             cached.countdown = field(59, 200);
             auto d = m.step(cached, 300);
-            check(d.enqueue.empty() && d.settings_locked && d.cancel_preview &&
-                      d.status == ReminderStatus::WaitingForCountdown,
-                  "3/5->4 locks, cancels preview and rejects cached countdown");
+            check(d.enqueue.empty() && d.settings_locked && d.cancel_preview && d.status == ReminderStatus::WaitingForCountdown, "3/5->4 locks, cancels preview and rejects cached countdown");
             check(m.step(sample(400, 61), 400).enqueue.empty(), "new-stage countdown establishes baseline");
             check(m.step(sample(500, 59), 500).enqueue.size() == 2, "3/5->4 rearms consumed reminders");
         }
@@ -94,29 +80,24 @@ namespace
         auto in = sample(100, 70);
         in.connected = false;
         auto d = m.step(in, 100);
-        check(d.cancel == ReminderCancellation::Pending && d.settings_locked,
-              "disconnect clears queue/repeat timer, preserves match lock");
+        check(d.cancel == ReminderCancellation::Pending && d.settings_locked, "disconnect clears queue/repeat timer, preserves match lock");
         d = m.step(sample(200, 50), 200);
-        check(d.enqueue.empty() && d.status == ReminderStatus::Suspended,
-              "70 disconnect 50 reconnect never catches up or rearms");
+        check(d.enqueue.empty() && d.status == ReminderStatus::Suspended, "70 disconnect 50 reconnect never catches up or rearms");
         check(m.step(sample(300, 29), 300).enqueue.empty(), "reconnect cannot use startup exception for future thresholds");
         auto stale = sample(400, 70, 5);
         stale.stage.freshness = Freshness::Stale;
         m.step(stale, 400);
-        check(m.step(sample(500, 61), 500).status == ReminderStatus::Suspended,
-              "stale stage transition cannot rearm");
+        check(m.step(sample(500, 61), 500).status == ReminderStatus::Suspended, "stale stage transition cannot rearm");
         m.step(sample(600, 70, 5), 600);
         m.step(sample(700, 61), 700);
         check(m.step(sample(800, 59), 800).enqueue.size() == 2, "confirmed next start recovers suspended scheduler");
         ReminderScheduler gap(config(), 500);
         gap.step(sample(0, 70), 0);
-        check(gap.step(sample(500, 59), 500).status == ReminderStatus::Suspended,
-              "event-loop gap at configured boundary suspends even with fresh fields");
+        check(gap.step(sample(500, 59), 500).status == ReminderStatus::Suspended, "event-loop gap at configured boundary suspends even with fresh fields");
         ReminderScheduler upward(config(), 2200);
         upward.step(sample(0, 61), 0);
         upward.step(sample(100, 59), 100);
-        check(upward.step(sample(200, 70), 200).status == ReminderStatus::ContinuityUncertain,
-              "upward countdown reports uncertainty rather than a new match");
+        check(upward.step(sample(200, 70), 200).status == ReminderStatus::ContinuityUncertain, "upward countdown reports uncertainty rather than a new match");
         check(upward.step(sample(300, 59), 300).enqueue.empty(), "upward correction cannot replay consumed reminders");
     }
 
@@ -158,16 +139,13 @@ namespace
         auto in = sample(100, 61);
         in.paused = field(true, 100);
         auto d = m.step(in, 100);
-        check(d.status == ReminderStatus::Paused && !d.allow_playback &&
-                  d.cancel == ReminderCancellation::None,
-              "pause lets current utterance finish, holds repeat and next item");
+        check(d.status == ReminderStatus::Paused && !d.allow_playback && d.cancel == ReminderCancellation::None, "pause lets current utterance finish, holds repeat and next item");
         d = m.step(sample(200, 59), 200);
         check(d.allow_playback && d.enqueue.size() == 2, "resume opens queue gate");
         in = sample(300, 31);
         in.master_enabled = false;
         d = m.step(in, 300);
-        check(d.cancel == ReminderCancellation::All && !d.allow_playback,
-              "disable immediately stops audio and clears queue");
+        check(d.cancel == ReminderCancellation::All && !d.allow_playback, "disable immediately stops audio and clears queue");
         // 赛中重新打开总开关必须真的重新布防:只能关不能开会把一次误触变成本局永久哑火。
         // 但关闭期间过掉的阈值不补播 —— 那几条已经过时,补播出来是误导。
         d = m.step(sample(400, 29), 400);
@@ -187,8 +165,7 @@ namespace
         in = sample(100, 59);
         in.audio.state = AudioReadiness::Failed;
         d = preparing.step(in, 100);
-        check(d.enqueue.empty() && !d.allow_playback && d.audio.state == AudioReadiness::Failed,
-              "preparation failure is visible and crossed items consumed without dispatch");
+        check(d.enqueue.empty() && !d.allow_playback && d.audio.state == AudioReadiness::Failed, "preparation failure is visible and crossed items consumed without dispatch");
         check(preparing.step(sample(200, 59), 200).enqueue.empty(), "readiness recovery never catches up missed thresholds");
         in = sample(300, 29);
         in.audio.generation = 99;
@@ -206,9 +183,7 @@ namespace
         in = sample(300, 59);
         in.countdown.freshness = Freshness::Stale;
         auto cancelled = m.step(in, 300);
-        check(cancelled.cancel == ReminderCancellation::Pending && !cancelled.allow_playback &&
-                  cancelled.playback_generation != dispatched.playback_generation,
-              "stale countdown cancels queued repeats and invalidates old completion tokens");
+        check(cancelled.cancel == ReminderCancellation::Pending && !cancelled.allow_playback && cancelled.playback_generation != dispatched.playback_generation, "stale countdown cancels queued repeats and invalidates old completion tokens");
         check(!m.step(sample(400, 29), 400).allow_playback, "cancel then resume cannot revive cancelled queue");
 
         ReminderScheduler broken_start(config(), 500);
@@ -216,8 +191,7 @@ namespace
         in = sample(100, 10, 3);
         in.connected = false;
         broken_start.step(in, 100);
-        check(broken_start.step(sample(200, 61), 200).status == ReminderStatus::Suspended,
-              "disconnect between non-4 and 4 is not a continuous new start");
+        check(broken_start.step(sample(200, 61), 200).status == ReminderStatus::Suspended, "disconnect between non-4 and 4 is not a continuous new start");
 
         ReminderScheduler backwards(config(), 500);
         backwards.step(sample(100, 61), 100);
@@ -237,8 +211,7 @@ namespace
             if (which == 2)
                 in.paused.quality = Quality::Invalid;
             const auto d = invalid.step(in, 100);
-            check(d.cancel == ReminderCancellation::Pending && d.enqueue.empty(),
-                  "retained valid value cannot mask independent invalid quality");
+            check(d.cancel == ReminderCancellation::Pending && d.enqueue.empty(), "retained valid value cannot mask independent invalid quality");
         }
         ReminderScheduler paused(config(), 500);
         paused.step(sample(0, 61), 0);
@@ -249,8 +222,7 @@ namespace
         check(paused.step(sample(200, 59), 200).allow_playback, "fresh resume releases gate without redispatch");
 
         ReminderScheduler defaults(ReminderConfig{}, 2200);
-        check(defaults.step(sample(0, 61), 0).status == ReminderStatus::Disabled,
-              "default configuration is disabled, not misleadingly ready");
+        check(defaults.step(sample(0, 61), 0).status == ReminderStatus::Disabled, "default configuration is disabled, not misleadingly ready");
         bool rejected = false;
         try
         {

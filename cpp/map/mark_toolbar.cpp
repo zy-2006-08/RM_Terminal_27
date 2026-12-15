@@ -28,10 +28,7 @@ namespace rm_terminal
             std::uint32_t only; // 指定时的那台车(本方编号,不含 +100)
         };
         constexpr ScopeChoice kScopes[] = {
-            {"全体", MarkScope::ExceptSentry, 0},
-            {"重装", MarkScope::Specific, 1},
-            {"3 号", MarkScope::Specific, 3},
-            {"4 号", MarkScope::Specific, 4},
+            {"全体", MarkScope::ExceptSentry, 0}, {"重装", MarkScope::Specific, 1}, {"3 号", MarkScope::Specific, 3}, {"4 号", MarkScope::Specific, 4},
         };
         constexpr std::uint32_t kSentrySeat = 7;
 
@@ -80,11 +77,9 @@ namespace rm_terminal
         {
             const char* text;
             MarkKind kind;
-        } kinds[] = {
-            {"攻击", MarkKind::Attack}, {"防御", MarkKind::Defend}, {"警戒", MarkKind::Alert}, {"自定义", MarkKind::Custom}};
+        } kinds[] = {{"攻击", MarkKind::Attack}, {"防御", MarkKind::Defend}, {"警戒", MarkKind::Alert}, {"自定义", MarkKind::Custom}};
         for (const auto& kind : kinds)
-            kinds_->addButton(chip(this, QString::fromUtf8(kind.text), row, kChipHeight),
-                              static_cast<int>(kind.kind));
+            kinds_->addButton(chip(this, QString::fromUtf8(kind.text), row, kChipHeight), static_cast<int>(kind.kind));
         kinds_->button(static_cast<int>(MarkKind::Attack))->setChecked(true);
 
         // 自定义字母用一颗按钮点着循环,不用 QComboBox:原生下拉框在玻璃界面里是一块白底方盒。
@@ -93,12 +88,12 @@ namespace rm_terminal
         letter_->setCheckable(false);
         letter_->setFixedWidth(30);
         letter_->setEnabled(false);
-        QObject::connect(letter_, &QPushButton::clicked, this, [this]
-                         {
-        letter_index_ = (letter_index_ + 1) % static_cast<std::uint32_t>(letters().size());
-        letter_->setText(QString(QChar(letters()[letter_index_]))); });
-        QObject::connect(kinds_, &QButtonGroup::idClicked, this, [this](int id)
-                         { letter_->setEnabled(id == static_cast<int>(MarkKind::Custom)); });
+        QObject::connect(letter_, &QPushButton::clicked, this, [this] {
+                             letter_index_ = (letter_index_ + 1) % static_cast<std::uint32_t>(letters().size());
+                             letter_->setText(QString(QChar(letters()[letter_index_])));
+        });
+        QObject::connect(kinds_, &QButtonGroup::idClicked, this, [this](int id) { letter_->setEnabled(id == static_cast<int>(MarkKind::Custom));
+        });
 
         // 没有「发给」那两个字:1280 窗口的地图卡片只有约 550 宽,一行里每一个像素都要省。
         // 收件人那几颗挨着类型那几颗,中间多留一点空当就分得开。
@@ -109,21 +104,22 @@ namespace rm_terminal
         for (int i = 0; i < static_cast<int>(std::size(kScopes)); ++i)
             scopes_->addButton(chip(this, QString::fromUtf8(kScopes[i].label), row, kChipHeight), i);
         scopes_->button(0)->setChecked(true);
-        QObject::connect(scopes_, &QButtonGroup::idClicked, this, [this](int)
-                         {
-        // 换收件人不该顺手取消哨兵开关,但武装中的二次确认要作废。
-        if (arm_sentry_) {
-            arm_sentry_ = false;
-            dressSentry();
-        } });
+        QObject::connect(scopes_, &QButtonGroup::idClicked, this, [this](int) {
+                             // 换收件人不该顺手取消哨兵开关,但武装中的二次确认要作废。
+                             if (arm_sentry_)
+                             {
+                                 arm_sentry_ = false;
+                                 dressSentry();
+                             }
+        });
 
         row->addSpacing(6);
         sentry_ = chip(this, QString(), row, kChipHeight);
         sentry_->setObjectName(QStringLiteral("markSentry"));
         // 宽度只够最长的那条短文字(「含哨兵 50金」),整条工具条才塞得进 1280 窗口的地图
         // 卡片;开关在开/关/待确认之间切换时右边一排也不会跟着跳。随字号在 resizeEvent 里重算。
-        QObject::connect(sentry_, &QPushButton::clicked, this, [this]
-                         { clickSentry(); });
+        QObject::connect(sentry_, &QPushButton::clicked, this, [this] { clickSentry();
+        });
         row->addStretch(1);
 
         status_ = new QLabel(this);
@@ -148,8 +144,7 @@ namespace rm_terminal
         constexpr int kChips = 9;
         const int budget = std::max(width() / (kChips + 3), 9);
         const int height = std::clamp(width() / 24, 26, 44);
-        const int px = std::clamp(static_cast<int>(std::lround(height * 0.50)), theme::kMinLabelPx,
-                                  std::max(theme::kMinLabelPx, budget));
+        const int px = std::clamp(static_cast<int>(std::lround(height * 0.50)), theme::kMinLabelPx, std::max(theme::kMinLabelPx, budget));
         if (height == chip_height_ && px == chip_px_)
             return;
         chip_height_ = height;
@@ -163,9 +158,7 @@ namespace rm_terminal
         // 其余九颗牌子各有 48 的硬下限(GlassButton::minimumSizeHint),开关这一颗是唯一
         // 还能让的:它的宽度封在「这一行减掉那九颗」之内,整条才不会超过地图卡片。
         const int others = 48 * 9 + 4 * 10 + 8;
-        const int wanted = QFontMetrics(theme::labelPx(px, QFont::Bold))
-                               .horizontalAdvance(QStringLiteral("含哨兵 50金")) +
-                           px * 2 + 8;
+        const int wanted = QFontMetrics(theme::labelPx(px, QFont::Bold)).horizontalAdvance(QStringLiteral("含哨兵 50金")) + px * 2 + 8;
         sentry_->setFixedWidth(std::clamp(width() - others, 48, wanted));
     }
 
@@ -183,21 +176,18 @@ namespace rm_terminal
         const std::uint32_t price = sentry_mark_cost(automatic_);
         if (arm_sentry_)
         {
-            sentry_->setText(price > 0 ? QStringLiteral("确认 %1金").arg(price)
-                                       : QStringLiteral("确认开启"));
+            sentry_->setText(price > 0 ? QStringLiteral("确认 %1金").arg(price) : QStringLiteral("确认开启"));
             sentry_->setToolTip(QStringLiteral("再点一次开启，之后每条标记都转发给哨兵"));
         }
         else if (forward_sentry_)
         {
-            sentry_->setText(price > 0 ? QStringLiteral("含哨兵 %1金").arg(price)
-                                       : QStringLiteral("含哨兵"));
+            sentry_->setText(price > 0 ? QStringLiteral("含哨兵 %1金").arg(price) : QStringLiteral("含哨兵"));
             sentry_->setToolTip(QStringLiteral("点一下关闭转发"));
         }
         else
         {
             sentry_->setText(QStringLiteral("含哨兵"));
-            sentry_->setToolTip(price > 0 ? QStringLiteral("开启后每条标记花 %1 金币").arg(price)
-                                          : QStringLiteral("半自动哨兵，转发不花钱"));
+            sentry_->setToolTip(price > 0 ? QStringLiteral("开启后每条标记花 %1 金币").arg(price) : QStringLiteral("半自动哨兵，转发不花钱"));
         }
         sentry_->setChecked(forward_sentry_ || arm_sentry_);
         auto* glass = static_cast<GlassButton*>(sentry_);
@@ -253,9 +243,7 @@ namespace rm_terminal
     void MarkToolbar::setStatus(const QString& text, bool error)
     {
         status_->setText(text);
-        status_->setStyleSheet(
-            QStringLiteral("color:%1;")
-                .arg(theme::css(error ? theme::kDangerText : theme::kTextSecondary)));
+        status_->setStyleSheet(QStringLiteral("color:%1;").arg(theme::css(error ? theme::kDangerText : theme::kTextSecondary)));
         status_->setVisible(!text.isEmpty());
     }
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mac 一键安装：新电脑 clone 下来以后运行一次，装依赖 -> 建 .venv -> 编译 -> 生成两个启动器。
+# Mac 一键安装：新电脑 clone 下来以后运行一次，装依赖 -> 建 .venv -> 编译 -> 生成三个启动器。
 #
 #   bash scripts/install_macos.sh
 #
@@ -71,15 +71,15 @@ printf 'mqtt_host=127.0.0.1\nmqtt_port=1\n' >"$SMOKE/smoke.conf"
   || die "自检没过，看上面的报错"
 rm -rf "$SMOKE"
 
-# 5. 仓库根目录的两个 .app 空壳，拖进程序坞即可。
-step "5/5 生成「RM 模拟器.app」和「RM 终端.app」"
+# 5. 仓库根目录的三个 .app 空壳，拖进程序坞即可。
+step "5/5 生成「RM 模拟器.app」「RM 终端.app」和「RM 配置.app」"
 bash scripts/make_mac_launchers.sh
 
 if ! .venv/bin/python -c 'import tkinter' >/dev/null 2>&1; then
   TK=$(.venv/bin/python -c 'import sys; print(f"python-tk@{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo python-tk)
-  step "控制面板要 Tkinter，现在没有：brew install $TK 后重开模拟器（不装也能跑，只是没控制面板）"
+  step "配置编辑器和控制面板要 Tkinter，现在没有：brew install $TK 后重开（不装终端本体照常跑）"
 fi
 
 echo
-step "装好了。把仓库根目录的「RM 模拟器.app」「RM 终端.app」拖进程序坞，双击就能用。"
+step "装好了。把仓库根目录的「RM 模拟器.app」「RM 终端.app」「RM 配置.app」拖进程序坞，双击就能用。"
 step "改了 C++ 重新编译：cmake --build build/macos --parallel"

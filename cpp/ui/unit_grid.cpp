@@ -40,8 +40,7 @@ namespace rm_terminal
         return QPoint(std::clamp(column, 0, columns - 1), std::clamp(row, 0, rows - 1));
     }
 
-    UnitGridLayout::UnitGridLayout(QWidget* parent, int columns, int rows, int spacing)
-        : QLayout(parent), columns_(columns), rows_(rows)
+    UnitGridLayout::UnitGridLayout(QWidget* parent, int columns, int rows, int spacing) : QLayout(parent), columns_(columns), rows_(rows)
     {
         setSpacing(spacing);
         setContentsMargins(0, 0, 0, 0);
@@ -70,11 +69,7 @@ namespace rm_terminal
 
     void UnitGridLayout::addItem(QLayoutItem* item) { entries_.push_back({item, QRect(0, 0, 1, 1)}); }
 
-    QLayoutItem* UnitGridLayout::itemAt(int index) const
-    {
-        return index >= 0 && index < static_cast<int>(entries_.size()) ? entries_[static_cast<std::size_t>(index)].item
-                                                                       : nullptr;
-    }
+    QLayoutItem* UnitGridLayout::itemAt(int index) const { return index >= 0 && index < static_cast<int>(entries_.size()) ? entries_[static_cast<std::size_t>(index)].item : nullptr; }
 
     QLayoutItem* UnitGridLayout::takeAt(int index)
     {
@@ -90,10 +85,7 @@ namespace rm_terminal
     QSize UnitGridLayout::sizeHint() const { return QSize(1424, 742); }
 
     // 每格至少 24 像素:比这更小的窗口没有意义,也不该让面板的最小尺寸反过来把窗口撑大。
-    QSize UnitGridLayout::minimumSize() const
-    {
-        return QSize(columns_ * 24 + (columns_ - 1) * spacing(), rows_ * 24 + (rows_ - 1) * spacing());
-    }
+    QSize UnitGridLayout::minimumSize() const { return QSize(columns_ * 24 + (columns_ - 1) * spacing(), rows_ * 24 + (rows_ - 1) * spacing()); }
 
     void UnitGridLayout::setGeometry(const QRect& rect)
     {

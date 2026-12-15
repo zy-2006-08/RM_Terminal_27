@@ -5,9 +5,7 @@ namespace rm_terminal
 
     enum class Platform
     {
-        MacOS,
-        Linux
-    };
+        MacOS, Linux };
 
     constexpr Platform platform() noexcept
     {
@@ -18,9 +16,6 @@ namespace rm_terminal
 #endif
     }
 
-    constexpr const char* platform_name() noexcept
-    {
-        return platform() == Platform::MacOS ? "macOS" : "Linux";
-    }
+    constexpr const char* platform_name() noexcept { return platform() == Platform::MacOS ? "macOS" : "Linux"; }
 
 } // namespace rm_terminal

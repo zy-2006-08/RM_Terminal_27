@@ -70,8 +70,7 @@ namespace rm_terminal
         {
             if (!number)
                 return QStringLiteral("<span style='color:%1'>%2</span>").arg(colour.name(), text.toHtmlEscaped());
-            return QStringLiteral("<span style='font-family:\"%1\"; font-weight:600; font-size:14px; color:%2'>%3</span>")
-                .arg(theme::numericFamily(), colour.name(), text.toHtmlEscaped());
+            return QStringLiteral("<span style='font-family:\"%1\"; font-weight:600; font-size:14px; color:%2'>%3</span>").arg(theme::numericFamily(), colour.name(), text.toHtmlEscaped());
         }
 
         QString value_text(std::optional<std::int64_t> value) { return value ? QString::number(*value) : QStringLiteral("--"); }
@@ -90,8 +89,7 @@ namespace rm_terminal
         ZoneLook zone_look(ZoneControl control)
         {
             ZoneLook look{theme::kTextMuted, theme::kTextBright, theme::kTile, theme::kTile};
-            const auto faction = [&look](bool blue, bool full)
-            {
+            const auto faction = [&look](bool blue, bool full) {
                 look.bar = blue ? theme::kBlue : theme::kRed;
                 look.text = side_text(blue);
                 look.tinted = true;
@@ -132,8 +130,7 @@ namespace rm_terminal
             return text;
         }
 
-        void paint_tile(QPainter& painter, const QRectF& tile, const ZoneLook& look, const QString& name,
-                        const QString& status, const QString& note)
+        void paint_tile(QPainter& painter, const QRectF& tile, const ZoneLook& look, const QString& name, const QString& status, const QString& note)
         {
             painter.save();
             painter.setClipPath(theme::chamferPath(tile, 6));
@@ -183,20 +180,17 @@ namespace rm_terminal
             const QString shown_status = narrow ? short_zone_text(status) : status;
             const qreal text_w = tile.width() - pad - 5;
             // 放不下先缩小字(最小 10 / 11 像素),还放不下再省略。
-            const int fit_name_px = theme::fitFontPx(shown_name, name_px, 10, text_w,
-                                                     [](int size)
-                                                     { return theme::labelPx(size); });
+            const int fit_name_px = theme::fitFontPx(shown_name, name_px, 10, text_w, [](int size) { return theme::labelPx(size);
+            });
             painter.setFont(theme::labelPx(fit_name_px));
             painter.setPen(theme::kTextSecondary);
             const QRectF name_box(tile.left() + pad, top, text_w, name_h);
-            painter.drawText(name_box, Qt::AlignLeft | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(shown_name, Qt::ElideRight, static_cast<int>(name_box.width())));
+            painter.drawText(name_box, Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(shown_name, Qt::ElideRight, static_cast<int>(name_box.width())));
             // 「红推 4s」靠右写在名字那一行。名字已经占到右边时就不写:两段字叠在一起比少一个
             // 推进秒数难读得多,秒数在阵地色块的颜色和状态里也能看出来。
             if (!note.isEmpty() && !narrow)
             {
-                const QFont note_font = theme::numericPx(std::max(theme::kMinNumberPx, static_cast<int>(std::lround(12 * f))),
-                                                         QFont::DemiBold);
+                const QFont note_font = theme::numericPx(std::max(theme::kMinNumberPx, static_cast<int>(std::lround(12 * f))), QFont::DemiBold);
                 const qreal note_w = QFontMetricsF(note_font).horizontalAdvance(note);
                 const qreal name_w = QFontMetricsF(theme::labelPx(fit_name_px)).horizontalAdvance(shown_name);
                 if (name_w + 8 + note_w <= name_box.width())
@@ -206,8 +200,7 @@ namespace rm_terminal
                     painter.drawText(name_box.adjusted(0, 0, -4, 0), Qt::AlignRight | Qt::AlignVCenter, note);
                 }
             }
-            const auto status_font_of = [narrow](int size)
-            {
+            const auto status_font_of = [narrow](int size) {
                 QFont font = theme::labelPx(size, QFont::Bold);
                 font.setLetterSpacing(QFont::AbsoluteSpacing, narrow ? 0 : 1);
                 return font;
@@ -217,15 +210,13 @@ namespace rm_terminal
             painter.setFont(status_font);
             painter.setPen(look.text);
             const QRectF status_box(tile.left() + pad, top + name_h + gap, tile.width() - pad - 5, status_h);
-            painter.drawText(status_box, Qt::AlignLeft | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(shown_status, Qt::ElideRight, static_cast<int>(status_box.width())));
+            painter.drawText(status_box, Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(shown_status, Qt::ElideRight, static_cast<int>(status_box.width())));
             painter.restore();
         }
 
         // 控制度对拉条:红从左、蓝从右,按各自占比伸出,中间留 4 像素缝;正中一道白线是一半的位置。
         // 整条按 CSS skewX(-24deg) 斜切。两边都是 0 或缺数据时只画底槽和中线。
-        void paint_tug(QPainter& painter, const QRectF& bar, std::optional<std::uint32_t> red,
-                       std::optional<std::uint32_t> blue)
+        void paint_tug(QPainter& painter, const QRectF& bar, std::optional<std::uint32_t> red, std::optional<std::uint32_t> blue)
         {
             painter.save();
             painter.setRenderHint(QPainter::Antialiasing, true);
@@ -235,8 +226,7 @@ namespace rm_terminal
             const double total = red && blue ? static_cast<double>(*red) + *blue : 0.0;
             if (total > 0)
             {
-                const auto side = [&](bool blue_side, double share)
-                {
+                const auto side = [&](bool blue_side, double share) {
                     const qreal width = std::max<qreal>(0, bar.width() * share - 2);
                     if (width <= 0)
                         return;
@@ -247,7 +237,8 @@ namespace rm_terminal
                         painter.setBrush(with_alpha(base, a));
                         painter.drawPath(theme::skewBar(part.adjusted(-grow, -grow / 2, grow, grow / 2), -24));
                     }
-                    QLinearGradient fill(blue_side ? part.topRight() : part.topLeft(), blue_side ? part.topLeft() : part.topRight());
+                    QLinearGradient fill(blue_side ? part.topRight() : part.topLeft(),
+                                         blue_side ? part.topLeft() : part.topRight());
                     fill.setColorAt(0, with_alpha(base, 0.55));
                     fill.setColorAt(1, with_alpha(base, 0.95));
                     painter.setBrush(fill);
@@ -340,16 +331,13 @@ namespace rm_terminal
         // 上面一行:红方 / 谁领先 / 蓝方(效果图 13)。
         painter.setFont(theme::labelPx(14));
         painter.setPen(theme::kTextSecondary);
-        painter.drawText(QRectF(area.left(), area.top(), area.width(), 20), Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("红方"));
-        painter.drawText(QRectF(area.left(), area.top(), area.width(), 20), Qt::AlignRight | Qt::AlignVCenter,
-                         QStringLiteral("蓝方"));
+        painter.drawText(QRectF(area.left(), area.top(), area.width(), 20), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("红方"));
+        painter.drawText(QRectF(area.left(), area.top(), area.width(), 20), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("蓝方"));
         painter.setFont(theme::labelPx(15, QFont::Bold));
         painter.setPen(lead_colour);
         painter.drawText(QRectF(area.left(), area.top(), area.width(), 20), Qt::AlignHCenter | Qt::AlignVCenter, lead);
         const QRectF main(area.left(), area.top() + 24, area.width(), area.height() - 24);
-        const auto value = [&](const QRectF& box, std::optional<std::uint32_t> v, bool blue_side)
-        {
+        const auto value = [&](const QRectF& box, std::optional<std::uint32_t> v, bool blue_side) {
             painter.setFont(theme::numericPx(number_px, QFont::Bold));
             painter.setPen(v ? side_text(blue_side) : theme::kTextMuted);
             painter.drawText(box, (blue_side ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter,
@@ -371,23 +359,16 @@ namespace rm_terminal
     {
         if (control_only_)
             return {};
-        const auto ratio = [](const std::optional<double>& v)
-        { return v ? QString::number(*v, 'f', 2) : QStringLiteral("--"); };
-        const QString dot = QStringLiteral("&nbsp;<span style='color:%1'>·</span>&nbsp;").arg(theme::kTextMuted.name());
-        const auto pair = [&](const QString& red, const QString& blue)
-        {
-            return span(red, theme::kRedText, true) + span(QStringLiteral(":"), theme::kTextSecondary, false) +
-                   span(blue, theme::kBlueText, true);
+        const auto ratio = [](const std::optional<double>& v) { return v ? QString::number(*v, 'f', 2) : QStringLiteral("--");
         };
-        const QString logistics =
-            QStringLiteral("后勤&nbsp;") + (compact() ? pair(ratio(board_.red_logistics), ratio(board_.blue_logistics))
-                                                      : span(ratio(board_.red_logistics), theme::kRedText, true) + dot +
-                                                            span(ratio(board_.blue_logistics), theme::kBlueText, true));
+        const QString dot = QStringLiteral("&nbsp;<span style='color:%1'>·</span>&nbsp;").arg(theme::kTextMuted.name());
+        const auto pair = [&](const QString& red, const QString& blue) { return span(red, theme::kRedText, true) + span(QStringLiteral(":"), theme::kTextSecondary, false) + span(blue, theme::kBlueText, true);
+        };
+        const QString logistics = QStringLiteral("后勤&nbsp;") + (compact() ? pair(ratio(board_.red_logistics), ratio(board_.blue_logistics)) : span(ratio(board_.red_logistics), theme::kRedText, true) + dot + span(ratio(board_.blue_logistics), theme::kBlueText, true));
         if (!compact())
             return logistics;
         const bool blue = own_faction_ == 2;
-        const auto metric_pair = [&](std::size_t index)
-        {
+        const auto metric_pair = [&](std::size_t index) {
             if (index >= metrics_.size())
                 return pair(QStringLiteral("--"), QStringLiteral("--"));
             const AnalysisMetric& m = metrics_[index];
@@ -395,11 +376,8 @@ namespace rm_terminal
                         : pair(value_text(m.self_value), value_text(m.enemy_value));
         };
         // 有雷达情报时经济也是红:蓝两个数,和伤害、击杀一样。
-        const QString economy = metrics_.empty()          ? span(QStringLiteral("--"), theme::kTextBright, true)
-                                : metrics_[0].enemy_value ? metric_pair(0)
-                                                          : span(value_text(metrics_[0].self_value), theme::kTextBright, true);
-        return QStringLiteral("经济&nbsp;") + economy + dot + QStringLiteral("伤害&nbsp;") +
-               metric_pair(1) + dot + QStringLiteral("击杀&nbsp;") + metric_pair(2) + dot + logistics;
+        const QString economy = metrics_.empty() ? span(QStringLiteral("--"), theme::kTextBright, true) : metrics_[0].enemy_value ? metric_pair(0) : span(value_text(metrics_[0].self_value), theme::kTextBright, true);
+        return QStringLiteral("经济&nbsp;") + economy + dot + QStringLiteral("伤害&nbsp;") + metric_pair(1) + dot + QStringLiteral("击杀&nbsp;") + metric_pair(2) + dot + logistics;
     }
 
     void BattleAnalysisPane::paintControl(QPainter& painter, const QRectF& row, bool compact) const
@@ -427,15 +405,17 @@ namespace rm_terminal
         }
         const bool mini = compact && row.height() < 30;
         const int label_px = mini ? 12 : 13;
-        const auto paint_lead = [&](const QRectF& box, Qt::Alignment align, int number_px)
-        {
+        const auto paint_lead = [&](const QRectF& box, Qt::Alignment align, int number_px) {
             const QFont label = theme::labelPx(label_px);
             const QFont number = theme::numericPx(number_px, QFont::Bold);
-            const qreal width = theme::mixedTextWidth(lead_label, label, label) +
-                                (lead_number.isEmpty() ? 0 : QFontMetricsF(number).horizontalAdvance(lead_number) + 6 + QFontMetricsF(label).horizontalAdvance(QStringLiteral("分")));
+            const qreal width =
+                theme::mixedTextWidth(lead_label, label, label) +
+                (lead_number.isEmpty() ? 0
+                                       : QFontMetricsF(number).horizontalAdvance(lead_number) + 6 +
+                                             QFontMetricsF(label).horizontalAdvance(QStringLiteral("分")));
             qreal x = align & Qt::AlignRight ? box.right() - width : box.left();
-            x += theme::paintMixedText(painter, QRectF(x, box.top(), width, box.height()), Qt::AlignLeft | Qt::AlignVCenter,
-                                       lead_label, label, label, theme::kTextBright);
+            x += theme::paintMixedText(painter, QRectF(x, box.top(), width, box.height()),
+                                       Qt::AlignLeft | Qt::AlignVCenter, lead_label, label, label, theme::kTextBright);
             if (lead_number.isEmpty())
                 return width;
             painter.setFont(number);
@@ -446,11 +426,11 @@ namespace rm_terminal
             x += metrics.horizontalAdvance(lead_number) + 6;
             painter.setFont(label);
             painter.setPen(theme::kTextBright);
-            painter.drawText(QRectF(x, box.top(), 20, box.height()), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("分"));
+            painter.drawText(QRectF(x, box.top(), 20, box.height()), Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("分"));
             return width;
         };
-        const auto value = [&](const QRectF& box, std::optional<std::uint32_t> v, bool blue_side, int px)
-        {
+        const auto value = [&](const QRectF& box, std::optional<std::uint32_t> v, bool blue_side, int px) {
             painter.setFont(theme::numericPx(px, QFont::Bold));
             painter.setPen(v ? side_text(blue_side) : theme::kTextMuted);
             painter.drawText(box, (blue_side ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter,
@@ -473,14 +453,9 @@ namespace rm_terminal
             // 大数字按块高来,但两侧数字加中间的条必须排得进这一行的宽度:宽度不够就缩字号,
             // 不让数字压到条上。三位数「888」是最宽的情况,按它量。
             const qreal number_room = row.width() * 0.26;
-            const int number_px = theme::fitFontPx(QStringLiteral("888"),
-                                                   std::max(theme::kMinNumberPx, static_cast<int>(std::lround(main_h * 0.9))),
-                                                   theme::kMinNumberPx, number_room,
-                                                   [](int size)
-                                                   { return theme::numericPx(size, QFont::Bold); });
-            const qreal number_w = QFontMetricsF(theme::numericPx(number_px, QFont::Bold))
-                                       .horizontalAdvance(QStringLiteral("888")) +
-                                   4;
+            const int number_px = theme::fitFontPx(QStringLiteral("888"), std::max(theme::kMinNumberPx, static_cast<int>(std::lround(main_h * 0.9))), theme::kMinNumberPx, number_room, [](int size) { return theme::numericPx(size, QFont::Bold);
+            });
+            const qreal number_w = QFontMetricsF(theme::numericPx(number_px, QFont::Bold)).horizontalAdvance(QStringLiteral("888")) + 4;
             value(QRectF(main.left(), main.top(), number_w, main.height()), red, false, number_px);
             value(QRectF(main.right() - number_w, main.top(), number_w, main.height()), blue, true, number_px);
             const qreal bar_h = std::clamp<qreal>(main_h * 0.3, 10, 26);
@@ -497,23 +472,18 @@ namespace rm_terminal
         painter.setFont(theme::labelPx(row_label_px));
         painter.setPen(theme::kTextSecondary);
         const qreal label_w = QFontMetricsF(painter.font()).horizontalAdvance(QStringLiteral("控制度"));
-        painter.drawText(QRectF(row.left(), row.top(), label_w, row.height()), Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("控制度"));
+        painter.drawText(QRectF(row.left(), row.top(), label_w, row.height()), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("控制度"));
         const QFont lead_font = theme::labelPx(row_label_px);
-        const qreal lead_w = theme::mixedTextWidth(lead_label, lead_font, lead_font) +
-                             (lead_number.isEmpty() ? 0 : 40 * rk);
+        const qreal lead_w = theme::mixedTextWidth(lead_label, lead_font, lead_font) + (lead_number.isEmpty() ? 0 : 40 * rk);
         const qreal lead_left = row.right() - lead_w;
-        paint_lead(QRectF(lead_left, row.top(), lead_w, row.height()), Qt::AlignRight,
-                   std::max(theme::kMinNumberPx, static_cast<int>(std::lround((mini ? 15 : 17) * rk))));
+        paint_lead(QRectF(lead_left, row.top(), lead_w, row.height()), Qt::AlignRight, std::max(theme::kMinNumberPx, static_cast<int>(std::lround((mini ? 15 : 17) * rk))));
         const qreal red_left = row.left() + label_w + (mini ? 8 : 12);
         const qreal blue_right = lead_left - (mini ? 8 : 12);
         // 两个数字要并排放进「标题」和「领先几分」之间,中间还得留出对拉条的位置。
         // 所以数字的字号同时被行高和这段宽度管着:行拖高字变大,但绝不让红蓝两个数字撞在一起。
         const qreal number_room = std::max<qreal>(1, (blue_right - red_left) / 2 - 12);
-        const int number_px = theme::fitFontPx(
-            QStringLiteral("888"), std::max(theme::kMinNumberPx, static_cast<int>(std::lround((mini ? 22 : 28) * rk))),
-            theme::kMinNumberPx, number_room, [](int size)
-            { return theme::numericPx(size, QFont::Bold); });
+        const int number_px = theme::fitFontPx(QStringLiteral("888"), std::max(theme::kMinNumberPx, static_cast<int>(std::lround((mini ? 22 : 28) * rk))), theme::kMinNumberPx, number_room, [](int size) { return theme::numericPx(size, QFont::Bold);
+        });
         const qreal value_w = QFontMetricsF(theme::numericPx(number_px, QFont::Bold)).horizontalAdvance(QStringLiteral("888"));
         value(QRectF(red_left, row.top(), value_w, row.height()), red, false, number_px);
         value(QRectF(blue_right - value_w, row.top(), value_w, row.height()), blue, true, number_px);
@@ -535,9 +505,7 @@ namespace rm_terminal
             QString note;
             if (zone.progress && *zone.progress != 0)
                 note = QStringLiteral("%1 %2s").arg(*zone.progress > 0 ? QStringLiteral("红推") : QStringLiteral("蓝推")).arg(std::abs(*zone.progress));
-            paint_tile(painter, QRectF(area.left() + i * (width + gap), area.top(), width, area.height()),
-                       zone_look(zone.control), zone.name.isEmpty() ? QStringLiteral("--") : zone.name,
-                       zone_control_text(zone.control), note);
+            paint_tile(painter, QRectF(area.left() + i * (width + gap), area.top(), width, area.height()), zone_look(zone.control), zone.name.isEmpty() ? QStringLiteral("--") : zone.name, zone_control_text(zone.control), note);
         }
         if (!with_fortress)
             return;
@@ -556,8 +524,7 @@ namespace rm_terminal
             look.text = theme::kDangerText;
             look.bar = theme::kDanger;
         }
-        paint_tile(painter, QRectF(area.left() + 4 * (width + gap), area.top(), width, area.height()), look,
-                   QStringLiteral("堡垒"), status, QString());
+        paint_tile(painter, QRectF(area.left() + 4 * (width + gap), area.top(), width, area.height()), look, QStringLiteral("堡垒"), status, QString());
     }
 
     void BattleAnalysisPane::paintFortress(QPainter& painter, const QRectF& row) const
@@ -582,22 +549,16 @@ namespace rm_terminal
         case FortressTone::Quiet: break;
         }
         const QRectF text(chip.right() + 10 * k, row.top(), row.right() - chip.right() - 22 * k, row.height());
-        const int text_px = theme::fitFontPx(fortress_status_text(fortress_), static_cast<int>(std::lround(14 * k)),
-                                             theme::kMinLabelPx, text.width(),
-                                             [](int size)
-                                             { return theme::labelPx(size); });
+        const int text_px = theme::fitFontPx(fortress_status_text(fortress_), static_cast<int>(std::lround(14 * k)), theme::kMinLabelPx, text.width(), [](int size) { return theme::labelPx(size);
+        });
         painter.setFont(theme::labelPx(text_px));
         painter.setPen(ink);
-        painter.drawText(text, Qt::AlignLeft | Qt::AlignVCenter,
-                         painter.fontMetrics().elidedText(fortress_status_text(fortress_), Qt::ElideRight,
-                                                          static_cast<int>(text.width())));
+        painter.drawText(text, Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(fortress_status_text(fortress_), Qt::ElideRight, static_cast<int>(text.width())));
     }
 
     void BattleAnalysisPane::paintStats(QPainter& painter, const QRectF& row, bool compact) const
     {
-        static const QString icons[4] = {QString(), QStringLiteral(":/images/message/validate_icon_totalhurt.png"),
-                                         QStringLiteral(":/images/message/validate_icon_killcount.png"),
-                                         QStringLiteral(":/images/message/validate_icon_rune.png")};
+        static const QString icons[4] = {QString(), QStringLiteral(":/images/message/validate_icon_totalhurt.png"), QStringLiteral(":/images/message/validate_icon_killcount.png"), QStringLiteral(":/images/message/validate_icon_rune.png")};
         const qreal width = row.width() / 4;
         const bool own_blue = own_faction_ == 2;
         // 四格统计按自己这一块的高度缩放(完整档设计高 70、中等档 42),块变高字和图标就变大。
@@ -610,8 +571,7 @@ namespace rm_terminal
             if (i > 0)
                 painter.fillRect(QRectF(cell.left(), cell.top(), 1, cell.height()), theme::kRowBorder);
             const bool tight = cell.width() < 120;
-            const qreal left = cell.left() + (i == 0 ? 2 : tight ? 8
-                                                                 : 14);
+            const qreal left = cell.left() + (i == 0 ? 2 : tight ? 8 : 14);
             const qreal right = cell.right() - (tight ? 6 : 14);
             if (static_cast<std::size_t>(i) >= metrics_.size())
                 continue;
@@ -624,13 +584,11 @@ namespace rm_terminal
             }
             else
             {
-                const QPixmap tinted = tinted_icon(icons[i], theme::kTextSecondary, devicePixelRatioF(),
-                                                   static_cast<int>(icon));
+                const QPixmap tinted = tinted_icon(icons[i], theme::kTextSecondary, devicePixelRatioF(), static_cast<int>(icon));
                 if (!tinted.isNull())
                     painter.drawPixmap(icon_box.topLeft(), tinted);
             }
-            const int wanted_label_px = std::max(theme::kMinLabelPx,
-                                                 static_cast<int>(std::lround((compact ? 12 : 13) * k)));
+            const int wanted_label_px = std::max(theme::kMinLabelPx, static_cast<int>(std::lround((compact ? 12 : 13) * k)));
             const qreal label_h = std::max<qreal>(icon, wanted_label_px + 3);
             const QRectF label_box(left + icon + 6 * k, cell.top() + 2 * k, right - left - icon - 6 * k, label_h);
 
@@ -638,16 +596,14 @@ namespace rm_terminal
             const bool has_value = text_value || metric.self_value.has_value();
             const QString shown = text_value ? metric.text_value : value_text(metric.self_value);
             // 字放不下这一格就缩小,不切掉半个字。
-            int value_px = std::max(theme::kMinNumberPx,
-                                    static_cast<int>(std::lround((text_value ? (compact ? 16 : 21) : (compact ? 22 : 30)) * k)));
+            int value_px = std::max(theme::kMinNumberPx, static_cast<int>(std::lround((text_value ? (compact ? 16 : 21) : (compact ? 22 : 30)) * k)));
             // 数值紧跟标签往下排,高度按字号给,不摊开整格 —— 摊开后数字会被居中到很低的地方,
             // 标签和数字之间裂出一条空带。格子更高时是字号变大把空间吃掉,不是把两行拉开。
             const qreal value_top = label_box.bottom() + 2 * k;
             const qreal value_bottom = cell.bottom() - (metric.has_enemy ? 8 * k : 2 * k);
             const qreal value_room = std::max<qreal>(1, value_bottom - value_top);
             const QRectF value_box(left, value_top, right - left, std::min<qreal>(value_room, value_px * 1.4));
-            const auto make_font = [&](int px)
-            {
+            const auto make_font = [&](int px) {
                 QFont font = text_value ? theme::labelPx(px, QFont::Bold) : theme::numericPx(px, QFont::DemiBold);
                 if (text_value)
                     font.setLetterSpacing(QFont::AbsoluteSpacing, 1);
@@ -671,30 +627,19 @@ namespace rm_terminal
                 aside_label = space > 0 ? metric.note.left(space) : metric.note;
                 aside_number = space > 0 ? metric.note.mid(space + 1) : QString();
             }
-            const QFont aside_label_font = theme::labelPx(
-                std::max(theme::kMinLabelPx, static_cast<int>(std::lround((compact ? 12 : 13) * k))));
-            const QFont aside_number_font = theme::numericPx(
-                std::max(theme::kMinNumberPx, static_cast<int>(std::lround((compact ? 13 : 15) * k))), QFont::DemiBold);
-            const qreal aside_width = aside_label.isEmpty()
-                                          ? 0
-                                          : QFontMetricsF(aside_label_font).horizontalAdvance(aside_label) + 4 +
-                                                QFontMetricsF(aside_number_font).horizontalAdvance(aside_number);
+            const QFont aside_label_font = theme::labelPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround((compact ? 12 : 13) * k))));
+            const QFont aside_number_font = theme::numericPx(std::max(theme::kMinNumberPx, static_cast<int>(std::lround((compact ? 13 : 15) * k))), QFont::DemiBold);
+            const qreal aside_width = aside_label.isEmpty() ? 0 : QFontMetricsF(aside_label_font).horizontalAdvance(aside_label) + 4 + QFontMetricsF(aside_number_font).horizontalAdvance(aside_number);
 
             // 格子窄时先用短的说法(「我方经济」→「经济」),再缩字号,最后才省略。
             QString label_text = metric.label;
-            const auto label_fits = [&](const QString& text, qreal room)
-            {
-                return QFontMetricsF(theme::labelPx(wanted_label_px)).horizontalAdvance(text) <= room;
+            const auto label_fits = [&](const QString& text, qreal room) { return QFontMetricsF(theme::labelPx(wanted_label_px)).horizontalAdvance(text) <= room;
             };
             // 右边那一小段(「敌 0」「累计 800」「敌 约36s」)放数值右边,放不下就不画。note_first 的格子例外:
             // 依次试标签那一行(标签不够就用短说法)、数值下面一行,都不行就只留图标、把标签那一行让给它。
             enum class AsideAt
             {
-                None,
-                BesideValue,
-                LabelRow,
-                Below
-            };
+                None, BesideValue, LabelRow, Below };
             AsideAt aside_at = AsideAt::None;
             if (!aside_label.isEmpty())
             {
@@ -716,8 +661,7 @@ namespace rm_terminal
                     label_text = short_stat_label(label_text);
                     aside_at = AsideAt::LabelRow;
                 }
-                else if (aside_width <= right - left &&
-                         value_box.bottom() + QFontMetricsF(aside_number_font).height() <= cell.bottom())
+                else if (aside_width <= right - left && value_box.bottom() + QFontMetricsF(aside_number_font).height() <= cell.bottom())
                 {
                     aside_at = AsideAt::Below;
                 }
@@ -732,14 +676,11 @@ namespace rm_terminal
             {
                 if (!label_fits(label_text, label_room))
                     label_text = short_stat_label(label_text);
-                const int label_px = theme::fitFontPx(label_text, wanted_label_px, theme::kMinLabelPx, label_room,
-                                                      [](int size)
-                                                      { return theme::labelPx(size); });
+                const int label_px = theme::fitFontPx(label_text, wanted_label_px, theme::kMinLabelPx, label_room, [](int size) { return theme::labelPx(size);
+                });
                 painter.setFont(theme::labelPx(label_px));
                 painter.setPen(theme::kTextSecondary);
-                painter.drawText(QRectF(label_box.left(), label_box.top(), label_room, label_box.height()),
-                                 Qt::AlignLeft | Qt::AlignVCenter,
-                                 painter.fontMetrics().elidedText(label_text, Qt::ElideRight, static_cast<int>(label_room)));
+                painter.drawText(QRectF(label_box.left(), label_box.top(), label_room, label_box.height()), Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(label_text, Qt::ElideRight, static_cast<int>(label_room)));
             }
 
             painter.setFont(value_font);
@@ -752,8 +693,7 @@ namespace rm_terminal
                 if (aside_at == AsideAt::BesideValue)
                 {
                     const qreal inset = (compact ? 4 : 6) * k;
-                    aside = QRectF(right - aside_width, value_box.top() + inset, aside_width,
-                                   std::max<qreal>(1, value_box.height() - inset));
+                    aside = QRectF(right - aside_width, value_box.top() + inset, aside_width, std::max<qreal>(1, value_box.height() - inset));
                 }
                 else if (aside_at == AsideAt::LabelRow)
                 {
@@ -778,12 +718,10 @@ namespace rm_terminal
                 const QRectF bar(left, cell.bottom() - bar_h - (compact ? 1 : 3) * k, right - left, bar_h);
                 painter.fillRect(bar, with_alpha(side_fill(!own_blue), 0.8));
                 if (total > 0)
-                    painter.fillRect(QRectF(bar.left(), bar.top(), bar.width() * (*metric.self_value / total), bar.height()),
-                                     with_alpha(side_fill(own_blue), 0.9));
+                    painter.fillRect(QRectF(bar.left(), bar.top(), bar.width() * (*metric.self_value / total), bar.height()), with_alpha(side_fill(own_blue), 0.9));
                 else
                     painter.fillRect(bar, QColor(255, 255, 255, 30));
-                painter.fillRect(QRectF(bar.center().x() - 0.5, bar.top() - 2, 1, bar.height() + 4),
-                                 QColor(255, 255, 255, 128));
+                painter.fillRect(QRectF(bar.center().x() - 0.5, bar.top() - 2, 1, bar.height() + 4), QColor(255, 255, 255, 128));
             }
         }
     }
@@ -824,26 +762,21 @@ namespace rm_terminal
         };
         std::vector<Block> blocks;
         qreal min_gap = 10;
-        const auto control = [&](bool compact)
-        { return [this, &painter, compact](const QRectF& r)
-          { paintControl(painter, r, compact); }; };
-        const auto zones = [&](bool with_fortress)
-        {
-            return [this, &painter, with_fortress](const QRectF& r)
-            { paintZones(painter, r, with_fortress); };
+        const auto control = [&](bool compact) { return [this, &painter, compact](const QRectF& r) { paintControl(painter, r, compact);
+                                                 };
         };
-        const auto stats = [&](bool compact)
-        { return [this, &painter, compact](const QRectF& r)
-          { paintStats(painter, r, compact); }; };
+        const auto zones = [&](bool with_fortress) { return [this, &painter, with_fortress](const QRectF& r) { paintZones(painter, r, with_fortress);
+                                                     };
+        };
+        const auto stats = [&](bool compact) { return [this, &painter, compact](const QRectF& r) { paintStats(painter, r, compact);
+                                               };
+        };
         switch (level())
         {
         case Level::Full:
             min_gap = 8;
-            blocks = {{60, control(false), false},
-                      {52, zones(false), true},
-                      {34, [&](const QRectF& r)
-                       { paintFortress(painter, r); }, false},
-                      {70, stats(false), false}};
+            blocks = {{60, control(false), false}, {52, zones(false), true}, {34, [&](const QRectF& r) { paintFortress(painter, r);
+                                                                              }, false}, {70, stats(false), false}};
             break;
         case Level::Medium:
             min_gap = 8;

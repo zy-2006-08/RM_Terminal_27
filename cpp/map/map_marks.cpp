@@ -8,11 +8,7 @@
 namespace rm_terminal
 {
 
-    bool valid_mark_letter(char letter)
-    {
-        return (letter >= 'C' && letter <= 'L') || letter == 'N' || letter == 'O' ||
-               (letter >= 'Q' && letter <= 'Z');
-    }
+    bool valid_mark_letter(char letter) { return (letter >= 'C' && letter <= 'L') || letter == 'N' || letter == 'O' || (letter >= 'Q' && letter <= 'Z'); }
 
     QString mark_rejection_text(MarkRejection rejection)
     {
@@ -30,21 +26,18 @@ namespace rm_terminal
     MarkEncoding encode_map_click(const MarkDraft& draft, const FieldExtent& field)
     {
         MarkEncoding out;
-        if (draft.kind == MarkKind::Custom &&
-            (draft.ascii > 127 || !valid_mark_letter(static_cast<char>(draft.ascii))))
+        if (draft.kind == MarkKind::Custom && (draft.ascii > 127 || !valid_mark_letter(static_cast<char>(draft.ascii))))
         {
             out.rejection = MarkRejection::BadLetter;
             return out;
         }
-        if (!std::isfinite(draft.x_m) || !std::isfinite(draft.y_m) || draft.x_m < 0 ||
-            draft.y_m < 0 || draft.x_m > field.width_m || draft.y_m > field.height_m)
+        if (!std::isfinite(draft.x_m) || !std::isfinite(draft.y_m) || draft.x_m < 0 || draft.y_m < 0 || draft.x_m > field.width_m || draft.y_m > field.height_m)
         {
             out.rejection = MarkRejection::OffField;
             return out;
         }
-        const bool any_recipient = std::any_of(draft.recipients.begin(), draft.recipients.end(),
-                                               [](std::uint32_t id)
-                                               { return id != 0; });
+        const bool any_recipient = std::any_of(draft.recipients.begin(), draft.recipients.end(), [](std::uint32_t id) { return id != 0;
+        });
         if (draft.scope == MarkScope::Specific && !any_recipient)
         {
             out.rejection = MarkRejection::NoRecipient;
@@ -74,8 +67,7 @@ namespace rm_terminal
         return true;
     }
 
-    std::optional<std::pair<double, double>> unproject(const FieldExtent& field, const MapViewport& view,
-                                                       double pixel_x, double pixel_y)
+    std::optional<std::pair<double, double>> unproject(const FieldExtent& field, const MapViewport& view, double pixel_x, double pixel_y)
     {
         if (view.width <= 0 || view.height <= 0)
             return std::nullopt;
@@ -86,9 +78,7 @@ namespace rm_terminal
         return std::make_pair(fx * field.width_m, fy * field.height_m);
     }
 
-    std::vector<DrawnMark> visible_marks(const std::vector<MapMark>& received,
-                                         const std::vector<std::pair<MarkDraft, MonotonicMs>>& sent,
-                                         MonotonicMs now, MonotonicMs lifetime_ms)
+    std::vector<DrawnMark> visible_marks(const std::vector<MapMark>& received, const std::vector<std::pair<MarkDraft, MonotonicMs>>& sent, MonotonicMs now, MonotonicMs lifetime_ms)
     {
         constexpr MonotonicMs kFadeMs = 5000;
         const auto opacity = [&](MonotonicMs at) -> std::optional<double>
@@ -141,9 +131,7 @@ namespace rm_terminal
         case MarkKind::Attack: return QStringLiteral("攻");
         case MarkKind::Defend: return QStringLiteral("防");
         case MarkKind::Alert: return QStringLiteral("警");
-        case MarkKind::Custom:
-            return ascii > 0 && ascii < 128 ? QString(QChar(static_cast<char16_t>(ascii)))
-                                            : QStringLiteral("?");
+        case MarkKind::Custom: return ascii > 0 && ascii < 128 ? QString(QChar(static_cast<char16_t>(ascii))) : QStringLiteral("?");
         }
         return QStringLiteral("?");
     }

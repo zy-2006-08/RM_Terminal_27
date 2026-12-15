@@ -41,8 +41,7 @@ void robot_class_names_match_2027_lineup()
     check(display_robot_number(107) == 7, "blue 107 shows as 7");
     check(display_robot_number(101) == 1, "blue 101 shows as 1");
     check(display_robot_number(3) == 3, "red ids are shown unchanged");
-    check(faction_of(7) == kRed && faction_of(101) == kBlue && faction_of(111) == kBlue,
-          "faction follows the 2027 id table");
+    check(faction_of(7) == kRed && faction_of(101) == kBlue && faction_of(111) == kBlue, "faction follows the 2027 id table");
 }
 
 // build_roster feeds the ally/enemy columns: four field robots per side, the aerial
@@ -69,8 +68,7 @@ void roster_splits_the_2027_lineup_by_faction()
     const auto blue = build_roster(snapshot, kBlue);
     check(red.size() == 4, "the red column holds the four 2027 field robots");
     check(blue.size() == 4, "the blue column holds the four mirrored ids");
-    check(red[0].id.value == 1 && red[1].id.value == 3 && red[3].id.value == 7,
-          "the red column is sorted by id");
+    check(red[0].id.value == 1 && red[1].id.value == 3 && red[3].id.value == 7, "the red column is sorted by id");
     check(red[1].is_self, "the seat is flagged inside its column");
     check(!blue[1].is_self, "the mirrored id is not us");
     for (const RosterEntry& entry : red)
@@ -156,8 +154,7 @@ void store_keeps_every_triggered_event()
     check(snapshot.events.size() == 2, "both kills are in the history");
     check(snapshot.kills.red == 2, "both kills are counted");
     check(snapshot.events.recent(1)[0].faction == kRed, "kill banner is the killer's side");
-    check(snapshot.events.recent(1)[0].text.find("我方 3 号步兵") != std::string::npos,
-          "texts are written from the seat's point of view");
+    check(snapshot.events.recent(1)[0].text.find("我方 3 号步兵") != std::string::npos, "texts are written from the seat's point of view");
 }
 
 // 规则手册 5.6.1:前哨站打掉重建后换主人。Event 2 的参数只说是哪一侧那座,
@@ -176,8 +173,7 @@ void store_names_the_owner_of_a_destroyed_outpost()
     destroyed.param = "11";
     check(store.apply(destroyed, 1), "outpost destroyed event accepted");
     auto snapshot = store.snapshot(1);
-    check(snapshot.events.recent(1)[0].text.find("敌方前哨站被击毁") != std::string::npos,
-          "red destroying the blue-owned outpost on its own side is an enemy outpost");
+    check(snapshot.events.recent(1)[0].text.find("敌方前哨站被击毁") != std::string::npos, "red destroying the blue-owned outpost on its own side is an enemy outpost");
     check(snapshot.events.recent(1)[0].faction == kBlue, "the banner is the owner's side");
     check(snapshot.game.red_outpost_hp.value == 0u, "a destroyed outpost reads 0 hp at once");
 
@@ -185,8 +181,7 @@ void store_names_the_owner_of_a_destroyed_outpost()
     fresh.setSelf(RobotId{3});
     check(fresh.apply(destroyed, 0), "outpost event without prior state accepted");
     snapshot = fresh.snapshot(0);
-    check(snapshot.events.recent(1)[0].text == "我方前哨站被击毁",
-          "without zone data the R outpost is red's, as at the start");
+    check(snapshot.events.recent(1)[0].text == "我方前哨站被击毁", "without zone data the R outpost is red's, as at the start");
 }
 
 // Task 5 acceptance: a field aging into Stale must log once per TRANSITION, not
@@ -197,10 +192,10 @@ void stale_reporter_logs_once_per_transition()
     std::vector<QString> events;
     std::vector<QString> details;
     SinkGuard guard;
-    set_log_sink([&events, &details](LogLevel, const QString& event, const QStringList& fields)
-                 {
-        events.push_back(event);
-        details.push_back(fields.join(QLatin1Char(' '))); });
+    set_log_sink([&events, &details](LogLevel, const QString& event, const QStringList& fields) {
+            events.push_back(event);
+            details.push_back(fields.join(QLatin1Char(' ')));
+    });
 
     Store store(10);
     StaleReporter reporter;
@@ -220,8 +215,7 @@ void stale_reporter_logs_once_per_transition()
     reporter.inspect(store.snapshot(10));
     check(events.size() == 1, "stale transition logs exactly one record");
     check(events.front() == QLatin1String("stale_data"), "stale transition emits the stale_data token");
-    check(details.front().contains(QLatin1String("groups=game:1")),
-          "stale record names the group and the stale field count");
+    check(details.front().contains(QLatin1String("groups=game:1")), "stale record names the group and the stale field count");
 
     // Then: an unchanged stale set stays silent across repeated inspections.
     reporter.inspect(store.snapshot(11));
@@ -260,9 +254,7 @@ void store_replaces_and_sorts_radar_robots()
     check(store.apply(radar, 0), "radar set accepted");
     auto snapshot = store.snapshot(0);
     check(snapshot.map_robots.size() == 3, "three robots stored");
-    check(snapshot.map_robots[0].id.value == 3 && snapshot.map_robots[1].id.value == 7 &&
-              snapshot.map_robots[2].id.value == 104,
-          "map robots are sorted by ascending id");
+    check(snapshot.map_robots[0].id.value == 3 && snapshot.map_robots[1].id.value == 7 && snapshot.map_robots[2].id.value == 104, "map robots are sorted by ascending id");
 
     inbound::RadarSet one;
     one.entries = {radar_entry(7, 5, 5)};
@@ -274,8 +266,7 @@ void store_replaces_and_sorts_radar_robots()
     anonymous.entries = {radar_entry(0, 1, 1), radar_entry(4, 1, 1)};
     check(!store.apply(anonymous, 2), "an identity-less entry reports invalid");
     snapshot = store.snapshot(2);
-    check(snapshot.map_robots.size() == 1 && snapshot.map_robots[0].id.value == 4,
-          "the identity-less entry is discarded");
+    check(snapshot.map_robots.size() == 1 && snapshot.map_robots[0].id.value == 4, "the identity-less entry is discarded");
     check(snapshot.map_invalid_entries == 1, "the discard is counted");
 }
 
@@ -292,8 +283,7 @@ void store_keeps_authoritative_self_position()
     auto snapshot = store.snapshot(0);
     check(snapshot.map_robots[0].is_self, "the seat is identified");
     check(!snapshot.map_robots[0].position.x.value, "the radar's 99 never becomes our position");
-    check(snapshot.map_robots[0].position.x.freshness == Freshness::NeverReceived,
-          "a never received self position reports NeverReceived");
+    check(snapshot.map_robots[0].position.x.freshness == Freshness::NeverReceived, "a never received self position reports NeverReceived");
 
     inbound::RobotPosition authoritative;
     authoritative.x = 3.0;
@@ -320,14 +310,12 @@ void store_carries_base_hp_through_conversion()
     const auto snapshot = store.snapshot(0);
     check(snapshot.game.red_base_hp.value == 10000u, "red base hp reaches the snapshot");
     check(snapshot.game.blue_base_hp.value == 9451u, "blue base hp reaches the snapshot");
-    check(snapshot.game.red_base_hp.freshness == Freshness::Fresh,
-          "a received base hp is fresh, not NeverReceived");
+    check(snapshot.game.red_base_hp.freshness == Freshness::Fresh, "a received base hp is fresh, not NeverReceived");
 
     inbound::GameStatus zero_max;
     zero_max.red_base_max_hp = 0;
     check(!store.apply(zero_max, 0), "a zero base max hp reports invalid");
-    check(store.snapshot(0).game.red_base_max_hp.value == 10000u,
-          "the last valid base max hp survives a rejected zero");
+    check(store.snapshot(0).game.red_base_max_hp.value == 10000u, "the last valid base max hp survives a rejected zero");
 }
 
 // 上限血量协议不发:别的车取本局见过的最高血量(不低于兵种下限),换局清零。
@@ -345,8 +333,7 @@ void store_estimates_max_hp_per_round()
     set.entries = {{103, 90, std::nullopt}, {7, 120, std::nullopt}};
     check(store.apply(set, 2), "damaged");
     auto snapshot = store.snapshot(2);
-    check(snapshot.robot_health[1].id.value == 103 && snapshot.robot_health[1].max_hp.value == 250u,
-          "max hp remembers the highest hp seen");
+    check(snapshot.robot_health[1].id.value == 103 && snapshot.robot_health[1].max_hp.value == 250u, "max hp remembers the highest hp seen");
     check(snapshot.robot_health[0].max_hp.value == 200u, "never below the sentry floor");
     game.current_round = 2;
     check(store.apply(game, 3), "round two");
@@ -409,8 +396,7 @@ int main()
         }
         snapshot = store.snapshot(10);
         const auto& x = snapshot.robots.at(RobotId{1}).position.x;
-        check(x.value == 0 && x.quality == Quality::Invalid && x.freshness == Freshness::Stale,
-              "invalid does not refresh or erase last valid");
+        check(x.value == 0 && x.quality == Quality::Invalid && x.freshness == Freshness::Stale, "invalid does not refresh or erase last valid");
         inbound::RobotModuleStatus modules;
         modules.armor = 3;
         check(!store.apply(modules, RobotId{1}, 10), "module range rejected");

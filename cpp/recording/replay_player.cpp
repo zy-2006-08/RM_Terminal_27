@@ -22,15 +22,12 @@ namespace rm_terminal
         QString clock_text(qint64 milliseconds)
         {
             const qint64 seconds = std::max<qint64>(0, milliseconds) / 1000;
-            return QStringLiteral("%1:%2")
-                .arg(seconds / 60, 2, 10, QLatin1Char('0'))
-                .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+            return QStringLiteral("%1:%2").arg(seconds / 60, 2, 10, QLatin1Char('0')).arg(seconds % 60, 2, 10, QLatin1Char('0'));
         }
 
     } // namespace
 
-    ReplayPlayer::ReplayPlayer(Store& store, VideoReceiver& video, QObject* parent)
-        : QObject(parent), store_(store), video_(video)
+    ReplayPlayer::ReplayPlayer(Store& store, VideoReceiver& video, QObject* parent) : QObject(parent), store_(store), video_(video)
     {
         timer_.setSingleShot(true);
         connect(&timer_, &QTimer::timeout, this, &ReplayPlayer::pump);
@@ -86,8 +83,7 @@ namespace rm_terminal
             return false;
         }
 
-        decoder_ = std::make_unique<Decoder>(
-            store_, RobotId{static_cast<std::uint32_t>(self_id_)});
+        decoder_ = std::make_unique<Decoder>(store_, RobotId{static_cast<std::uint32_t>(self_id_)});
         active_ = true;
         emitProgress();
         Q_EMIT pausedChanged(false);
@@ -174,8 +170,7 @@ namespace rm_terminal
         if (!pending_)
             return;
 
-        const double wait_ms =
-            (static_cast<double>(pending_->time_us) - position_us_) / (1000.0 * speed_);
+        const double wait_ms = (static_cast<double>(pending_->time_us) - position_us_) / (1000.0 * speed_);
         // 下限 1ms:目标就在眼前时不能让 0ms 定时器自旋,否则主线程空转。
         timer_.start(static_cast<int>(std::clamp(std::ceil(wait_ms), 1.0, 50.0)));
         emitProgress();
@@ -189,16 +184,10 @@ namespace rm_terminal
             video_.injectDatagram(record.payload);
             return;
         }
-        decoder_->accept(record.topic.toStdString(),
-                         std::string(record.payload.constData(),
-                                     static_cast<std::size_t>(record.payload.size())),
-                         monotonic_now());
+        decoder_->accept(record.topic.toStdString(), std::string(record.payload.constData(), static_cast<std::size_t>(record.payload.size())), monotonic_now());
     }
 
-    void ReplayPlayer::emitProgress()
-    {
-        Q_EMIT progress(positionMs(), durationMs());
-    }
+    void ReplayPlayer::emitProgress() { Q_EMIT progress(positionMs(), durationMs()); }
 
     void ReplayPlayer::togglePause()
     {
@@ -229,14 +218,12 @@ namespace rm_terminal
             return;
 
         timer_.stop();
-        const double target_us =
-            static_cast<double>(std::clamp<qint64>(position_ms, 0, durationMs())) * 1000.0;
+        const double target_us = static_cast<double>(std::clamp<qint64>(position_ms, 0, durationMs())) * 1000.0;
 
         // 重置到零再喂一遍。只重喂目标之前的记录会让目标之后才更新的字段继续留在
         // Store 里,画面就会提前显示未来的值。
         store_.reset();
-        decoder_ = std::make_unique<Decoder>(
-            store_, RobotId{static_cast<std::uint32_t>(self_id_)});
+        decoder_ = std::make_unique<Decoder>(store_, RobotId{static_cast<std::uint32_t>(self_id_)});
         video_.stop();
         video_.startInjected();
 
@@ -256,8 +243,7 @@ namespace rm_terminal
                 break;
             }
             // 图传只补喂临近目标的一小段,整段解码会拖慢拖动响应。
-            if (record.kind == RecordingRecord::Kind::Mqtt ||
-                static_cast<double>(record.time_us) + kVideoPrerollUs >= target_us)
+            if (record.kind == RecordingRecord::Kind::Mqtt || static_cast<double>(record.time_us) + kVideoPrerollUs >= target_us)
             {
                 if (record.kind == RecordingRecord::Kind::Video)
                 {
@@ -265,11 +251,7 @@ namespace rm_terminal
                 }
                 else
                 {
-                    decoder_->accept(
-                        record.topic.toStdString(),
-                        std::string(record.payload.constData(),
-                                    static_cast<std::size_t>(record.payload.size())),
-                        monotonic_now());
+                    decoder_->accept(record.topic.toStdString(), std::string(record.payload.constData(), static_cast<std::size_t>(record.payload.size())), monotonic_now());
                 }
             }
         }
@@ -293,10 +275,7 @@ namespace rm_terminal
         speed_ = speed;
     }
 
-    qint64 ReplayPlayer::positionMs() const
-    {
-        return static_cast<qint64>(std::llround(position_us_ / 1000.0));
-    }
+    qint64 ReplayPlayer::positionMs() const { return static_cast<qint64>(std::llround(position_us_ / 1000.0)); }
 
     qint64 ReplayPlayer::durationMs() const { return (duration_us_ + 999) / 1000; }
 
@@ -308,15 +287,9 @@ namespace rm_terminal
             return QString();
         if (finished_)
         {
-            return QStringLiteral("▶ 回放结束 %1 · %2 条%3")
-                .arg(clock_text(durationMs()))
-                .arg(records_)
-                .arg(truncated_tail_ ? QStringLiteral(" · 录像结尾不完整") : QString());
+            return QStringLiteral("▶ 回放结束 %1 · %2 条%3").arg(clock_text(durationMs())).arg(records_).arg(truncated_tail_ ? QStringLiteral(" · 录像结尾不完整") : QString());
         }
-        return QStringLiteral("%1 回放 %2 / %3 · %4x")
-            .arg(paused_ ? QStringLiteral("⏸") : QStringLiteral("▶"),
-                 clock_text(positionMs()), clock_text(durationMs()))
-            .arg(speed_);
+        return QStringLiteral("%1 回放 %2 / %3 · %4x").arg(paused_ ? QStringLiteral("⏸") : QStringLiteral("▶"), clock_text(positionMs()), clock_text(durationMs())).arg(speed_);
     }
 
 } // namespace rm_terminal

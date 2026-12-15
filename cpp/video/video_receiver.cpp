@@ -15,8 +15,7 @@ namespace rm_terminal
     {
         // 从别的线程调时转到对象所在的线程执行,做完才返回。对象所在的线程已经停了时直接调:
         // 那时不会再有并发。
-        template <class F>
-        void run_in(QObject* owner, F&& work)
+        template <class F> void run_in(QObject* owner, F&& work)
         {
             QThread* home = owner->thread();
             if (home == QThread::currentThread() || !home || !home->isRunning())
@@ -52,22 +51,20 @@ namespace rm_terminal
         clock_.start();
         connect(&socket_, &QUdpSocket::readyRead, this, &VideoReceiver::ready);
         connect(&decoder_, &QProcess::readyReadStandardOutput, this, &VideoReceiver::decoderOutput);
-        connect(&decoder_, &QProcess::readyReadStandardError, this, [this]
-                {
-        PublishOnExit at_exit(this);
-        const auto bytes=decoder_.readAllStandardError();
-        stderr_bytes_+=bytes.size(); });
-        connect(&decoder_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError)
-                {
-        PublishOnExit at_exit(this);
-        if(!stopping_)
-        {
-            fallBackToSoftware(QStringLiteral("decoder_error"));
-            fail(decoder_.errorString());
-        } });
-        connect(&decoder_, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-                [this](int code, QProcess::ExitStatus)
-                {
+        connect(&decoder_, &QProcess::readyReadStandardError, this, [this] {
+                    PublishOnExit at_exit(this);
+                    const auto bytes = decoder_.readAllStandardError();
+                    stderr_bytes_ += bytes.size();
+        });
+        connect(&decoder_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+                    PublishOnExit at_exit(this);
+                    if (!stopping_)
+                    {
+                        fallBackToSoftware(QStringLiteral("decoder_error"));
+                        fail(decoder_.errorString());
+                    }
+        });
+        connect(&decoder_, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this, [this](int code, QProcess::ExitStatus) {
                     PublishOnExit at_exit(this);
                     decoderOutput();
                     if (!raw_.isEmpty())
@@ -80,7 +77,7 @@ namespace rm_terminal
                         fallBackToSoftware(QStringLiteral("decoder_exit=%1").arg(code));
                         fail(QString("decoder_exit=%1").arg(code));
                     }
-                });
+        });
         connect(&timer_, &QTimer::timeout, this, &VideoReceiver::tick);
         timer_.setInterval(50);
     }
@@ -91,11 +88,7 @@ namespace rm_terminal
         state_ = "decoder_failed";
         ++failures_;
         online_ = false;
-        emit_log(LogLevel::error, QStringLiteral("decode_failure"),
-                 {QStringLiteral("reason=%1").arg(reason),
-                  QStringLiteral("failures=%1").arg(failures_),
-                  QStringLiteral("decoded_frames=%1").arg(decoded_frames_),
-                  QStringLiteral("port=%1").arg(socket_.localPort())});
+        emit_log(LogLevel::error, QStringLiteral("decode_failure"), {QStringLiteral("reason=%1").arg(reason), QStringLiteral("failures=%1").arg(failures_), QStringLiteral("decoded_frames=%1").arg(decoded_frames_), QStringLiteral("port=%1").arg(socket_.localPort())});
     }
     void VideoReceiver::resolveDecoder()
     {
@@ -108,15 +101,10 @@ namespace rm_terminal
         {
             active_hwaccel_ = QStringLiteral("none");
             hwaccel_fallback_done_ = true;
-            emit_log(LogLevel::warning, QStringLiteral("decode_fallback"),
-                     {QStringLiteral("requested=%1").arg(endpoint_.hwaccel),
-                      QStringLiteral("from=vaapi"), QStringLiteral("to=none"),
-                      QStringLiteral("reason=vaapi_device_unavailable")});
+            emit_log(LogLevel::warning, QStringLiteral("decode_fallback"), {QStringLiteral("requested=%1").arg(endpoint_.hwaccel), QStringLiteral("from=vaapi"), QStringLiteral("to=none"), QStringLiteral("reason=vaapi_device_unavailable")});
         }
         if (endpoint_.hwaccel == QLatin1String("auto"))
-            emit_log(LogLevel::info, QStringLiteral("decode_hwaccel"),
-                     {QStringLiteral("requested=auto"),
-                      QStringLiteral("active=%1").arg(active_hwaccel_)});
+            emit_log(LogLevel::info, QStringLiteral("decode_hwaccel"), {QStringLiteral("requested=auto"), QStringLiteral("active=%1").arg(active_hwaccel_)});
     }
 
     bool VideoReceiver::fallBackToSoftware(const QString& reason)
@@ -125,11 +113,7 @@ namespace rm_terminal
             return false;
         hwaccel_fallback_done_ = true;
         active_hwaccel_ = QStringLiteral("none");
-        emit_log(LogLevel::warning, QStringLiteral("decode_fallback"),
-                 {QStringLiteral("requested=%1").arg(endpoint_.hwaccel),
-                  QStringLiteral("from=vaapi"), QStringLiteral("to=none"),
-                  QStringLiteral("reason=%1").arg(reason),
-                  QStringLiteral("port=%1").arg(socket_.localPort())});
+        emit_log(LogLevel::warning, QStringLiteral("decode_fallback"), {QStringLiteral("requested=%1").arg(endpoint_.hwaccel), QStringLiteral("from=vaapi"), QStringLiteral("to=none"), QStringLiteral("reason=%1").arg(reason), QStringLiteral("port=%1").arg(socket_.localPort())});
         return true;
     }
 
@@ -161,9 +145,7 @@ namespace rm_terminal
         width_ = 640;
         height_ = 360;
         frame_bytes_ = qsizetype(width_) * height_ * 3;
-        const QStringList hwaccel = active_hwaccel_ == QLatin1String("vaapi")
-                                        ? QStringList{"-hwaccel", "vaapi", "-hwaccel_device", "/dev/dri/renderD128"}
-                                        : QStringList{"-hwaccel", "none"};
+        const QStringList hwaccel = active_hwaccel_ == QLatin1String("vaapi") ? QStringList{"-hwaccel", "vaapi", "-hwaccel_device", "/dev/dri/renderD128"} : QStringList{"-hwaccel", "none"};
         decoder_.setArguments(QStringList{"-hide_banner", "-loglevel", "error"} + hwaccel + QStringList{"-fflags", "nobuffer", "-flags", "low_delay", "-threads", "2", "-probesize", "262144", "-analyzeduration", "2000000", "-f", "hevc", "-c:v", "hevc", "-i", "pipe:0", "-vf", "scale=640:360", "-threads", "2", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"});
         decoder_.start();
         if (!decoder_.waitForStarted(1000))
@@ -180,8 +162,8 @@ namespace rm_terminal
     bool VideoReceiver::start(const VideoEndpoint& endpoint)
     {
         bool ok = false;
-        run_in(this, [&]
-               { ok = startHere(endpoint); });
+        run_in(this, [&] { ok = startHere(endpoint);
+        });
         return ok;
     }
     bool VideoReceiver::startHere(const VideoEndpoint& endpoint)
@@ -238,8 +220,8 @@ namespace rm_terminal
     }
     void VideoReceiver::stop()
     {
-        run_in(this, [this]
-               { stopHere(); });
+        run_in(this, [this] { stopHere();
+        });
     }
     void VideoReceiver::stopHere()
     {
@@ -253,14 +235,14 @@ namespace rm_terminal
     }
     void VideoReceiver::setDatagramObserver(std::function<void(const QByteArray&)> observer)
     {
-        run_in(this, [&]
-               { datagram_observer_ = std::move(observer); });
+        run_in(this, [&] { datagram_observer_ = std::move(observer);
+        });
     }
     bool VideoReceiver::startInjected()
     {
         bool ok = false;
-        run_in(this, [&]
-               { ok = startInjectedHere(); });
+        run_in(this, [&] { ok = startInjectedHere();
+        });
         return ok;
     }
     bool VideoReceiver::startInjectedHere()
@@ -288,8 +270,8 @@ namespace rm_terminal
     }
     void VideoReceiver::injectDatagram(const QByteArray& bytes)
     {
-        run_in(this, [&]
-               { injectHere(bytes); });
+        run_in(this, [&] { injectHere(bytes);
+        });
     }
     void VideoReceiver::injectHere(const QByteArray& bytes)
     {
@@ -325,14 +307,12 @@ namespace rm_terminal
     }
     void VideoReceiver::handleDatagram(const QByteArray& bytes)
     {
-        const auto frame = reassembler_.push(reinterpret_cast<const uint8_t*>(bytes.constData()),
-                                             size_t(bytes.size()), clock_.elapsed() / 1000.0);
+        const auto frame = reassembler_.push(reinterpret_cast<const uint8_t*>(bytes.constData()), size_t(bytes.size()), clock_.elapsed() / 1000.0);
         if (!frame)
             return;
         last_packet_ = clock_.elapsed();
         received_ = true;
-        if (frame->size() < 6 || (*frame)[0] != 0 || (*frame)[1] != 0 ||
-            ((*frame)[2] != 1 && ((*frame)[2] != 0 || (*frame)[3] != 1)))
+        if (frame->size() < 6 || (*frame)[0] != 0 || (*frame)[1] != 0 || ((*frame)[2] != 1 && ((*frame)[2] != 0 || (*frame)[3] != 1)))
         {
             ++invalid_frames_;
             failure_ = "invalid_annex_b";
@@ -388,10 +368,7 @@ namespace rm_terminal
         }
         return frame;
     }
-    QByteArray VideoReceiver::parameterSets() const
-    {
-        return vps_ + sps_ + pps_;
-    }
+    QByteArray VideoReceiver::parameterSets() const { return vps_ + sps_ + pps_; }
     void VideoReceiver::decoderOutput()
     {
         PublishOnExit at_exit(this);
@@ -419,20 +396,13 @@ namespace rm_terminal
     void VideoReceiver::reportLoss()
     {
         const auto& s = reassembler_.stats();
-        if (s.packets_missing == logged_missing_ && s.frames_dropped_incomplete == logged_incomplete_ &&
-            s.frames_dropped_stale == logged_expired_)
+        if (s.packets_missing == logged_missing_ && s.frames_dropped_incomplete == logged_incomplete_ && s.frames_dropped_stale == logged_expired_)
             return;
         const auto now = clock_.elapsed();
         if (last_loss_log_ >= 0 && now - last_loss_log_ < 1000)
             return;
         last_loss_log_ = now;
-        emit_log(LogLevel::warning, QStringLiteral("packet_loss"),
-                 {QStringLiteral("missing=%1").arg(s.packets_missing - logged_missing_),
-                  QStringLiteral("incomplete=%1").arg(s.frames_dropped_incomplete - logged_incomplete_),
-                  QStringLiteral("expired=%1").arg(s.frames_dropped_stale - logged_expired_),
-                  QStringLiteral("missing_total=%1").arg(s.packets_missing),
-                  QStringLiteral("packets=%1").arg(s.packets_received),
-                  QStringLiteral("completed=%1").arg(s.frames_completed)});
+        emit_log(LogLevel::warning, QStringLiteral("packet_loss"), {QStringLiteral("missing=%1").arg(s.packets_missing - logged_missing_), QStringLiteral("incomplete=%1").arg(s.frames_dropped_incomplete - logged_incomplete_), QStringLiteral("expired=%1").arg(s.frames_dropped_stale - logged_expired_), QStringLiteral("missing_total=%1").arg(s.packets_missing), QStringLiteral("packets=%1").arg(s.packets_received), QStringLiteral("completed=%1").arg(s.frames_completed)});
         logged_missing_ = s.packets_missing;
         logged_incomplete_ = s.frames_dropped_incomplete;
         logged_expired_ = s.frames_dropped_stale;
@@ -464,10 +434,7 @@ namespace rm_terminal
             reassembler_.resetSession();
             online_ = false;
             state_ = "disconnected";
-            emit_log(LogLevel::warning, QStringLiteral("reconnect_udp"),
-                     {QStringLiteral("state=disconnected"),
-                      QStringLiteral("silent_ms=%1").arg(last_datagram_ >= 0 ? now - last_datagram_ : -1),
-                      QStringLiteral("port=%1").arg(socket_.localPort())});
+            emit_log(LogLevel::warning, QStringLiteral("reconnect_udp"), {QStringLiteral("state=disconnected"), QStringLiteral("silent_ms=%1").arg(last_datagram_ >= 0 ? now - last_datagram_ : -1), QStringLiteral("port=%1").arg(socket_.localPort())});
             break;
         case RecoveryAction::RestartDecoder:
         {
@@ -478,14 +445,10 @@ namespace rm_terminal
             submitted_ = -1;
             failure_.clear();
             state_ = "waiting";
-            emit_log(LogLevel::warning, QStringLiteral("restart_decoder"),
-                     {QStringLiteral("stalled_ms=%1").arg(stalled_ms),
-                      QStringLiteral("restarts=%1").arg(recovery_.decoderRestarts()),
-                      QStringLiteral("port=%1").arg(socket_.localPort())});
+            emit_log(LogLevel::warning, QStringLiteral("restart_decoder"), {QStringLiteral("stalled_ms=%1").arg(stalled_ms), QStringLiteral("restarts=%1").arg(recovery_.decoderRestarts()), QStringLiteral("port=%1").arg(socket_.localPort())});
             break;
         }
-        case RecoveryAction::None:
-            break;
+        case RecoveryAction::None: break;
         }
     }
     void VideoReceiver::publish()

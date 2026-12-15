@@ -45,8 +45,7 @@ namespace
 
     void wheel(QWidget* widget, const QPoint& pos, int dy)
     {
-        QWheelEvent event(QPointF(pos), widget->mapToGlobal(QPointF(pos)), QPoint(), QPoint(0, dy), Qt::NoButton,
-                          Qt::NoModifier, Qt::NoScrollPhase, false);
+        QWheelEvent event(QPointF(pos), widget->mapToGlobal(QPointF(pos)), QPoint(), QPoint(0, dy), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QApplication::sendEvent(widget, &event);
     }
 
@@ -72,8 +71,8 @@ namespace
                 for (int c = slot.column; c < slot.column + slot.column_span; ++c)
                     if (++owner[static_cast<std::size_t>(r * kGridColumns + c)] > 1)
                         return false;
-        return std::all_of(owner.begin(), owner.end(), [](int n)
-                           { return n == 1; });
+        return std::all_of(owner.begin(), owner.end(), [](int n) { return n == 1;
+        });
     }
 
     // 一页的界面设置(效果图 10~13)。每一下都走和鼠标一样的判断,改完马上存,能一步步撤销。
@@ -91,25 +90,21 @@ namespace
         window.fill(Qt::black);
         editor.setPreview(window, QRect(8, 128, 1424, 764));
         settle();
-        const auto centre = [&](PaneId pane)
-        { return editor.tileRect(pane).center(); };
-        const auto box = [&](PaneId pane)
-        {
+        const auto centre = [&](PaneId pane) { return editor.tileRect(pane).center();
+        };
+        const auto box = [&](PaneId pane) {
             for (const PaneSlot& slot : editor.cells())
                 if (slot.pane == pane)
                     return editor.unitToCanvas(slot.units());
             return QRect();
         };
         check(tiles_the_grid(editor.cells()), "the page starts from the screen as it is");
-        check(!editor.tileRect(PaneId::NextStep).isNull() && !editor.tileRect(PaneId::Timeline).isNull() &&
-                  editor.tileRect(PaneId::Map).isNull(),
-              "the library lists only what is not on the screen");
+        check(!editor.tileRect(PaneId::NextStep).isNull() && !editor.tileRect(PaneId::Timeline).isNull() && editor.tileRect(PaneId::Map).isNull(), "the library lists only what is not on the screen");
 
         // 删掉:旁边的补上,提示条能撤销。
         click(&editor, editor.closeRect(PaneId::Events).center());
         settle();
-        check(saved(profiles, PaneId::Events).isNull() && tiles_the_grid(editor.cells()),
-              "the cross removes a pane and the neighbours fill its place");
+        check(saved(profiles, PaneId::Events).isNull() && tiles_the_grid(editor.cells()), "the cross removes a pane and the neighbours fill its place");
         check(editor.toastText().contains(QStringLiteral("已删掉「战场事件」")), "the bar says what was removed");
         check(!editor.tileRect(PaneId::Events).isNull(), "the removed pane is back in the library");
         editor.undo();
@@ -130,15 +125,12 @@ namespace
         const QPoint seam((ally.right() + analysis.left()) / 2, analysis.center().y());
         drag(&editor, seam, QPoint(editor.unitToCanvas(QRect(5, 0, 1, 1)).left() - 2, seam.y()));
         settle();
-        check(saved(profiles, PaneId::AllyRoster) == QRect(0, 0, 5, 7) && saved(profiles, PaneId::Analysis) == QRect(5, 0, 7, 4),
-              "dragging the seam makes one side wider and the other narrower");
+        check(saved(profiles, PaneId::AllyRoster) == QRect(0, 0, 5, 7) && saved(profiles, PaneId::Analysis) == QRect(5, 0, 7, 4), "dragging the seam makes one side wider and the other narrower");
         const QRect wide = box(PaneId::AllyRoster);
         const QRect narrow = box(PaneId::Analysis);
-        drag(&editor, QPoint((wide.right() + narrow.left()) / 2, narrow.center().y()),
-             QPoint(editor.unitToCanvas(QRect(10, 0, 1, 1)).left(), narrow.center().y()));
+        drag(&editor, QPoint((wide.right() + narrow.left()) / 2, narrow.center().y()), QPoint(editor.unitToCanvas(QRect(10, 0, 1, 1)).left(), narrow.center().y()));
         settle();
-        check(saved(profiles, PaneId::Analysis).width() == pane_min_units(PaneId::Analysis).width(),
-              "a seam stops where the other side would get too small");
+        check(saved(profiles, PaneId::Analysis).width() == pane_min_units(PaneId::Analysis).width(), "a seam stops where the other side would get too small");
         editor.undo();
         settle();
         check(saved(profiles, PaneId::Analysis) == QRect(5, 0, 7, 4), "each drag is one undo step");
@@ -149,17 +141,14 @@ namespace
         const QRect map = box(PaneId::Map);
         drag(&editor, box(PaneId::Events).center(), QPoint(map.left() + 12, map.center().y()));
         settle();
-        check(saved(profiles, PaneId::Events) == QRect(4, 4, 4, 5) && saved(profiles, PaneId::Map) == QRect(8, 4, 4, 5) &&
-                  saved(profiles, PaneId::EnemyRoster) == QRect(12, 0, 4, 9),
-              "dropping on the left edge of the map inserts the pane there");
+        check(saved(profiles, PaneId::Events) == QRect(4, 4, 4, 5) && saved(profiles, PaneId::Map) == QRect(8, 4, 4, 5) && saved(profiles, PaneId::EnemyRoster) == QRect(12, 0, 4, 9), "dropping on the left edge of the map inserts the pane there");
         editor.undo();
         settle();
 
         // 放正中间:两块换位置,大小也跟着换。
         drag(&editor, box(PaneId::Events).center(), box(PaneId::Analysis).center());
         settle();
-        check(saved(profiles, PaneId::Events) == QRect(4, 0, 8, 4) && saved(profiles, PaneId::Analysis) == QRect(12, 4, 4, 5),
-              "dropping in the middle swaps two panes");
+        check(saved(profiles, PaneId::Events) == QRect(4, 0, 8, 4) && saved(profiles, PaneId::Analysis) == QRect(12, 4, 4, 5), "dropping in the middle swaps two panes");
         editor.undo();
         settle();
 
@@ -168,59 +157,46 @@ namespace
         const QRect map_at_start = saved(profiles, PaneId::Map);
         drag(&editor, box(PaneId::Map).center(), QPoint(roster.left() + 8, roster.center().y()));
         settle();
-        check(saved(profiles, PaneId::Map) == map_at_start && saved(profiles, PaneId::AllyRoster) == QRect(0, 0, 4, 7) &&
-                  editor.toastText().contains(QStringLiteral("放不下")),
-              "an edge drop that cannot fit changes nothing instead of silently swapping");
+        check(saved(profiles, PaneId::Map) == map_at_start && saved(profiles, PaneId::AllyRoster) == QRect(0, 0, 4, 7) && editor.toastText().contains(QStringLiteral("放不下")), "an edge drop that cannot fit changes nothing instead of silently swapping");
         // 拖到它中间:两块换位置。
         drag(&editor, box(PaneId::Map).center(), roster.center());
         settle();
-        check(saved(profiles, PaneId::Map) == QRect(0, 0, 4, 7) && saved(profiles, PaneId::AllyRoster) == QRect(4, 4, 8, 5),
-              "dropping in the middle of the roster swaps the two panes");
+        check(saved(profiles, PaneId::Map) == QRect(0, 0, 4, 7) && saved(profiles, PaneId::AllyRoster) == QRect(4, 4, 8, 5), "dropping in the middle of the roster swaps the two panes");
         editor.undo();
         settle();
         // 拖到上面三分之一:放在它上面,它让出上面一块。
         const QRect analysis_box = box(PaneId::Analysis);
-        drag(&editor, box(PaneId::Events).center(),
-             QPoint(analysis_box.center().x(), analysis_box.top() + analysis_box.height() / 6));
+        drag(&editor, box(PaneId::Events).center(), QPoint(analysis_box.center().x(), analysis_box.top() + analysis_box.height() / 6));
         settle();
-        check(saved(profiles, PaneId::Events).top() == 0 && saved(profiles, PaneId::Analysis).top() > 0 &&
-                  tiles_the_grid(editor.cells()),
-              "dropping on the top third puts the pane above");
+        check(saved(profiles, PaneId::Events).top() == 0 && saved(profiles, PaneId::Analysis).top() > 0 && tiles_the_grid(editor.cells()), "dropping on the top third puts the pane above");
         editor.undo();
         settle();
 
         // 换也换不了(花名册拖窄到 3 列,地图最小 4 列):原样不动,说清楚要多大。
-        const QPoint ally_seam((box(PaneId::AllyRoster).right() + box(PaneId::Analysis).left()) / 2,
-                               box(PaneId::Analysis).center().y());
+        const QPoint ally_seam((box(PaneId::AllyRoster).right() + box(PaneId::Analysis).left()) / 2, box(PaneId::Analysis).center().y());
         drag(&editor, ally_seam, QPoint(editor.unitToCanvas(QRect(3, 0, 1, 1)).left() - 2, ally_seam.y()));
         settle();
         check(saved(profiles, PaneId::AllyRoster) == QRect(0, 0, 3, 7), "the roster is now three columns wide");
         const QRect map_before = saved(profiles, PaneId::Map);
         drag(&editor, box(PaneId::Map).center(), box(PaneId::AllyRoster).center());
         settle();
-        check(saved(profiles, PaneId::Map) == map_before && editor.toastText().contains(QStringLiteral("放不下")) &&
-                  editor.toastText().contains(QStringLiteral("4 × 3")),
-              "a drop that does not fit changes nothing and says how big the pane has to be");
+        check(saved(profiles, PaneId::Map) == map_before && editor.toastText().contains(QStringLiteral("放不下")) && editor.toastText().contains(QStringLiteral("4 × 3")), "a drop that does not fit changes nothing and says how big the pane has to be");
         editor.undo();
         settle();
 
         // 画面里的拖回组件库:拿掉,和点叉一样能撤销。
         drag(&editor, box(PaneId::Events).center(), centre(PaneId::Timeline));
         settle();
-        check(saved(profiles, PaneId::Events).isNull() && tiles_the_grid(editor.cells()) &&
-                  editor.toastText().contains(QStringLiteral("已删掉「战场事件」")) && !editor.tileRect(PaneId::Events).isNull(),
-              "dragging a pane back to the library removes it");
+        check(saved(profiles, PaneId::Events).isNull() && tiles_the_grid(editor.cells()) && editor.toastText().contains(QStringLiteral("已删掉「战场事件」")) && !editor.tileRect(PaneId::Events).isNull(), "dragging a pane back to the library removes it");
         // 组件库一列放不下就用滚轮翻(再拿掉图传,组件库里就有五个)。
         click(&editor, editor.closeRect(PaneId::Video).center());
         settle();
-        check(saved(profiles, PaneId::Video).isNull() && !editor.tileRect(PaneId::Video).isNull(),
-              "the video is a pane of its own and can be removed like any other");
+        check(saved(profiles, PaneId::Video).isNull() && !editor.tileRect(PaneId::Video).isNull(), "the video is a pane of its own and can be removed like any other");
         {
             UiProfileController again{UiProfileRepository(directory.path()), Role::Infantry};
             const std::vector<PaneSlot> cells = scheme_layout(Role::Infantry, again.activeScheme()).cells;
-            check(std::none_of(cells.begin(), cells.end(), [](const PaneSlot& slot)
-                               { return slot.pane == PaneId::Video; }),
-                  "a removed video stays removed after a restart");
+            check(std::none_of(cells.begin(), cells.end(), [](const PaneSlot& slot) { return slot.pane == PaneId::Video;
+                  }), "a removed video stays removed after a restart");
         }
         const QRect timeline_tile = editor.tileRect(PaneId::Timeline);
         const QPoint in_library = editor.tileRect(PaneId::NextStep).center();
@@ -232,15 +208,12 @@ namespace
         settle();
         editor.undo();
         settle();
-        check(saved(profiles, PaneId::Events) == QRect(12, 4, 4, 5) && saved(profiles, PaneId::Video) == QRect(0, 7, 4, 2),
-              "undo brings the panes back from the library");
+        check(saved(profiles, PaneId::Events) == QRect(12, 4, 4, 5) && saved(profiles, PaneId::Video) == QRect(0, 7, 4, 2), "undo brings the panes back from the library");
 
         // 组件库来的放到一块的中间:整个替换,换下来的回到组件库。
         drag(&editor, centre(PaneId::SelfStatus), box(PaneId::Video).center());
         settle();
-        check(saved(profiles, PaneId::SelfStatus) == QRect(0, 7, 4, 2) && saved(profiles, PaneId::Video).isNull() &&
-                  !editor.tileRect(PaneId::Video).isNull() && editor.toastText().contains(QStringLiteral("换下来了")),
-              "a library pane dropped in the middle replaces the pane under it");
+        check(saved(profiles, PaneId::SelfStatus) == QRect(0, 7, 4, 2) && saved(profiles, PaneId::Video).isNull() && !editor.tileRect(PaneId::Video).isNull() && editor.toastText().contains(QStringLiteral("换下来了")), "a library pane dropped in the middle replaces the pane under it");
         editor.undo();
         settle();
         check(saved(profiles, PaneId::Video) == QRect(0, 7, 4, 2), "undo puts the replaced pane back");
@@ -248,39 +221,31 @@ namespace
         const QRect map_place = saved(profiles, PaneId::Map);
         drag(&editor, centre(PaneId::NextStep), box(PaneId::Map).center());
         settle();
-        check(saved(profiles, PaneId::NextStep) == map_place && saved(profiles, PaneId::Map).isNull() &&
-                  !editor.tileRect(PaneId::Map).isNull(),
-              "a library pane dropped in the middle of a big pane takes all of it");
+        check(saved(profiles, PaneId::NextStep) == map_place && saved(profiles, PaneId::Map).isNull() && !editor.tileRect(PaneId::Map).isNull(), "a library pane dropped in the middle of a big pane takes all of it");
         editor.undo();
         settle();
         check(saved(profiles, PaneId::Map) == map_place, "undo brings the big pane back");
         // 组件库来的放到上面三分之一:放在它上面。
-        drag(&editor, centre(PaneId::NextStep),
-             QPoint(box(PaneId::Map).center().x(), box(PaneId::Map).top() + box(PaneId::Map).height() / 6));
+        drag(&editor, centre(PaneId::NextStep), QPoint(box(PaneId::Map).center().x(), box(PaneId::Map).top() + box(PaneId::Map).height() / 6));
         settle();
-        check(saved(profiles, PaneId::NextStep).top() == map_place.top() && saved(profiles, PaneId::Map).top() > map_place.top() &&
-                  saved(profiles, PaneId::Map).bottom() == map_place.bottom(),
-              "a library pane dropped on the top third goes above the pane");
+        check(saved(profiles, PaneId::NextStep).top() == map_place.top() && saved(profiles, PaneId::Map).top() > map_place.top() && saved(profiles, PaneId::Map).bottom() == map_place.bottom(), "a library pane dropped on the top third goes above the pane");
         editor.undo();
         settle();
 
         // 「本车」删掉了:画面里没有,组件库里也没有。
-        check(saved(profiles, PaneId::SelfCommands).isNull() && editor.tileRect(PaneId::SelfCommands).isNull(),
-              "本车 is neither on the page nor in the library");
+        check(saved(profiles, PaneId::SelfCommands).isNull() && editor.tileRect(PaneId::SelfCommands).isNull(), "本车 is neither on the page nor in the library");
 
         // 从组件库拖进来。
         const QRect events = box(PaneId::Events);
         drag(&editor, centre(PaneId::Timeline), QPoint(events.center().x(), events.bottom() - 6));
         settle();
-        check(saved(profiles, PaneId::Timeline) == QRect(12, 6, 4, 3) && saved(profiles, PaneId::Events) == QRect(12, 4, 4, 2),
-              "a library pane dropped on the bottom edge of a pane takes its bottom part");
+        check(saved(profiles, PaneId::Timeline) == QRect(12, 6, 4, 3) && saved(profiles, PaneId::Events) == QRect(12, 4, 4, 2), "a library pane dropped on the bottom edge of a pane takes its bottom part");
         check(editor.tileRect(PaneId::Timeline).isNull(), "and leaves the library");
         editor.undo();
         settle();
 
         // 齿轮:细项在旁边弹出来,改了马上生效,撤销能改回去。
-        check(editor.gearRect(PaneId::Events).isNull() && !editor.gearRect(PaneId::Analysis).isNull(),
-              "only panes with details have a gear");
+        check(editor.gearRect(PaneId::Events).isNull() && !editor.gearRect(PaneId::Analysis).isNull(), "only panes with details have a gear");
         click(&editor, editor.gearRect(PaneId::Analysis).center());
         settle();
         check(editor.detailsVisible(), "the gear opens the details");
@@ -301,8 +266,7 @@ namespace
         check(novice != nullptr, "the schemes are listed along the top");
         novice->click();
         settle();
-        check(profiles.activeScheme().id == QStringLiteral("novice") && !saved(profiles, PaneId::NextStep).isNull(),
-              "clicking a scheme switches to it");
+        check(profiles.activeScheme().id == QStringLiteral("novice") && !saved(profiles, PaneId::NextStep).isNull(), "clicking a scheme switches to it");
         check(editor.tileRect(PaneId::NextStep).isNull(), "the library follows the scheme");
         editor.undo();
         settle();
@@ -316,12 +280,10 @@ namespace
                 click(&editor, editor.closeRect(slot.pane).center());
                 settle();
             }
-        check(editor.cells().size() == 1 && saved(profiles, PaneId::Map) == QRect(0, 0, 16, 9),
-              "removing everything else leaves the map on the whole screen");
+        check(editor.cells().size() == 1 && saved(profiles, PaneId::Map) == QRect(0, 0, 16, 9), "removing everything else leaves the map on the whole screen");
         click(&editor, editor.closeRect(PaneId::Map).center());
         settle();
-        check(editor.cells().size() == 1 && editor.toastText().contains(QStringLiteral("至少")),
-              "the last pane stays");
+        check(editor.cells().size() == 1 && editor.toastText().contains(QStringLiteral("至少")), "the last pane stays");
 
         // 比赛中锁定:什么都改不了。
         profiles.setLocked(true);

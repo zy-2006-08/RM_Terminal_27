@@ -24,8 +24,7 @@ namespace rm_terminal
         explicit AlertVoice(SpeechBackend* synth_backend, QObject* parent = nullptr);
 
         // 缓存命中的句子直接算就绪,其余排队串行合成。
-        void prepare(const QString& cache_dir, const QStringList& phrases, const QString& voice,
-                     int rate_wpm);
+        void prepare(const QString& cache_dir, const QStringList& phrases, const QString& voice, int rate_wpm);
 
         // 已合成好的音频文件;还没准备好(或这台电脑没有语音)时返回空,调用方只出横幅。
         QString pathFor(const QString& phrase) const;

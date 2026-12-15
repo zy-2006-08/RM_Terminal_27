@@ -47,8 +47,7 @@ namespace
 
     void messages(QtMsgType type, const QMessageLogContext&, const QString& message)
     {
-        if ((type == QtWarningMsg || type == QtCriticalMsg) &&
-            (message.contains("qrc:/") || message.contains("QQml")))
+        if ((type == QtWarningMsg || type == QtCriticalMsg) && (message.contains("qrc:/") || message.contains("QQml")))
             qml_error = true;
         std::cerr << message.toStdString() << '\n';
     }
@@ -70,8 +69,7 @@ namespace
     constexpr int kMinWidth = 1280;
     constexpr int kMinHeight = 760;
 
-    template <class T>
-    Field<T> present(T value, Freshness freshness = Freshness::Fresh)
+    template <class T> Field<T> present(T value, Freshness freshness = Freshness::Fresh)
     {
         Field<T> field;
         field.value = value;
@@ -216,22 +214,19 @@ namespace
         without.cells = layout_remove(scheme_layout(Role::Commander, standard).cells, PaneId::Dart);
         dashboard.applyUiScheme(without);
         settle(dashboard);
-        check(dashboard.paneCard(PaneId::Dart) == nullptr && dashboard.roleCard(PaneId::Dart) != nullptr,
-              "a pane that is off screen still has its card for the seat");
+        check(dashboard.paneCard(PaneId::Dart) == nullptr && dashboard.roleCard(PaneId::Dart) != nullptr, "a pane that is off screen still has its card for the seat");
         check(dashboard.roleCard(PaneId::Assembly) == nullptr, "a pane the seat does not have has no card");
         check(dashboard.roleCard(PaneId::SelfCommands) == nullptr, "「本车」 is gone: no seat has it any more");
         auto* dart = new QPushButton(QStringLiteral("开闸"));
         dashboard.placePane(PaneId::Dart, dart);
         dashboard.applyUiScheme(standard);
         settle(dashboard);
-        check(dashboard.paneCard(PaneId::Dart) != nullptr && dart->isVisible() && dart->height() > 0,
-              "when the pane comes back on screen its buttons are there");
+        check(dashboard.paneCard(PaneId::Dart) != nullptr && dart->isVisible() && dart->height() > 0, "when the pane comes back on screen its buttons are there");
 
         Config heavy_config = test_config();
         heavy_config.self_robot_id = 1;
         Dashboard heavy(heavy_config);
-        check(heavy.roleCard(PaneId::Assembly) == nullptr,
-              "重装 has no 装配 pane: assembly lives in the H box and the progress strip");
+        check(heavy.roleCard(PaneId::Assembly) == nullptr, "重装 has no 装配 pane: assembly lives in the H box and the progress strip");
     }
 
     void info_mode_is_map_dominant_with_a_capped_thumbnail()
@@ -247,8 +242,7 @@ namespace
         check(map->isVisible(), "the map is visible in info mode");
         check(thumbnail->isVisible(), "the thumbnail is visible in info mode");
         check(area(map) > 4 * area(thumbnail), "the map outweighs the thumbnail by over 4x");
-        check(thumbnail->width() <= 320 && thumbnail->height() <= 180,
-              "the thumbnail is capped at the decoder's 320x180");
+        check(thumbnail->width() <= 320 && thumbnail->height() <= 180, "the thumbnail is capped at the decoder's 320x180");
     }
 
     // The panels must fit the screen they are given. An earlier build stacked enough
@@ -261,14 +255,11 @@ namespace
         dashboard.resize(kWidth, kHeight);
 
         drive_to_info(dashboard);
-        check(dashboard.height() == kHeight && dashboard.width() == kWidth,
-              "info mode honours the requested 1280x720 without growing");
-        check(dashboard.minimumSizeHint().height() <= kHeight,
-              "the info layout's minimum height fits within 720p");
+        check(dashboard.height() == kHeight && dashboard.width() == kWidth, "info mode honours the requested 1280x720 without growing");
+        check(dashboard.minimumSizeHint().height() <= kHeight, "the info layout's minimum height fits within 720p");
 
         drive_to_video(dashboard);
-        check(dashboard.height() == kHeight && dashboard.width() == kWidth,
-              "video mode honours the requested 1280x720 without growing");
+        check(dashboard.height() == kHeight && dashboard.width() == kWidth, "video mode honours the requested 1280x720 without growing");
     }
 
     // Regression: every ratio and visibility assertion passed while the video box was
@@ -280,8 +271,7 @@ namespace
         dashboard.resize(kMinWidth, kMinHeight);
         drive_to_info(dashboard);
 
-        check(dashboard.width() == kMinWidth && dashboard.height() == kMinHeight,
-              "info mode honours the minimum window size without growing");
+        check(dashboard.width() == kMinWidth && dashboard.height() == kMinHeight, "info mode honours the minimum window size without growing");
 
         const VideoPane* thumbnail = find_pane(dashboard, "infoVideoPane");
         const QLabel* stats = find_label(dashboard, "videoStats");
@@ -290,30 +280,22 @@ namespace
         // update(..., nullptr, ...) leaves the one-line "图传未启用" placeholder. The tallest
         // shape video_panel_text() can now produce is state + one fault line, which is what
         // this box must still survive without painting over the picture.
-        const_cast<QLabel*>(stats)->setText(
-            QStringLiteral("online\n丢失 12  乱序 3  重复 1  不完整 2  超时 4"));
+        const_cast<QLabel*>(stats)->setText(QStringLiteral("online\n丢失 12  乱序 3  重复 1  不完整 2  超时 4"));
         settle(dashboard);
 
-        check(box == stats->parentWidget(),
-              "thumbnail and stats share the video box, so their geometry is comparable");
-        check(thumbnail->isVisible() && stats->isVisible(),
-              "both the thumbnail and its stats are visible at the minimum size");
+        check(box == stats->parentWidget(), "thumbnail and stats share the video box, so their geometry is comparable");
+        check(thumbnail->isVisible() && stats->isVisible(), "both the thumbnail and its stats are visible at the minimum size");
 
         // Without these, the overlap check below passes vacuously: a zero-height picture
         // intersects nothing, and a clipped stats label shrinks out of the way. Both are
         // worse than the bug, so the useful area is asserted before the non-overlap.
         // 图传单独一块 2 格高,1280 × 760 下再加两行故障,画面还剩 72 像素以上。
-        check(thumbnail->height() >= 72 && thumbnail->width() >= 160,
-              "the thumbnail keeps a usable picture area instead of collapsing");
-        check(stats->height() >= stats->minimumSizeHint().height(),
-              "the stats label is tall enough to show every line it holds");
+        check(thumbnail->height() >= 72 && thumbnail->width() >= 160, "the thumbnail keeps a usable picture area instead of collapsing");
+        check(stats->height() >= stats->minimumSizeHint().height(), "the stats label is tall enough to show every line it holds");
 
-        check(!thumbnail->geometry().intersects(stats->geometry()),
-              "the stats text does not overlap the thumbnail picture");
-        check(box->rect().contains(thumbnail->geometry()),
-              "the thumbnail fits inside its box instead of overflowing it");
-        check(box->rect().contains(stats->geometry()),
-              "the stats label fits inside its box instead of overflowing it");
+        check(!thumbnail->geometry().intersects(stats->geometry()), "the stats text does not overlap the thumbnail picture");
+        check(box->rect().contains(thumbnail->geometry()), "the thumbnail fits inside its box instead of overflowing it");
+        check(box->rect().contains(stats->geometry()), "the stats label fits inside its box instead of overflowing it");
     }
 
     void clicking_video_panes_switches_the_visible_page()
@@ -324,19 +306,16 @@ namespace
 
         auto* thumbnail = const_cast<VideoPane*>(find_pane(dashboard, "infoVideoPane"));
         auto* full = const_cast<VideoPane*>(find_pane(dashboard, "videoFullPane"));
-        const auto click = [&](VideoPane* pane, Qt::MouseButton button = Qt::LeftButton)
-        {
+        const auto click = [&](VideoPane* pane, Qt::MouseButton button = Qt::LeftButton) {
             const QPoint local = pane->rect().center();
             check(dashboard.childAt(pane->mapTo(&dashboard, local)) == pane,
                   "native hit testing reaches the video pane");
-            QMouseEvent event(QEvent::MouseButtonPress, local,
-                              pane->mapTo(pane->window(), local), pane->mapToGlobal(local),
-                              button, button, Qt::NoModifier);
+            QMouseEvent event(QEvent::MouseButtonPress, local, pane->mapTo(pane->window(), local),
+                              pane->mapToGlobal(local), button, button, Qt::NoModifier);
             QApplication::sendEvent(pane, &event);
             settle(dashboard);
         };
-        const auto capture = [&](const QString& name)
-        {
+        const auto capture = [&](const QString& name) {
             const QString directory = qEnvironmentVariable("RM_UI_EVIDENCE_DIR");
             if (directory.isEmpty())
                 return;
@@ -349,36 +328,26 @@ namespace
                                       quick->grabFramebuffer());
             }
             painter.end();
-            check(QDir().mkpath(directory) && shot.save(directory + "/" + name + ".png"),
-                  "native dashboard PNG saved");
+            check(QDir().mkpath(directory) && shot.save(directory + "/" + name + ".png"), "native dashboard PNG saved");
         };
-        check(thumbnail->isVisible() && !full->isVisible(),
-              "info mode starts with only the thumbnail visible");
+        check(thumbnail->isVisible() && !full->isVisible(), "info mode starts with only the thumbnail visible");
 
-        check(thumbnail->cursor().shape() == Qt::PointingHandCursor &&
-                  !thumbnail->toolTip().isEmpty() && !full->toolTip().isEmpty(),
-              "video click affordances are present");
+        check(thumbnail->cursor().shape() == Qt::PointingHandCursor && !thumbnail->toolTip().isEmpty() && !full->toolTip().isEmpty(), "video click affordances are present");
         capture("dashboard-info");
         click(thumbnail, Qt::RightButton);
         check(dashboard.mode() == UiMode::Info, "right click does not expand video");
         click(thumbnail);
-        check(full->isVisible() && !thumbnail->isVisible(),
-              "clicking the thumbnail opens the full video page");
+        check(full->isVisible() && !thumbnail->isVisible(), "clicking the thumbnail opens the full video page");
         check(dashboard.mode() == UiMode::Video, "manual expansion reports the actual visible mode");
-        check(dashboard.reason() == ModeReason::ManualVideo &&
-                  dashboard.layoutDump().find("ManualVideo") != std::string::npos &&
-                  find_label(dashboard, "modeBanner")->toolTip().contains("ManualVideo"),
-              "manual mode reason, dump and banner tooltip agree");
-        check(find_label(dashboard, "modeBanner")->text() == QStringLiteral("红方 3 号 · 步兵"),
-              "the status bar shows the seat instead of the mode");
+        check(dashboard.reason() == ModeReason::ManualVideo && dashboard.layoutDump().find("ManualVideo") != std::string::npos && find_label(dashboard, "modeBanner")->toolTip().contains("ManualVideo"), "manual mode reason, dump and banner tooltip agree");
+        check(find_label(dashboard, "modeBanner")->text() == QStringLiteral("红方 3 号 · 步兵"), "the status bar shows the seat instead of the mode");
         capture("dashboard-expanded");
         dashboard.update(clear_snapshot(), nullptr, 4800);
         settle(dashboard);
         check(full->isVisible(), "manual expansion persists across updates");
 
         click(full);
-        check(thumbnail->isVisible() && !full->isVisible(),
-              "clicking the full video returns to the info page");
+        check(thumbnail->isVisible() && !full->isVisible(), "clicking the full video returns to the info page");
         dashboard.update(clear_snapshot(), nullptr, 4900);
         check(dashboard.mode() == UiMode::Info, "collapse persists across clear refresh");
         capture("dashboard-returned");
@@ -392,14 +361,12 @@ namespace
         settle(dashboard);
         click(thumbnail);
         dashboard.update(blinded_snapshot(), nullptr, 5300);
-        check(dashboard.mode() == UiMode::Info && dashboard.reason() == ModeReason::ForcedByCli,
-              "CLI Info wins over click and blind refresh");
+        check(dashboard.mode() == UiMode::Info && dashboard.reason() == ModeReason::ForcedByCli, "CLI Info wins over click and blind refresh");
         dashboard.forceMode(UiMode::Video);
         settle(dashboard);
         click(full);
         dashboard.update(clear_snapshot(), nullptr, 5550);
-        check(dashboard.mode() == UiMode::Video && dashboard.reason() == ModeReason::ForcedByCli,
-              "CLI Video wins over collapse and clear refresh");
+        check(dashboard.mode() == UiMode::Video && dashboard.reason() == ModeReason::ForcedByCli, "CLI Video wins over collapse and clear refresh");
         dashboard.forceMode(std::nullopt);
         check(dashboard.mode() == UiMode::Video, "releasing CLI retains blind exit hysteresis");
         dashboard.update(clear_snapshot(), nullptr, 8800);
@@ -410,8 +377,7 @@ namespace
     // 故障可见性悄悄删掉。没有接收器时不得伪造任何计数。
     void video_stats_stay_quiet_until_something_goes_wrong()
     {
-        check(video_panel_text(nullptr) == QStringLiteral("图传未启用"),
-              "no receiver reports as disabled rather than as healthy");
+        check(video_panel_text(nullptr) == QStringLiteral("图传未启用"), "no receiver reports as disabled rather than as healthy");
 
         Dashboard dashboard(test_config());
         dashboard.resize(kWidth, kHeight);
@@ -420,8 +386,7 @@ namespace
         const QLabel* stats = find_label(dashboard, "videoStats");
         for (const char* noise : {"丢失", "乱序", "重复", "不完整", "超时"})
         {
-            check(!stats->text().contains(QString::fromUtf8(noise)),
-                  (std::string("a healthy feed does not show the ") + noise + " counter").c_str());
+            check(!stats->text().contains(QString::fromUtf8(noise)), (std::string("a healthy feed does not show the ") + noise + " counter").c_str());
         }
     }
 
@@ -432,18 +397,14 @@ namespace
         VideoFaultCounts counts;
         counts.missing = 42;
 
-        check(tracker.faultLine(counts, 1000).isEmpty(),
-              "a pre-existing total is taken as the baseline, not as a live fault");
+        check(tracker.faultLine(counts, 1000).isEmpty(), "a pre-existing total is taken as the baseline, not as a live fault");
 
         counts.missing = 47;
         const QString surfaced = tracker.faultLine(counts, 2000);
-        check(surfaced.contains(QStringLiteral("丢失 5")),
-              "a new loss surfaces the delta, not the cumulative total");
+        check(surfaced.contains(QStringLiteral("丢失 5")), "a new loss surfaces the delta, not the cumulative total");
 
-        check(tracker.faultLine(counts, 2000 + kVideoFaultHoldMs - 1) == surfaced,
-              "the fault line is held long enough to be readable");
-        check(tracker.faultLine(counts, 2000 + kVideoFaultHoldMs).isEmpty(),
-              "a recovered feed clears the fault line instead of pinning it forever");
+        check(tracker.faultLine(counts, 2000 + kVideoFaultHoldMs - 1) == surfaced, "the fault line is held long enough to be readable");
+        check(tracker.faultLine(counts, 2000 + kVideoFaultHoldMs).isEmpty(), "a recovered feed clears the fault line instead of pinning it forever");
     }
 
     // (3): video mode hands the picture the screen, and the map goes away.
@@ -458,8 +419,7 @@ namespace
         const QWidget* map = find(dashboard, "mapPane");
 
         check(full->isVisible(), "the full pane is visible in video mode");
-        check(area(full) * 100 > area(&dashboard) * 60,
-              "the full pane covers over 60% of the window");
+        check(area(full) * 100 > area(&dashboard) * 60, "the full pane covers over 60% of the window");
         check(!map->isVisible(), "the map is not visible in video mode");
     }
 
@@ -475,8 +435,7 @@ namespace
 
         check(countdown->isVisible(), "the countdown stays visible in video mode");
         check(hp->isVisible(), "the HP readout stays visible in video mode");
-        check(countdown->text().contains(QStringLiteral("02:34")),
-              "the countdown shows the real remaining time");
+        check(countdown->text().contains(QStringLiteral("02:34")), "the countdown shows the real remaining time");
         check(hp->text().contains(QStringLiteral("412")), "the HP readout shows the real value");
     }
 
@@ -496,15 +455,10 @@ namespace
         snapshot.events.push(theirs);
         const std::map<MonotonicMs, std::uint32_t> sides{{1000, kRed}, {2000, kBlue}};
         const std::vector<EventFeedRow> rows = build_event_rows(snapshot, kEventPanelRows, &sides);
-        check(rows.size() == 2 && rows[0].text == QStringLiteral("敌方小能量机关已激活（推算）") &&
-                  rows[0].banner == EventBanner::Blue,
-              "the enemy's rune event is named and painted in the enemy colour");
-        check(rows.size() == 2 && rows[1].text == QStringLiteral("我方小能量机关已激活") &&
-                  rows[1].banner == EventBanner::Positive,
-              "our rune event keeps the green banner");
+        check(rows.size() == 2 && rows[0].text == QStringLiteral("敌方小能量机关已激活（推算）") && rows[0].banner == EventBanner::Blue, "the enemy's rune event is named and painted in the enemy colour");
+        check(rows.size() == 2 && rows[1].text == QStringLiteral("我方小能量机关已激活") && rows[1].banner == EventBanner::Positive, "our rune event keeps the green banner");
         const std::vector<EventFeedRow> plain = build_event_rows(snapshot, kEventPanelRows);
-        check(plain.size() == 2 && plain[0].text == QStringLiteral("小能量机关已激活"),
-              "without attribution the text stays as the protocol says");
+        check(plain.size() == 2 && plain[0].text == QStringLiteral("小能量机关已激活"), "without attribution the text stays as the protocol says");
     }
 
     // (6): a critical event must be both present and unmistakably coloured.
@@ -519,21 +473,16 @@ namespace
         dashboard.update(snapshot, nullptr, 1000);
         settle(dashboard);
 
-        const EventFeedPane* panel =
-            dashboard.findChild<const EventFeedPane*>(QStringLiteral("eventPanel"));
+        const EventFeedPane* panel = dashboard.findChild<const EventFeedPane*>(QStringLiteral("eventPanel"));
         check(panel != nullptr, "the event panel is present");
 
         const std::vector<EventFeedRow> rows = build_event_rows(snapshot, kEventPanelRows);
         check(rows.size() == 2, "both events reach the feed");
-        const bool has_critical =
-            std::any_of(rows.begin(), rows.end(), [](const EventFeedRow& row)
-                        { return row.text == QStringLiteral("红方基地被击破") &&
-                                 row.banner == EventBanner::Red; });
+        const bool has_critical = std::any_of(rows.begin(), rows.end(), [](const EventFeedRow& row) { return row.text == QStringLiteral("红方基地被击破") && row.banner == EventBanner::Red;
+        });
         check(has_critical, "the critical red event carries the red banner");
-        const bool has_ordinary =
-            std::any_of(rows.begin(), rows.end(), [](const EventFeedRow& row)
-                        { return row.text == QStringLiteral("常规事件") &&
-                                 row.banner == EventBanner::Neutral; });
+        const bool has_ordinary = std::any_of(rows.begin(), rows.end(), [](const EventFeedRow& row) { return row.text == QStringLiteral("常规事件") && row.banner == EventBanner::Neutral;
+        });
         check(has_ordinary, "the factionless event stays neutral");
 
         QImage shot(panel->size(), QImage::Format_ARGB32);
@@ -555,14 +504,10 @@ namespace
     void the_event_time_fits_its_column()
     {
         const QFont time_font = event_time_font();
-        check(QFontMetrics(time_font).horizontalAdvance(QStringLiteral("00:00")) <= kEventTimeWidth,
-              "the event time fits its column instead of being cut");
-        const auto pixels = [](const QFont& font)
-        {
-            return font.pixelSize() > 0 ? static_cast<double>(font.pixelSize()) : font.pointSizeF() * 96.0 / 72.0;
+        check(QFontMetrics(time_font).horizontalAdvance(QStringLiteral("00:00")) <= kEventTimeWidth, "the event time fits its column instead of being cut");
+        const auto pixels = [](const QFont& font) { return font.pixelSize() > 0 ? static_cast<double>(font.pixelSize()) : font.pointSizeF() * 96.0 / 72.0;
         };
-        check(pixels(time_font) < pixels(EventFeedPane().font()),
-              "the event time is drawn smaller than the event text");
+        check(pixels(time_font) < pixels(EventFeedPane().font()), "the event time is drawn smaller than the event text");
     }
 
     // (7): both panes are handed the SAME frame every tick, including the hidden one.
@@ -575,8 +520,7 @@ namespace
         thumbnail.resize(320, 180);
         full.resize(960, 540);
 
-        QImage frame(VideoReceiver().frameWidth(), VideoReceiver().frameHeight(),
-                     QImage::Format_BGR888);
+        QImage frame(VideoReceiver().frameWidth(), VideoReceiver().frameHeight(), QImage::Format_BGR888);
         for (int y = 0; y < frame.height(); ++y)
         {
             for (int x = 0; x < frame.width(); ++x)
@@ -589,8 +533,7 @@ namespace
 
         check(!thumbnail.currentFrame().isNull(), "the thumbnail received a frame");
         check(!full.currentFrame().isNull(), "the hidden full pane received the same tick's frame");
-        check(thumbnail.currentFrame() == full.currentFrame(),
-              "both panes hold a pixel-identical frame");
+        check(thumbnail.currentFrame() == full.currentFrame(), "both panes hold a pixel-identical frame");
     }
 
     // The single-source rule is a property of the code, not of one recorded tick:
@@ -616,21 +559,17 @@ namespace
             from += 1;
         }
         check(calls == 1, "dashboard.cpp reads latestFrame() exactly once per tick");
-        check(text.contains(QStringLiteral("apply_frame(info_video_pane_, video_full_pane_")),
-              "both panes are fed through the shared fan-out");
+        check(text.contains(QStringLiteral("apply_frame(info_video_pane_, video_full_pane_")), "both panes are fed through the shared fan-out");
 
         const int body_start = text.indexOf(QStringLiteral("void apply_frame("));
         if (body_start == -1)
             throw std::runtime_error("cannot locate apply_frame definition");
-        const int body_end = text.indexOf(QStringLiteral("\n}"), body_start);
+        const int body_end = text.indexOf(QStringLiteral("\n    }"), body_start);
         if (body_end == -1)
             throw std::runtime_error("cannot locate end of apply_frame");
         const QString body = text.mid(body_start, body_end - body_start);
 
-        check(!body.contains(QStringLiteral("isVisible")) &&
-                  !body.contains(QStringLiteral("isHidden")) &&
-                  !body.contains(QStringLiteral("if ")),
-              "apply_frame feeds both panes unconditionally, with no visibility short-circuit");
+        check(!body.contains(QStringLiteral("isVisible")) && !body.contains(QStringLiteral("isHidden")) && !body.contains(QStringLiteral("if ")), "apply_frame feeds both panes unconditionally, with no visibility short-circuit");
     }
 
     // The dump is the machine-readable half of the dual-mode evidence, so its contract
@@ -643,12 +582,10 @@ namespace
         drive_to_video(dashboard);
 
         const std::string dump = dashboard.layoutDump();
-        check(dump == dashboard.layoutDump(),
-              "two dumps of one unchanged layout are byte-identical");
+        check(dump == dashboard.layoutDump(), "two dumps of one unchanged layout are byte-identical");
 
         const QString text = QString::fromStdString(dump);
-        check(text.contains(QStringLiteral("\"mode\": \"Video\"")),
-              "the dump reports the mode actually on screen");
+        check(text.contains(QStringLiteral("\"mode\": \"Video\"")), "the dump reports the mode actually on screen");
 
         // Field order is fixed so a textual diff means the layout moved, not that the
         // emitter reordered itself.
@@ -657,24 +594,18 @@ namespace
         const int index_at = text.indexOf(QStringLiteral("\"stacked_index\""));
         const int window_at = text.indexOf(QStringLiteral("\"window\""));
         const int panes_at = text.indexOf(QStringLiteral("\"panes\""));
-        check(mode_at < reason_at && reason_at < index_at &&
-                  index_at < window_at && window_at < panes_at,
-              "the dump keeps its documented field order");
+        check(mode_at < reason_at && reason_at < index_at && index_at < window_at && window_at < panes_at, "the dump keeps its documented field order");
 
-        for (const char* name : {"map_pane", "info_video_pane", "video_full_pane",
-                                 "event_panel", "mode_banner"})
+        for (const char* name : {"map_pane", "info_video_pane", "video_full_pane", "event_panel", "mode_banner"})
         {
-            check(text.contains(QStringLiteral("\"name\": \"%1\"").arg(QLatin1String(name))),
-                  (std::string("the dump covers ") + name).c_str());
+            check(text.contains(QStringLiteral("\"name\": \"%1\"").arg(QLatin1String(name))), (std::string("the dump covers ") + name).c_str());
         }
 
         // In video mode the map is on the hidden page: it must read as invisible with a
         // zeroed box rather than the leftover size from whenever it was last laid out.
         check(text.contains(QStringLiteral("{\"name\": \"map_pane\", \"visible\": false, \"x\": 0,"
-                                           " \"y\": 0, \"width\": 0, \"height\": 0}")),
-              "a pane on the hidden page reports zeroed geometry");
-        check(!find(dashboard, "mapPane")->isVisible(),
-              "that pane really is the hidden one, not merely reported so");
+                                           " \"y\": 0, \"width\": 0, \"height\": 0}")), "a pane on the hidden page reports zeroed geometry");
+        check(!find(dashboard, "mapPane")->isVisible(), "that pane really is the hidden one, not merely reported so");
     }
 
     // (9) 弹窗必须真的画在屏幕里、盖在两页之上,而且**不改变布局**。纯逻辑测试
@@ -707,36 +638,28 @@ namespace
         dashboard.setEliminatedOverlayReplaced(true);
         dashboard.update(dead, nullptr, 1300);
         settle(dashboard);
-        check(!popup->isVisible() && dashboard.popup() == Popup::Eliminated,
-              "with the revive popup attached, death keeps its state but not the old overlay");
+        check(!popup->isVisible() && dashboard.popup() == Popup::Eliminated, "with the revive popup attached, death keeps its state but not the old overlay");
         dashboard.setEliminatedOverlayReplaced(false);
         dashboard.update(dead, nullptr, 1350);
         settle(dashboard);
 
         // 文案断言落在纯函数上,而不是从控件里抓字符串:弹窗内容现在由 QML 排版,
         // 从宿主控件读不到文字,而「这个状态说了什么」仍然必须被钉住。
-        check(popup_title(Popup::Eliminated).contains(QStringLiteral("已阵亡")),
-              "the popup states the condition");
+        check(popup_title(Popup::Eliminated).contains(QStringLiteral("已阵亡")), "the popup states the condition");
 
         // 布局不动是刻意的:弹窗一出现就推位整屏控件,会在最紧张的时刻废掉肌肉记忆。
-        check(find(dashboard, "mapPane")->geometry() == map_before,
-              "the popup does not move the map");
-        check(find(dashboard, "allyRoster")->geometry() == ally_before,
-              "the popup does not move the ally roster");
-        check(find(dashboard, "enemyRoster")->geometry() == enemy_before,
-              "the popup does not move the enemy roster");
+        check(find(dashboard, "mapPane")->geometry() == map_before, "the popup does not move the map");
+        check(find(dashboard, "allyRoster")->geometry() == ally_before, "the popup does not move the ally roster");
+        check(find(dashboard, "enemyRoster")->geometry() == enemy_before, "the popup does not move the enemy roster");
 
         // 完整落在窗口内。限宽逻辑写错时弹窗会被裁掉一半,而文字恰好在被裁的那半边。
-        check(dashboard.rect().contains(popup->geometry()),
-              "the popup is fully inside the window");
+        check(dashboard.rect().contains(popup->geometry()), "the popup is fully inside the window");
         check(popup->width() > 0 && popup->height() > 0, "the popup has a real size");
 
         // 居中容差 2px:整数除法允许 1px 偏移,但不允许偏到一侧。
         const QPoint popup_center = popup->geometry().center();
-        check(std::abs(popup_center.x() - dashboard.rect().center().x()) <= 2,
-              "the popup is horizontally centred");
-        check(std::abs(popup_center.y() - dashboard.rect().center().y()) <= 2,
-              "the popup is vertically centred");
+        check(std::abs(popup_center.x() - dashboard.rect().center().x()) <= 2, "the popup is horizontally centred");
+        check(std::abs(popup_center.y() - dashboard.rect().center().y()) <= 2, "the popup is vertically centred");
 
         // 真的画出了像素,而不是一个可见但透明的空盒子。
         const QImage shot = grab_rendered(popup);
@@ -775,8 +698,7 @@ namespace
         const QWidget* popup = find(dashboard, "popupOverlay");
         check(popup->isVisible(), "the popup shows on the video page too");
         check(dashboard.popup() == Popup::LinkLost, "stale match data reports LinkLost");
-        check(dashboard.rect().contains(popup->geometry()),
-              "the popup stays inside the window in video mode");
+        check(dashboard.rect().contains(popup->geometry()), "the popup stays inside the window in video mode");
     }
 
     // Regression: QPushButton 默认水平 Minimum，会跟两条横幅一起均分告警带隐藏时空出的
@@ -799,17 +721,14 @@ namespace
 
         const QWidget* alert = find(dashboard, "alertStrip");
         check(!alert->isVisible(), "the alert strip is hidden in the nominal case");
-        check(entry->width() == entry->sizeHint().width(),
-              "the reminder entry takes exactly its sizeHint, never the strip's slack");
-        check(entry->geometry().right() < kMinWidth,
-              "the reminder entry stays inside the minimum window width");
+        check(entry->width() == entry->sizeHint().width(), "the reminder entry takes exactly its sizeHint, never the strip's slack");
+        check(entry->geometry().right() < kMinWidth, "the reminder entry stays inside the minimum window width");
     }
 
     // 告警带(我方 X 号阵亡)在比分正上方的正中,不偏到一边;字太长时往空的那边让、截短,不压到状态条两边的牌子。
     void the_alert_strip_sits_centred_above_the_score()
     {
-        const auto with_dead = [](std::initializer_list<std::uint32_t> ids, bool blinded)
-        {
+        const auto with_dead = [](std::initializer_list<std::uint32_t> ids, bool blinded) {
             Snapshot snapshot = blinded ? blinded_snapshot() : clear_snapshot();
             for (const std::uint32_t id : ids)
             {
@@ -821,10 +740,9 @@ namespace
             }
             return snapshot;
         };
-        const auto siblings_clear = [](const Dashboard& dashboard, const QWidget* strip)
-        {
-            for (const char* name : {"modeBanner", "linkLights", "recordingStatus", "selfCheckEntry", "keyboardMouseEntry",
-                                     "reminderEntry", "uiSettingsEntry"})
+        const auto siblings_clear = [](const Dashboard& dashboard, const QWidget* strip) {
+            for (const char* name : {"modeBanner", "linkLights", "recordingStatus", "selfCheckEntry",
+                                     "keyboardMouseEntry", "reminderEntry", "uiSettingsEntry"})
             {
                 const QWidget* other = dashboard.findChild<QWidget*>(QString::fromLatin1(name));
                 if (other && other->isVisible() && other->geometry().intersects(strip->geometry()))
@@ -842,10 +760,8 @@ namespace
             const auto* strip = static_cast<const QLabel*>(find(dashboard, "alertStrip"));
             const QWidget* top_bar = find(dashboard, "topBar");
             check(strip->isVisible() && strip->text() == QStringLiteral("我方 4 号阵亡"), "a dead robot of ours shows in the strip");
-            check(std::abs(strip->geometry().center().x() - top_bar->geometry().center().x()) <= 2,
-                  "the strip is centred over the score, not pushed to one side");
-            check(strip->geometry().bottom() < top_bar->geometry().top() && siblings_clear(dashboard, strip),
-                  "the strip sits in the status row above the score, clear of the chips on both sides");
+            check(std::abs(strip->geometry().center().x() - top_bar->geometry().center().x()) <= 2, "the strip is centred over the score, not pushed to one side");
+            check(strip->geometry().bottom() < top_bar->geometry().top() && siblings_clear(dashboard, strip), "the strip sits in the status row above the score, clear of the chips on both sides");
         }
         // 最长的情况:被飞镖遮挡、数据过期、七台都阵亡,两边的牌子也都是最长的字。
         Dashboard dashboard(test_config());
@@ -858,10 +774,8 @@ namespace
         dashboard.update(worst, nullptr, 4800);
         settle(dashboard);
         const auto* strip = static_cast<const QLabel*>(find(dashboard, "alertStrip"));
-        check(strip->isVisible() && siblings_clear(dashboard, strip) && dashboard.rect().contains(strip->geometry()),
-              "a long strip moves over and stays clear of the other chips");
-        check(strip->text().endsWith(QStringLiteral("…")) && strip->toolTip().contains(QStringLiteral("我方 7 号阵亡")),
-              "text that does not fit is shortened and the whole of it is in the tooltip");
+        check(strip->isVisible() && siblings_clear(dashboard, strip) && dashboard.rect().contains(strip->geometry()), "a long strip moves over and stays clear of the other chips");
+        check(strip->text().endsWith(QStringLiteral("…")) && strip->toolTip().contains(QStringLiteral("我方 7 号阵亡")), "text that does not fit is shortened and the whole of it is in the tooltip");
     }
 
     // Regression: 两层覆盖层都铺满整窗 + AlwaysStackOnTop,不穿透鼠标时会吞掉全屏点击。
@@ -881,8 +795,7 @@ namespace
         const QWidget* victory = find(dashboard, "victoryOverlay");
 
         const QPoint target = entry->geometry().center();
-        check(dashboard.childAt(target) == entry,
-              "the reminder entry is hit-testable with no overlay up");
+        check(dashboard.childAt(target) == entry, "the reminder entry is hit-testable with no overlay up");
 
         dashboard.update(pre_match_snapshot(), nullptr, 5000);
         settle(dashboard);
@@ -890,19 +803,15 @@ namespace
         // 覆盖层真的在最上层盖住了那个点,否则下面的命中断言是空过的。
         check(popup->isVisible(), "the pre-match popup is up");
         check(dashboard.popup() == Popup::PreMatch, "the dashboard reports PreMatch");
-        check(popup->geometry().contains(target),
-              "the popup host really covers the reminder entry, so the check is not vacuous");
-        check(dashboard.childAt(target) == entry,
-              "the reminder entry stays clickable through the pre-match popup");
+        check(popup->geometry().contains(target), "the popup host really covers the reminder entry, so the check is not vacuous");
+        check(dashboard.childAt(target) == entry, "the reminder entry stays clickable through the pre-match popup");
 
         dashboard.update(settled_snapshot(), nullptr, 5000 + 6000);
         settle(dashboard);
 
         check(victory->isVisible(), "the victory overlay is up");
-        check(victory->geometry().contains(target),
-              "the victory host really covers the reminder entry");
-        check(dashboard.childAt(target) == entry,
-              "the reminder entry stays clickable through the victory overlay");
+        check(victory->geometry().contains(target), "the victory host really covers the reminder entry");
+        check(dashboard.childAt(target) == entry, "the reminder entry stays clickable through the victory overlay");
     }
 
     // 结算动画现在是自绘的(自旧版逐帧素材换过来)。素材缺失时旧版只剩一行字,
@@ -929,13 +838,10 @@ namespace
         if (!root)
             throw std::runtime_error("victory overlay has no root object");
 
-        check(root->property("title").toString() == QStringLiteral("红方胜利"),
-              "the overlay carries the result title");
-        check(root->property("outcome").toString() == QStringLiteral("red"),
-              "the overlay carries the winning side for its colour scheme");
+        check(root->property("title").toString() == QStringLiteral("红方胜利"), "the overlay carries the result title");
+        check(root->property("outcome").toString() == QStringLiteral("red"), "the overlay carries the winning side for its colour scheme");
         // 逐帧播放器已经移除:frameUrls 不该再是覆盖层的输入。
-        check(!root->property("frameUrls").isValid(),
-              "the frame-sequence player is gone from the overlay");
+        check(!root->property("frameUrls").isValid(), "the frame-sequence player is gone from the overlay");
 
         // 把动画时钟拨到爆发最盛的时刻,再抓一帧。按墙上时间 sleep 会抓到随机一帧。
         root->setProperty("autoPlay", false);
@@ -960,8 +866,7 @@ namespace
             }
         }
         // 旧实现(缺素材时)这两个计数都接近 0:只有一层 #B3000000 和一行白字。
-        check(red_lit > 2000,
-              "the burst paints a large field of red-dominant pixels for a red win");
+        check(red_lit > 2000, "the burst paints a large field of red-dominant pixels for a red win");
         check(bright > 400, "the badge and title paint bright pixels, not just a dim layer");
     }
 
@@ -1010,8 +915,7 @@ namespace
         QQuickItem* root = victory->rootObject();
         if (!root)
             throw std::runtime_error("victory overlay has no root object");
-        check(root->property("outcome").toString() == QStringLiteral("blue"),
-              "the new result repaints in the new winner's colour");
+        check(root->property("outcome").toString() == QStringLiteral("blue"), "the new result repaints in the new winner's colour");
     }
 
     // 四条链路全断时状态灯文字最长,自检按钮也最长:最小窗口不能因此被撑宽。赛前自检页
@@ -1023,14 +927,10 @@ namespace
         drive_to_info(dashboard);
 
         LinkReport report;
-        report.referee = {LinkLevel::Down, QStringLiteral("重连中"), QStringLiteral("断开了，正在重连"),
-                          QStringLiteral("检查网线")};
-        report.car = {LinkLevel::Down, QStringLiteral("无数据"), QStringLiteral("还没收到过车端数据"),
-                      QString()};
-        report.video = {LinkLevel::Down, QStringLiteral("无画面"), QStringLiteral("12 秒没画面"),
-                        QString()};
-        report.controller = {LinkLevel::Down, QStringLiteral("未接"),
-                             QStringLiteral("找不到串口 /dev/serial/by-id/usb-arm"), QString()};
+        report.referee = {LinkLevel::Down, QStringLiteral("重连中"), QStringLiteral("断开了，正在重连"), QStringLiteral("检查网线")};
+        report.car = {LinkLevel::Down, QStringLiteral("无数据"), QStringLiteral("还没收到过车端数据"), QString()};
+        report.video = {LinkLevel::Down, QStringLiteral("无画面"), QStringLiteral("12 秒没画面"), QString()};
+        report.controller = {LinkLevel::Down, QStringLiteral("未接"), QStringLiteral("找不到串口 /dev/serial/by-id/usb-arm"), QString()};
         SelfCheckInputs inputs;
         inputs.self_robot_id = 3;
         inputs.links = report;
@@ -1040,8 +940,7 @@ namespace
         settle(dashboard);
 
         const QLabel* lights = find_label(dashboard, "linkLights");
-        check(lights->isVisible() && lights->text().contains(QStringLiteral("重连中")),
-              "the link lights show the down reason");
+        check(lights->isVisible() && lights->text().contains(QStringLiteral("重连中")), "the link lights show the down reason");
         check(dashboard.width() == kMinWidth, "all-down link lights do not widen the minimum window");
         auto* reminder = dashboard.findChild<QPushButton*>(QStringLiteral("reminderEntry"));
         auto* entry = dashboard.findChild<QPushButton*>(QStringLiteral("selfCheckEntry"));
@@ -1058,8 +957,7 @@ namespace
         check(!popup->isVisible(), "the pre-match popup gives way to the self-check");
         const QWidget* panel = find(dashboard, "selfCheckPanel");
         check(dashboard.rect().contains(panel->geometry()), "the self-check stays inside the window");
-        check(dashboard.childAt(entry->geometry().center()) == entry,
-              "the self-check entry stays clickable while the page is open");
+        check(dashboard.childAt(entry->geometry().center()) == entry, "the self-check entry stays clickable while the page is open");
 
         dashboard.setSelfCheckVisible(false);
         dashboard.update(pre_match_snapshot(), nullptr, 5250);
@@ -1092,18 +990,65 @@ namespace
         const QWidget* top = find(dashboard, "topBar");
         check(banner->geometry().top() > top->geometry().bottom(), "the banner sits below the top bar");
         check(dashboard.rect().contains(banner->geometry()), "the banner stays inside the window");
-        check(std::abs(banner->geometry().center().x() - dashboard.rect().center().x()) <= 1,
-              "the banner is centred under the top bar, not pinned to the map");
+        check(std::abs(banner->geometry().center().x() - dashboard.rect().center().x()) <= 1, "the banner is centred under the top bar, not pinned to the map");
         check(map->geometry() == map_before, "showing a banner does not move the layout");
 
         dashboard.update(base_snapshot(), nullptr, 14000);
         settle(dashboard);
-        check(dashboard.alertBannerText() == QStringLiteral("小能量机关可以激活了"),
-              "after 4 s the next banner shows");
+        check(dashboard.alertBannerText() == QStringLiteral("小能量机关可以激活了"), "after 4 s the next banner shows");
         dashboard.update(base_snapshot(), nullptr, 18000);
         settle(dashboard);
         check(dashboard.alertBannerText().isEmpty(), "with nothing queued the banner hides");
         check(map->geometry() == map_before, "hiding the banner does not move the layout");
+    }
+
+    // 严重告警(基地被攻击、前哨被完全控制)才亮整屏边缘红光:亮一次后渐隐,提示/警告不亮,
+    // 不接收鼠标,也不进布局。
+    void critical_alerts_light_the_screen_edge_once()
+    {
+        check(critical_edge_strength(0) == 0.0, "the edge glow starts off");
+        check(critical_edge_strength(kCriticalEdgeFadeInMs / 2) > 0.4 && critical_edge_strength(kCriticalEdgeFadeInMs / 2) < 0.6, "the edge glow fades in");
+        check(critical_edge_strength(kCriticalEdgeFadeInMs) == 1.0, "the edge glow reaches full strength");
+        check(critical_edge_strength(kCriticalEdgeFadeInMs + kCriticalEdgeHoldMs) == 1.0, "the edge glow holds at full strength");
+        check(critical_edge_strength(kCriticalEdgeFadeInMs + kCriticalEdgeHoldMs + kCriticalEdgeFadeOutMs / 2) > 0.4 && critical_edge_strength(kCriticalEdgeFadeInMs + kCriticalEdgeHoldMs + kCriticalEdgeFadeOutMs / 2) < 0.6, "the edge glow fades out");
+        check(critical_edge_strength(kCriticalEdgeTotalMs) == 0.0 && critical_edge_strength(kCriticalEdgeTotalMs + 1) == 0.0, "the edge glow ends and stays off");
+
+        Dashboard dashboard(test_config());
+        dashboard.resize(1440, 900);
+        drive_to_info(dashboard);
+        auto* edge = dashboard.findChild<CriticalEdgeGlow*>(QStringLiteral("criticalEdgeGlow"));
+        check(edge != nullptr && !edge->isVisible(), "no edge glow at rest");
+        const QWidget* map = find(dashboard, "mapPane");
+        const QRect map_before = map->geometry();
+
+        dashboard.showAlert(QStringLiteral("敌方临时控制我方前哨阵地"), AlertLevel::Warning, 10000);
+        dashboard.update(base_snapshot(), nullptr, 10000);
+        settle(dashboard);
+        check(!edge->isVisible() && !edge->active(), "a warning does not light the edge glow");
+
+        dashboard.showAlert(QStringLiteral("基地被攻击"), AlertLevel::Critical, 11000);
+        dashboard.update(base_snapshot(), nullptr, 11000);
+        settle(dashboard);
+        check(edge->isVisible() && edge->active(), "a critical alert lights the edge glow");
+        check(edge->geometry() == dashboard.rect(), "the edge glow covers the whole window");
+        check(edge->testAttribute(Qt::WA_TransparentForMouseEvents), "the edge glow does not swallow clicks");
+        check(map->geometry() == map_before, "the edge glow does not move the layout");
+
+        // 第一轮还没结束时再来一条 Critical:不叠在一起闪,等第一轮结束后再亮一轮。
+        dashboard.showAlert(QStringLiteral("我方前哨阵地失守"), AlertLevel::Critical, 11200);
+        const auto spinFor = [](MonotonicMs ms) {
+            QElapsedTimer wait;
+            wait.start();
+            while (wait.elapsed() < ms)
+            {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                QThread::msleep(10);
+            }
+        };
+        spinFor(kCriticalEdgeTotalMs + 150);
+        check(edge->isVisible() && edge->active(), "a queued critical alert plays after the first glow ends");
+        spinFor(kCriticalEdgeTotalMs + 150);
+        check(!edge->isVisible() && !edge->active(), "the edge glow goes dark after the queued pulse");
     }
 
     // 赛前卡片:倒计时下面一排大按钮(性能体系、键鼠控制、界面设置),点了和状态条上的小按钮一样;
@@ -1119,22 +1064,19 @@ namespace
         dashboard.attachUiProfiles(&profiles);
         int toggled = 0;
         int opened = 0;
-        dashboard.setKeyboardMouseToggle([&toggled]
-                                         { ++toggled; });
-        dashboard.setPerformanceHandler([&opened]
-                                        { ++opened; });
+        dashboard.setKeyboardMouseToggle([&toggled] { ++toggled;
+        });
+        dashboard.setPerformanceHandler([&opened] { ++opened;
+        });
         dashboard.setPreMatchPerformance(QStringLiteral("还是默认，开赛就锁定"), true);
         const QString reminder = QStringLiteral("性能体系还是默认（血量优先 + 冷却优先）· 按 P 修改，开赛就锁定");
         dashboard.setPreMatchReminder(reminder);
         dashboard.update(pre_match_snapshot(), nullptr, 1000);
         dashboard.update(pre_match_snapshot(), nullptr, 1100);
         settle(dashboard);
-        check(dashboard.preMatchButtons() ==
-                  QStringList({QStringLiteral("性能体系 · P"), QStringLiteral("键鼠控制 · F9"), QStringLiteral("界面设置")}),
-              "the pre-match card lists the settings the seat has");
+        check(dashboard.preMatchButtons() == QStringList({QStringLiteral("性能体系 · P"), QStringLiteral("键鼠控制 · F9"), QStringLiteral("界面设置")}), "the pre-match card lists the settings the seat has");
         const QLabel* strip = find_label(dashboard, "alertStrip");
-        check(!strip->isVisible() || !strip->text().contains(QStringLiteral("性能体系")),
-              "the performance reminder is on the card, not repeated above the score");
+        check(!strip->isVisible() || !strip->text().contains(QStringLiteral("性能体系")), "the performance reminder is on the card, not repeated above the score");
 
         auto* performance = dashboard.findChild<QAbstractButton*>(QStringLiteral("preMatchPerformance"));
         auto* keyboard = dashboard.findChild<QAbstractButton*>(QStringLiteral("preMatchKeyboardMouse"));
@@ -1142,16 +1084,10 @@ namespace
         if (!performance || !keyboard || !settings)
             throw std::runtime_error("pre-match buttons not found");
         const QWidget* popup = find(dashboard, "popupOverlay");
-        check(popup->isVisible() && performance->isVisible() && keyboard->isVisible() && settings->isVisible(),
-              "the card and its buttons are up before the match");
-        check(performance->height() >= 64 && performance->width() >= 140 &&
-                  dashboard.rect().contains(settings->geometry()),
-              "the buttons are big and inside the window");
-        check(performance->geometry().top() > dashboard.height() / 2 - 150 &&
-                  performance->geometry().bottom() < dashboard.height() / 2 + 200,
-              "the buttons sit in the card in the middle of the screen");
-        check(dashboard.childAt(performance->geometry().center()) == performance,
-              "the buttons are clickable through the popup layer");
+        check(popup->isVisible() && performance->isVisible() && keyboard->isVisible() && settings->isVisible(), "the card and its buttons are up before the match");
+        check(performance->height() >= 64 && performance->width() >= 140 && dashboard.rect().contains(settings->geometry()), "the buttons are big and inside the window");
+        check(performance->geometry().top() > dashboard.height() / 2 - 150 && performance->geometry().bottom() < dashboard.height() / 2 + 200, "the buttons sit in the card in the middle of the screen");
+        check(dashboard.childAt(performance->geometry().center()) == performance, "the buttons are clickable through the popup layer");
         performance->click();
         keyboard->click();
         check(opened == 1 && toggled == 1, "the card buttons do what the status-bar entries do");
@@ -1186,8 +1122,7 @@ namespace
     {
         QTemporaryDir directory;
         UnavailableSpeechBackend speech(QStringLiteral("测试里没有语音"));
-        ReminderController reminders(std::make_unique<ReminderRepository>(directory.filePath(QStringLiteral("cfg"))),
-                                     &speech, 2200);
+        ReminderController reminders(std::make_unique<ReminderRepository>(directory.filePath(QStringLiteral("cfg"))), &speech, 2200);
         reminders.start(directory.filePath(QStringLiteral("cache")));
         Config config;
         config.self_robot_id = 3;
@@ -1231,12 +1166,9 @@ namespace
         settle(dashboard);
         const QWidget* banner = find(dashboard, "alertBanner");
         const QWidget* top = find(dashboard, "topBar");
-        check(banner->isVisible() && dashboard.alertBannerText() == QStringLiteral("大能量机关可以激活了"),
-              "without a map the banner still shows");
-        check(banner->geometry().top() > top->geometry().bottom() && dashboard.rect().contains(banner->geometry()),
-              "without a map the banner sits below the top bar inside the window");
-        check(banner->width() >= 1000 && banner->height() > GlowBanner::kHeight,
-              "a full-screen window gets a wider and taller banner");
+        check(banner->isVisible() && dashboard.alertBannerText() == QStringLiteral("大能量机关可以激活了"), "without a map the banner still shows");
+        check(banner->geometry().top() > top->geometry().bottom() && dashboard.rect().contains(banner->geometry()), "without a map the banner sits below the top bar inside the window");
+        check(banner->width() >= 1000 && banner->height() > GlowBanner::kHeight, "a full-screen window gets a wider and taller banner");
     }
 
 } // namespace
@@ -1287,11 +1219,9 @@ void dragged_layouts_fill_the_page()
             for (int r = 0; r < kGridRows; ++r)
                 for (int c = 0; c < kGridColumns; ++c)
                 {
-                    const QPoint centre(all.left() + static_cast<int>((c + 0.5) * step_x),
-                                        all.top() + static_cast<int>((r + 0.5) * step_y));
-                    check(std::any_of(boxes.begin(), boxes.end(), [&](const QRect& b)
-                                      { return b.contains(centre); }),
-                          "no empty cell is left on the info page");
+                    const QPoint centre(all.left() + static_cast<int>((c + 0.5) * step_x), all.top() + static_cast<int>((r + 0.5) * step_y));
+                    check(std::any_of(boxes.begin(), boxes.end(), [&](const QRect& b) { return b.contains(centre);
+                          }), "no empty cell is left on the info page");
                 }
         }
     }
@@ -1299,9 +1229,7 @@ void dragged_layouts_fill_the_page()
 
 void every_role_layout_fits_its_screens()
 {
-    const std::vector<PaneId> all_panes{PaneId::AllyRoster, PaneId::EnemyRoster, PaneId::Map,
-                                        PaneId::Events, PaneId::Analysis, PaneId::Video,
-                                        PaneId::Assembly, PaneId::Dart, PaneId::Sentry};
+    const std::vector<PaneId> all_panes{PaneId::AllyRoster, PaneId::EnemyRoster, PaneId::Map, PaneId::Events, PaneId::Analysis, PaneId::Video, PaneId::Assembly, PaneId::Dart, PaneId::Sentry};
     for (const int seat : {3, 1, 6})
     {
         for (const QSize size : {QSize(kMinWidth, kMinHeight), QSize(1920, 1080)})
@@ -1320,8 +1248,7 @@ void every_role_layout_fits_its_screens()
                 if (optional.count(slot.pane))
                     hideable.push_back(slot.pane);
             const unsigned combos = 1u << hideable.size();
-            const std::string base_tag = role_name(dashboard.role()).toStdString() + " " +
-                                         std::to_string(size.width()) + "x" + std::to_string(size.height());
+            const std::string base_tag = role_name(dashboard.role()).toStdString() + " " + std::to_string(size.width()) + "x" + std::to_string(size.height());
             for (unsigned step = 1; step <= combos; ++step)
             {
                 const unsigned mask = step % combos;
@@ -1342,17 +1269,15 @@ void every_role_layout_fits_its_screens()
                     check(card && card->isVisible(), ("every profile pane is visible: " + tag).c_str());
                     const QRect box(card->mapTo(&dashboard, QPoint(0, 0)), card->size());
                     check(dashboard.rect().contains(box), ("every pane stays inside the window: " + tag).c_str());
-                    check(box.width() >= 150 && box.height() >= 100,
-                          ("no pane collapses to a sliver: " + tag).c_str());
+                    check(box.width() >= 150 && box.height() >= 100, ("no pane collapses to a sliver: " + tag).c_str());
                     for (const QRect& other : boxes)
                         check(!other.intersects(box), ("panes never overlap: " + tag).c_str());
                     boxes.push_back(box);
                 }
                 for (const PaneId pane : all_panes)
                 {
-                    const bool listed = std::any_of(profile.cells.begin(), profile.cells.end(),
-                                                    [pane](const PaneSlot& cell)
-                                                    { return cell.pane == pane; });
+                    const bool listed = std::any_of(profile.cells.begin(), profile.cells.end(), [pane](const PaneSlot& cell) { return cell.pane == pane;
+                    });
                     if (!listed)
                         check(dashboard.paneCard(pane) == nullptr, ("panes outside the profile stay hidden: " + tag).c_str());
                 }
@@ -1360,11 +1285,9 @@ void every_role_layout_fits_its_screens()
                 int used = 0;
                 for (const QRect& box : boxes)
                     used += box.width() * box.height();
-                const QRect grid_area = std::accumulate(boxes.begin(), boxes.end(), QRect(),
-                                                        [](QRect a, const QRect& b)
-                                                        { return a | b; });
-                check(map_card && used * 100 >= grid_area.width() * grid_area.height() * 95,
-                      ("hidden panes leave no hole in the grid: " + tag).c_str());
+                const QRect grid_area = std::accumulate(boxes.begin(), boxes.end(), QRect(), [](QRect a, const QRect& b) { return a | b;
+                });
+                check(map_card && used * 100 >= grid_area.width() * grid_area.height() * 95, ("hidden panes leave no hole in the grid: " + tag).c_str());
                 const QWidget* ally = find(dashboard, "allyRoster");
                 const QWidget* enemy = find(dashboard, "enemyRoster");
                 check(ally->width() == enemy->width(), ("both rosters are equally wide: " + tag).c_str());
@@ -1373,16 +1296,12 @@ void every_role_layout_fits_its_screens()
                 const QWidget* map = find(dashboard, "mapPane");
                 const FieldExtent field = default_field_extent();
                 const MapViewport drawn = map_viewport(field, map->width(), map->height());
-                check(map->height() <= map_height_for_width(field, map->width()) + 2,
-                      ("the map cell is not taller than the field: " + tag).c_str());
-                check(std::abs(static_cast<double>(drawn.width) / drawn.height - field.width_m / field.height_m) < 0.02,
-                      ("the field is drawn at 28:15: " + tag).c_str());
-                check(drawn.width >= map->width() * 0.9 || drawn.height >= map->height() * 0.9,
-                      ("the field fills its cell: " + tag).c_str());
+                check(map->height() <= map_height_for_width(field, map->width()) + 2, ("the map cell is not taller than the field: " + tag).c_str());
+                check(std::abs(static_cast<double>(drawn.width) / drawn.height - field.width_m / field.height_m) < 0.02, ("the field is drawn at 28:15: " + tag).c_str());
+                check(drawn.width >= map->width() * 0.9 || drawn.height >= map->height() * 0.9, ("the field fills its cell: " + tag).c_str());
             }
             const std::string dump = dashboard.layoutDump();
-            check(dump.find("\"role\": \"" + role_name(dashboard.role()).toStdString() + "\"") != std::string::npos,
-                  ("the layout dump names the role: " + base_tag).c_str());
+            check(dump.find("\"role\": \"" + role_name(dashboard.role()).toStdString() + "\"") != std::string::npos, ("the layout dump names the role: " + base_tag).c_str());
 
             const QString directory = qEnvironmentVariable("RM_UI_EVIDENCE_DIR");
             if (!directory.isEmpty())
@@ -1392,15 +1311,11 @@ void every_role_layout_fits_its_screens()
                 for (auto* quick : dashboard.findChildren<QQuickWidget*>())
                 {
                     if (quick->isVisible() && quick->status() == QQuickWidget::Ready)
-                        painter.drawImage(QRect(quick->mapTo(&dashboard, QPoint()), quick->size()),
-                                          quick->grabFramebuffer());
+                        painter.drawImage(QRect(quick->mapTo(&dashboard, QPoint()), quick->size()), quick->grabFramebuffer());
                 }
                 painter.end();
                 QDir().mkpath(directory);
-                shot.save(QStringLiteral("%1/layout-%2-%3x%4.png")
-                              .arg(directory, role_name(dashboard.role()))
-                              .arg(size.width())
-                              .arg(size.height()));
+                shot.save(QStringLiteral("%1/layout-%2-%3x%4.png").arg(directory, role_name(dashboard.role())).arg(size.width()).arg(size.height()));
             }
         }
     }
@@ -1442,10 +1357,8 @@ void the_mark_toolbar_stays_inside_the_map_card()
         const QWidget* card = find(dashboard, "mapCard");
         check(toolbar != nullptr && card != nullptr, ("commander has a toolbar and a map card: " + tag).c_str());
         const QRect bar = QRect(toolbar->mapTo(card, QPoint()), toolbar->size());
-        check(card->rect().contains(bar),
-              ("the mark toolbar sits fully inside the map card: " + tag).c_str());
-        check(toolbar->width() >= toolbar->minimumSizeHint().width(),
-              ("the mark toolbar is never squeezed below its minimum width: " + tag).c_str());
+        check(card->rect().contains(bar), ("the mark toolbar sits fully inside the map card: " + tag).c_str());
+        check(toolbar->width() >= toolbar->minimumSizeHint().width(), ("the mark toolbar is never squeezed below its minimum width: " + tag).c_str());
     }
 }
 
@@ -1469,21 +1382,19 @@ void the_commander_marks_the_map()
 
     std::vector<std::string> sent;
     std::vector<std::string> payloads;
-    dashboard.setCommandSender([&sent, &payloads](const char* topic, const std::string& payload)
-                               {
-        sent.push_back(std::string(topic) + ":" + std::to_string(payload.size()));
-        payloads.push_back(payload);
-        return true; });
+    dashboard.setCommandSender([&sent, &payloads](const char* topic, const std::string& payload) {
+            sent.push_back(std::string(topic) + ":" + std::to_string(payload.size()));
+            payloads.push_back(payload);
+            return true;
+    });
     // 最近一条 MapClickCmd 的 is_send_all:0 指定 1 除哨兵 2 含哨兵。
-    const auto last_scope = [&payloads]
-    {
+    const auto last_scope = [&payloads] {
         rm::MapClickCmd message;
         if (payloads.empty() || !message.ParseFromString(payloads.back()))
             return -1;
         return static_cast<int>(message.is_send_all());
     };
-    const auto last_recipients = [&payloads]
-    {
+    const auto last_recipients = [&payloads] {
         rm::MapClickCmd message;
         if (payloads.empty() || !message.ParseFromString(payloads.back()))
             return std::string();
@@ -1496,18 +1407,15 @@ void the_commander_marks_the_map()
     check(dashboard.markToolbar() != nullptr, "the commander has a mark toolbar");
 
     map->clickAt(QPointF(empty_spot.point.x, empty_spot.point.y));
-    check(sent.empty() && dashboard.markToolbar()->statusText().contains(QStringLiteral("断线")),
-          "while the link is down a mark is dropped, not queued");
+    check(sent.empty() && dashboard.markToolbar()->statusText().contains(QStringLiteral("断线")), "while the link is down a mark is dropped, not queued");
     dashboard.setLinkUp(true);
     map->clickAt(QPointF(empty_spot.point.x, empty_spot.point.y));
     check(sent.size() == 1 && sent[0].rfind("MapClickCmd:", 0) == 0, "a click on open ground sends one MapClickCmd");
     map->clickAt(QPointF(on_enemy.point.x, on_enemy.point.y));
-    check(sent.size() == 1 && dashboard.markToolbar()->statusText().contains(QStringLiteral("0.5")),
-          "a second mark within 0.5 s is blocked");
+    check(sent.size() == 1 && dashboard.markToolbar()->statusText().contains(QStringLiteral("0.5")), "a second mark within 0.5 s is blocked");
     dashboard.update(snapshot, nullptr, 1600);
     map->clickAt(QPointF(on_enemy.point.x, on_enemy.point.y));
-    check(sent.size() == 2 && dashboard.markToolbar()->statusText().contains(QStringLiteral("敌方 3 号")),
-          "a click on an enemy robot marks that robot");
+    check(sent.size() == 2 && dashboard.markToolbar()->statusText().contains(QStringLiteral("敌方 3 号")), "a click on an enemy robot marks that robot");
 
     // 默认不转发给哨兵:自动哨兵每条标记要花 50 金(规则 5.7.2),不能点一下地图就悄悄花掉。
     MarkToolbar* toolbar = dashboard.markToolbar();
@@ -1518,13 +1426,10 @@ void the_commander_marks_the_map()
     auto* sentry_toggle = toolbar->findChild<QPushButton*>(QStringLiteral("markSentry"));
     check(sentry_toggle != nullptr, "the toolbar has a sentry forwarding toggle");
     sentry_toggle->click();
-    check(!toolbar->sentryForwarding() && toolbar->sentryArmed(),
-          "one click only arms the toggle and shows the price");
-    check(sentry_toggle->text().contains(QStringLiteral("50")),
-          "the armed toggle names the price per mark for an automatic sentry");
+    check(!toolbar->sentryForwarding() && toolbar->sentryArmed(), "one click only arms the toggle and shows the price");
+    check(sentry_toggle->text().contains(QStringLiteral("50")), "the armed toggle names the price per mark for an automatic sentry");
     sentry_toggle->click();
-    check(toolbar->sentryForwarding() && !toolbar->sentryArmed(),
-          "confirming turns sentry forwarding on");
+    check(toolbar->sentryForwarding() && !toolbar->sentryArmed(), "confirming turns sentry forwarding on");
     dashboard.update(snapshot, nullptr, 2200);
     map->clickAt(QPointF(empty_spot.point.x, empty_spot.point.y));
     check(sent.size() == 3 && last_scope() == 2, "while forwarding is on a mark includes the sentry");
@@ -1537,14 +1442,11 @@ void the_commander_marks_the_map()
     map->clickAt(QPointF(empty_spot.point.x, empty_spot.point.y));
     check(sent.size() == 4 && last_scope() == 0, "one named robot encodes the specific scope");
     const std::string list = last_recipients();
-    check(list.size() == 7 && static_cast<unsigned char>(list[0]) == 1 &&
-              static_cast<unsigned char>(list[1]) == 7,
-          "a specific mark with forwarding on carries that robot and the sentry");
+    check(list.size() == 7 && static_cast<unsigned char>(list[0]) == 1 && static_cast<unsigned char>(list[1]) == 7, "a specific mark with forwarding on carries that robot and the sentry");
 
     // 关掉不用确认。
     sentry_toggle->click();
-    check(!toolbar->sentryForwarding() && !toolbar->sentryArmed(),
-          "turning sentry forwarding off takes a single click, no confirmation");
+    check(!toolbar->sentryForwarding() && !toolbar->sentryArmed(), "turning sentry forwarding off takes a single click, no confirmation");
     for (QPushButton* chip : toolbar->findChildren<QPushButton*>())
         if (chip->text() == QStringLiteral("全体"))
             chip->click();
@@ -1556,8 +1458,7 @@ void the_commander_marks_the_map()
     snapshot.game.sentry_control = present<std::uint32_t>(1);
     dashboard.update(snapshot, nullptr, 4000);
     sentry_toggle->click();
-    check(!sentry_toggle->text().contains(QStringLiteral("50")),
-          "a semi-automatic sentry is not quoted the 50 coin fee");
+    check(!sentry_toggle->text().contains(QStringLiteral("50")), "a semi-automatic sentry is not quoted the 50 coin fee");
     sentry_toggle->click();
 
     Dashboard infantry(test_config());
@@ -1579,12 +1480,8 @@ void the_commander_watches_a_wall_of_team_video()
     auto* full = dashboard.findChild<VideoWall*>(QStringLiteral("videoWallFull"));
     check(compact && full, "the commander has both walls");
     const QWidget* card = dashboard.paneCard(PaneId::Video);
-    check(card && compact->isVisible() && compact->parentWidget() == card &&
-              !find_pane(dashboard, "infoVideoPane")->isVisible(),
-          "the video cell holds the small wall instead of a single picture");
-    check(compact->feeds().size() == 3 && compact->feeds()[1].label == QStringLiteral("3 号 · 步兵") &&
-              compact->feeds()[1].status == QStringLiteral("还没收到转发"),
-          "before any relay the wall lists 1, 3 and 4 and says it is waiting");
+    check(card && compact->isVisible() && compact->parentWidget() == card && !find_pane(dashboard, "infoVideoPane")->isVisible(), "the video cell holds the small wall instead of a single picture");
+    check(compact->feeds().size() == 3 && compact->feeds()[1].label == QStringLiteral("3 号 · 步兵") && compact->feeds()[1].status == QStringLiteral("还没收到转发"), "before any relay the wall lists 1, 3 and 4 and says it is waiting");
     check(compact->tileRect(0).y() == compact->tileRect(2).y(), "the small wall is one row in the default cell");
 
     QImage red(VideoReceiver().frameWidth(), VideoReceiver().frameHeight(), QImage::Format_RGB32);
@@ -1596,31 +1493,24 @@ void the_commander_watches_a_wall_of_team_video()
 
     const QPoint local = compact->rect().center();
     check(dashboard.childAt(compact->mapTo(&dashboard, local)) == compact, "native hit testing reaches the wall");
-    QMouseEvent press(QEvent::MouseButtonPress, local, compact->mapTo(compact->window(), local),
-                      compact->mapToGlobal(local), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent press(QEvent::MouseButtonPress, local, compact->mapTo(compact->window(), local), compact->mapToGlobal(local), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(compact, &press);
     settle(dashboard);
-    check(dashboard.mode() == UiMode::Video && full->isVisible() && !find_pane(dashboard, "videoFullPane")->isVisible(),
-          "clicking the small wall opens the big one in place of the single picture");
-    check(full->height() > dashboard.height() / 2 && full->tileRect(0).width() > 600,
-          "the big wall fills the video page");
-    check(!find_label(dashboard, "videoOverlayHp")->isVisible() &&
-              find_label(dashboard, "videoOverlayCountdown")->isVisible(),
-          "the commander's video page keeps the countdown but has no HP of its own");
+    check(dashboard.mode() == UiMode::Video && full->isVisible() && !find_pane(dashboard, "videoFullPane")->isVisible(), "clicking the small wall opens the big one in place of the single picture");
+    check(full->height() > dashboard.height() / 2 && full->tileRect(0).width() > 600, "the big wall fills the video page");
+    check(!find_label(dashboard, "videoOverlayHp")->isVisible() && find_label(dashboard, "videoOverlayCountdown")->isVisible(), "the commander's video page keeps the countdown but has no HP of its own");
     const std::string dump = dashboard.layoutDump();
     check(dump.find("video_wall_full\", \"visible\": true") != std::string::npos, "the layout dump shows the big wall");
 
     const QPoint back = full->rect().center();
-    QMouseEvent again(QEvent::MouseButtonPress, back, full->mapTo(full->window(), back), full->mapToGlobal(back),
-                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent again(QEvent::MouseButtonPress, back, full->mapTo(full->window(), back), full->mapToGlobal(back), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(full, &again);
     settle(dashboard);
     check(dashboard.mode() == UiMode::Info && compact->isVisible(), "clicking the big wall goes back");
 
     VideoReceiver silent;
     dashboard.update(clear_snapshot(), &silent, 5000);
-    check(!dashboard.findChild<QLabel*>(QStringLiteral("alertStrip"))->text().contains(QStringLiteral("图传离线")),
-          "the commander is not told its own (non-existent) video is offline");
+    check(!dashboard.findChild<QLabel*>(QStringLiteral("alertStrip"))->text().contains(QStringLiteral("图传离线")), "the commander is not told its own (non-existent) video is offline");
 
     Dashboard infantry(test_config());
     check(infantry.findChild<VideoWall*>() == nullptr, "ground seats have no wall");
@@ -1632,8 +1522,7 @@ void click_on(QWidget* widget, const QPoint& pos)
 {
     for (const QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease})
     {
-        QMouseEvent event(type, QPointF(pos), widget->mapToGlobal(QPointF(pos)), Qt::LeftButton,
-                          type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+        QMouseEvent event(type, QPointF(pos), widget->mapToGlobal(QPointF(pos)), Qt::LeftButton, type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(widget, &event);
     }
 }
@@ -1656,8 +1545,7 @@ void the_ui_settings_page_hides_panes_saves_and_locks()
     entry->click();
     settle(dashboard);
     LayoutEditor* editor = dashboard.layoutEditor();
-    check(dashboard.uiSettingsVisible() && editor->geometry() == dashboard.rect(),
-          "the settings page opens straight away and covers the window");
+    check(dashboard.uiSettingsVisible() && editor->geometry() == dashboard.rect(), "the settings page opens straight away and covers the window");
     // 主界面排好以后约 120ms 截一张给设置页。
     for (int i = 0; i < 30 && !editor->hasPreview(); ++i)
     {
@@ -1670,28 +1558,20 @@ void the_ui_settings_page_hides_panes_saves_and_locks()
     settle(dashboard);
     check(dashboard.paneCard(PaneId::Events) == nullptr, "removing a pane takes it off the screen at once");
     const UiProfileLoad saved = UiProfileRepository(directory.path()).load();
-    const std::vector<PaneSlot> saved_cells =
-        scheme_layout(Role::Infantry, active_scheme(saved.book.operators.front().roles.at(Role::Infantry))).cells;
-    check(saved.result == UiProfileLoadResult::Loaded &&
-              std::none_of(saved_cells.begin(), saved_cells.end(),
-                           [](const PaneSlot& slot)
-                           { return slot.pane == PaneId::Events; }),
-          "the change is already on disk");
+    const std::vector<PaneSlot> saved_cells = scheme_layout(Role::Infantry, active_scheme(saved.book.operators.front().roles.at(Role::Infantry))).cells;
+    check(saved.result == UiProfileLoadResult::Loaded && std::none_of(saved_cells.begin(), saved_cells.end(), [](const PaneSlot& slot) { return slot.pane == PaneId::Events;
+          }), "the change is already on disk");
 
     QPushButton* novice = editor->schemeButton(QStringLiteral("novice"));
-    check(novice != nullptr && editor->schemeButton(QStringLiteral("quiet")) == nullptr,
-          "the built-in schemes are listed, without the old quiet one");
+    check(novice != nullptr && editor->schemeButton(QStringLiteral("quiet")) == nullptr, "the built-in schemes are listed, without the old quiet one");
     novice->click();
     QCoreApplication::processEvents();
     settle(dashboard);
-    check(profiles.activeScheme().id == QStringLiteral("novice") && dashboard.paneCard(PaneId::Events) != nullptr &&
-              dashboard.paneCard(PaneId::NextStep) != nullptr,
-          "choosing another scheme switches the whole screen");
+    check(profiles.activeScheme().id == QStringLiteral("novice") && dashboard.paneCard(PaneId::Events) != nullptr && dashboard.paneCard(PaneId::NextStep) != nullptr, "choosing another scheme switches the whole screen");
 
     dashboard.update(clear_snapshot(), nullptr, 2000);
     settle(dashboard);
-    check(!dashboard.uiSettingsVisible() && !entry->isEnabled() && profiles.locked(),
-          "the match locks the settings and closes the page");
+    check(!dashboard.uiSettingsVisible() && !entry->isEnabled() && profiles.locked(), "the match locks the settings and closes the page");
     entry->click();
     check(!dashboard.uiSettingsVisible(), "a locked entry does not open the page");
     dashboard.update(pre_match_snapshot(), nullptr, 3000);
@@ -1700,10 +1580,8 @@ void the_ui_settings_page_hides_panes_saves_and_locks()
     UiProfileController restarted{UiProfileRepository(directory.path()), Role::Infantry};
     const RoleSetup& setup = restarted.setup();
     const std::vector<PaneSlot> standard = scheme_layout(Role::Infantry, setup.schemes.front()).cells;
-    check(restarted.activeScheme().id == QStringLiteral("novice") &&
-              std::none_of(standard.begin(), standard.end(), [](const PaneSlot& slot)
-                           { return slot.pane == PaneId::Events; }),
-          "after a restart the scheme and the edit to the standard scheme are both back");
+    check(restarted.activeScheme().id == QStringLiteral("novice") && std::none_of(standard.begin(), standard.end(), [](const PaneSlot& slot) { return slot.pane == PaneId::Events;
+          }), "after a restart the scheme and the edit to the standard scheme are both back");
 }
 
 int main(int argc, char* argv[])
@@ -1741,6 +1619,7 @@ int main(int argc, char* argv[])
         the_popup_also_covers_the_video_page();
         link_lights_and_self_check_fit_and_follow_the_stage();
         alert_banners_float_and_queue();
+        critical_alerts_light_the_screen_edge_once();
         alert_banner_shows_without_a_map();
         pre_match_card_offers_the_settings();
         pre_match_card_gives_way_to_the_reminder_window();

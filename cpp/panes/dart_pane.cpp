@@ -24,8 +24,7 @@ namespace rm_terminal
         constexpr std::int32_t kFireWindowSec = 30;
         constexpr std::int32_t kGateCooldownSec = 15;
 
-        template <class T>
-        std::optional<T> present(const Field<T>& field)
+        template <class T> std::optional<T> present(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || !field.value)
                 return std::nullopt;
@@ -103,39 +102,29 @@ namespace rm_terminal
         void paint_key(QPainter& painter, const QRectF& box, const QString& key, const KeyInk& ink)
         {
             theme::paintGlass(painter, box, 3, false, ink.fill, ink.stroke);
-            painter.setFont(theme::labelPx(
-                std::max(theme::kMinLabelPx, static_cast<int>(std::lround(box.height() * 0.58))),
-                QFont::Bold));
+            painter.setFont(theme::labelPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround(box.height() * 0.58))), QFont::Bold));
             painter.setPen(ink.text);
             painter.drawText(box, Qt::AlignCenter, key);
         }
 
         // 键帽高度是这一行的 55%,标签是行高的 32%:两个数都跟着行高走,格子拖大就一起变大。
-        void paint_key_row(QPainter& painter, const QRectF& row, const QString& key, const QString& text,
-                           const KeyInk& ink)
+        void paint_key_row(QPainter& painter, const QRectF& row, const QString& key, const QString& text, const KeyInk& ink)
         {
             const qreal cap = std::max<qreal>(row.height() * 0.70, 14);
             paint_key(painter, QRectF(row.left(), row.center().y() - cap / 2, cap, cap), key, ink);
             const qreal lead = cap + cap * 0.35;
             // 标签放不下就先缩字号(到 11 为止),不许裁成「切换目」。
             const qreal room = row.width() - lead;
-            const int wanted = std::max(theme::kMinLabelPx,
-                                        static_cast<int>(std::lround(row.height() * 0.40)));
-            painter.setFont(theme::labelPx(
-                theme::fitFontPx(text, wanted, theme::kMinLabelPx, room,
-                                 [](int px)
-                                 { return theme::labelPx(px); })));
+            const int wanted = std::max(theme::kMinLabelPx, static_cast<int>(std::lround(row.height() * 0.40)));
+            painter.setFont(theme::labelPx(theme::fitFontPx(text, wanted, theme::kMinLabelPx, room, [](int px) { return theme::labelPx(px);
+            })));
             painter.setPen(ink.text);
-            painter.drawText(QRectF(row.left() + lead, row.top(), room, row.height()),
-                             Qt::AlignLeft | Qt::AlignVCenter, text);
+            painter.drawText(QRectF(row.left() + lead, row.top(), room, row.height()), Qt::AlignLeft | Qt::AlignVCenter, text);
         }
 
         // 下面全部按「分到的那块地有多高」算字号和尺寸,不按固定设计尺寸乘系数 —— 2560 的
         // 大格子里后者只会留下一行小字和一大片空白。比例取自 BattleAnalysisPane 的做法。
-        int px_of(qreal room, qreal fraction, int floor_px)
-        {
-            return std::max(floor_px, static_cast<int>(std::lround(room * fraction)));
-        }
+        int px_of(qreal room, qreal fraction, int floor_px) { return std::max(floor_px, static_cast<int>(std::lround(room * fraction))); }
 
         // 剩余枚数画成四颗棱形:一眼数得出来,比「剩余 4 枚」四个字省地方也更像仪表。
         void paint_pips(QPainter& painter, const QRectF& box, std::uint32_t left)
@@ -172,10 +161,7 @@ namespace rm_terminal
 
         // 主角块的字号按「整块面板的身子」算(标题 14%),块的高度再按字算出来。玻璃底
         // 几乎透明,块比内容高就会被看成一片空白,所以块只占内容 + 内边距。
-        int hero_title_px(const Hero& hero, qreal body_h)
-        {
-            return px_of(body_h, hero.caption.isEmpty() ? 0.185 : 0.15, theme::kMinLabelPx);
-        }
+        int hero_title_px(const Hero& hero, qreal body_h) { return px_of(body_h, hero.caption.isEmpty() ? 0.185 : 0.15, theme::kMinLabelPx); }
         int hero_caption_px(qreal body_h) { return px_of(body_h, 0.062, theme::kMinLabelPx); }
 
         qreal hero_height(const Hero& hero, qreal body_h)
@@ -183,19 +169,13 @@ namespace rm_terminal
             const int title_px = hero_title_px(hero, body_h);
             qreal content = QFontMetricsF(theme::labelPx(title_px, QFont::Bold)).height();
             if (!hero.caption.isEmpty())
-                content += QFontMetricsF(theme::labelPx(std::max(hero_caption_px(body_h),
-                                                                 px_of(title_px, 0.45, theme::kMinLabelPx))))
-                               .height();
+                content += QFontMetricsF(theme::labelPx(std::max(hero_caption_px(body_h), px_of(title_px, 0.45, theme::kMinLabelPx)))).height();
             if (hero.seconds)
-                content = std::max(content, QFontMetricsF(theme::numericPx(px_of(title_px, 1.45,
-                                                                                 theme::kMinNumberPx),
-                                                                           QFont::Bold))
-                                                .height());
+                content = std::max(content, QFontMetricsF(theme::numericPx(px_of(title_px, 1.45, theme::kMinNumberPx), QFont::Bold)).height());
             return content + std::max<qreal>(title_px * 0.45, 8) * 2;
         }
 
-        void paint_hero(QPainter& painter, const QRectF& box, const Hero& hero, qreal body_h,
-                        MonotonicMs now)
+        void paint_hero(QPainter& painter, const QRectF& box, const Hero& hero, qreal body_h, MonotonicMs now)
         {
             theme::paintGlass(painter, box, 6, false, theme::kTile, theme::kRowBorder, true);
             const int title_px = hero_title_px(hero, body_h);
@@ -213,12 +193,10 @@ namespace rm_terminal
                 const qreal number_w = QFontMetricsF(number).horizontalAdvance(digits) + unit_w;
                 painter.setFont(number);
                 painter.setPen(hero.ink);
-                painter.drawText(QRectF(text.right() - number_w, text.top(), number_w - unit_w, text.height()),
-                                 Qt::AlignRight | Qt::AlignVCenter, digits);
+                painter.drawText(QRectF(text.right() - number_w, text.top(), number_w - unit_w, text.height()), Qt::AlignRight | Qt::AlignVCenter, digits);
                 painter.setFont(unit);
                 painter.setPen(theme::kTextMuted);
-                painter.drawText(QRectF(text.right() - unit_w, text.top(), unit_w, text.height()),
-                                 Qt::AlignRight | Qt::AlignVCenter, QStringLiteral(" 秒"));
+                painter.drawText(QRectF(text.right() - unit_w, text.top(), unit_w, text.height()), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral(" 秒"));
                 text.setRight(text.right() - number_w - pad * 0.6);
             }
             else if (hero.spinner)
@@ -235,11 +213,8 @@ namespace rm_terminal
                 text.setRight(arc.left() - pad * 0.6);
             }
 
-            const QFont title = theme::labelPx(
-                theme::fitFontPx(hero.title, title_px, theme::kMinLabelPx, text.width(),
-                                 [](int px)
-                                 { return theme::labelPx(px, QFont::Bold); }),
-                QFont::Bold);
+            const QFont title = theme::labelPx(theme::fitFontPx(hero.title, title_px, theme::kMinLabelPx, text.width(), [](int px) { return theme::labelPx(px, QFont::Bold);
+                                               }), QFont::Bold);
             if (hero.caption.isEmpty())
             {
                 painter.setFont(title);
@@ -254,16 +229,13 @@ namespace rm_terminal
             const qreal top = text.center().y() - (title_h + caption_h) / 2;
             painter.setFont(title);
             painter.setPen(hero.ink);
-            painter.drawText(QRectF(text.left(), top, text.width(), title_h),
-                             Qt::AlignLeft | Qt::AlignVCenter, hero.title);
+            painter.drawText(QRectF(text.left(), top, text.width(), title_h), Qt::AlignLeft | Qt::AlignVCenter, hero.title);
             painter.setFont(caption);
             painter.setPen(theme::kTextSecondary);
-            painter.drawText(QRectF(text.left(), top + title_h, text.width(), caption_h),
-                             Qt::AlignLeft | Qt::AlignVCenter, hero.caption);
+            painter.drawText(QRectF(text.left(), top + title_h, text.width(), caption_h), Qt::AlignLeft | Qt::AlignVCenter, hero.caption);
         }
 
-        void paint_target_row(QPainter& painter, const QRectF& row, std::optional<std::uint32_t> target,
-                              std::optional<std::uint32_t> darts_left)
+        void paint_target_row(QPainter& painter, const QRectF& row, std::optional<std::uint32_t> target, std::optional<std::uint32_t> darts_left)
         {
             const qreal h = row.height();
             const int value_px = px_of(h, 0.52, theme::kMinLabelPx);
@@ -290,18 +262,15 @@ namespace rm_terminal
             const QString caption = QStringLiteral("目标");
             const qreal caption_x = centre.x() + ring + h * 0.18;
             const qreal caption_w = QFontMetricsF(label).horizontalAdvance(caption);
-            painter.drawText(QRectF(caption_x, row.top(), caption_w, h), Qt::AlignLeft | Qt::AlignVCenter,
-                             caption);
+            painter.drawText(QRectF(caption_x, row.top(), caption_w, h), Qt::AlignLeft | Qt::AlignVCenter, caption);
 
             const qreal name_x = caption_x + caption_w + h * 0.16;
             const QString name = target ? dart_target_text(*target) : QStringLiteral("--");
-            const int fitted = theme::fitFontPx(name, value_px, theme::kMinLabelPx, right - name_x,
-                                                [](int px)
-                                                { return theme::labelPx(px, QFont::Bold); });
+            const int fitted = theme::fitFontPx(name, value_px, theme::kMinLabelPx, right - name_x, [](int px) { return theme::labelPx(px, QFont::Bold);
+            });
             painter.setFont(theme::labelPx(fitted, QFont::Bold));
             painter.setPen(target ? theme::kTextPrimary : theme::kTextMuted);
-            painter.drawText(QRectF(name_x, row.top(), right - name_x, h), Qt::AlignLeft | Qt::AlignVCenter,
-                             name);
+            painter.drawText(QRectF(name_x, row.top(), right - name_x, h), Qt::AlignLeft | Qt::AlignVCenter, name);
         }
 
     } // namespace
@@ -352,10 +321,7 @@ namespace rm_terminal
         update();
     }
 
-    void DartPane::setSender(std::function<bool(const char* topic, const std::string& payload)> sender)
-    {
-        sender_ = std::move(sender);
-    }
+    void DartPane::setSender(std::function<bool(const char* topic, const std::string& payload)> sender) { sender_ = std::move(sender); }
 
     void DartPane::tick(MonotonicMs now)
     {
@@ -443,40 +409,18 @@ namespace rm_terminal
         Hero hero;
         switch (shown.step)
         {
-        case DartStep::NoData:
-            hero = {QStringLiteral("等待飞镖数据"), QString(), theme::kTextMuted, std::nullopt, false};
-            break;
-        case DartStep::Ready:
-            hero = {QStringLiteral("可以开闸"), QString(), theme::kAccentText, std::nullopt, false};
-            break;
-        case DartStep::Asking:
-            hero = {QStringLiteral("确认开闸？"), QString(), theme::kWarn, std::nullopt, false};
-            break;
-        case DartStep::Opening:
-            hero = {QStringLiteral("闸门运行中"), QString(), theme::kTextPrimary, std::nullopt, true};
-            break;
-        case DartStep::Open:
-            hero = {QStringLiteral("闸门已开"), QString(), theme::kOkText, shown.seconds, false};
-            break;
-        case DartStep::Cooldown:
-            hero = {QStringLiteral("发射站冷却"), QString(), theme::kWarn, shown.seconds, false};
-            break;
+        case DartStep::NoData: hero = {QStringLiteral("等待飞镖数据"), QString(), theme::kTextMuted, std::nullopt, false}; break;
+        case DartStep::Ready: hero = {QStringLiteral("可以开闸"), QString(), theme::kAccentText, std::nullopt, false}; break;
+        case DartStep::Asking: hero = {QStringLiteral("确认开闸？"), QString(), theme::kWarn, std::nullopt, false}; break;
+        case DartStep::Opening: hero = {QStringLiteral("闸门运行中"), QString(), theme::kTextPrimary, std::nullopt, true}; break;
+        case DartStep::Open: hero = {QStringLiteral("闸门已开"), QString(), theme::kOkText, shown.seconds, false}; break;
+        case DartStep::Cooldown: hero = {QStringLiteral("发射站冷却"), QString(), theme::kWarn, shown.seconds, false}; break;
         case DartStep::NextChance:
             // 副标题说的是「下一次机会是第几次」,这事别处看不到,留着。
-            hero = {shown.seconds ? QStringLiteral("等下一次开闸") : QStringLiteral("比赛中才能开闸"),
-                    shown.seconds ? (log_.openings == 0 ? QStringLiteral("本局第一次机会")
-                                                        : QStringLiteral("本局第二次机会"))
-                                  : QString(),
-                    theme::kTextSecondary, shown.seconds, false};
+            hero = {shown.seconds ? QStringLiteral("等下一次开闸") : QStringLiteral("比赛中才能开闸"), shown.seconds ? (log_.openings == 0 ? QStringLiteral("本局第一次机会") : QStringLiteral("本局第二次机会")) : QString(), theme::kTextSecondary, shown.seconds, false};
             break;
-        case DartStep::Exhausted:
-            hero = {QStringLiteral("开闸次数用完"), QStringLiteral("本局两次机会都用过了"),
-                    theme::kDangerText, std::nullopt, false};
-            break;
-        case DartStep::Spent:
-            hero = {QStringLiteral("本局飞镖用完"), QStringLiteral("四枚都已命中"),
-                    theme::kDangerText, std::nullopt, false};
-            break;
+        case DartStep::Exhausted: hero = {QStringLiteral("开闸次数用完"), QStringLiteral("本局两次机会都用过了"), theme::kDangerText, std::nullopt, false}; break;
+        case DartStep::Spent: hero = {QStringLiteral("本局飞镖用完"), QStringLiteral("四枚都已命中"), theme::kDangerText, std::nullopt, false}; break;
         }
         // 主角块只占内容那么高,放在目标行和按键行中间居中:玻璃底几乎透明,块比内容
         // 高的那部分看起来就是空白。
@@ -512,8 +456,7 @@ namespace rm_terminal
                 ink = {QColor(28, 64, 50, 200), theme::kOk, theme::kOkText};
             if (asking && live && key == QStringLiteral("N"))
                 ink = {QColor(72, 22, 30, 200), theme::kDanger, theme::kDangerText};
-            paint_key_row(painter, QRectF(i * (slot + gap), key_row.top(), slot, key_row.height()), key,
-                          label, ink);
+            paint_key_row(painter, QRectF(i * (slot + gap), key_row.top(), slot, key_row.height()), key, label, ink);
         }
     }
 

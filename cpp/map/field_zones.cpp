@@ -61,10 +61,7 @@ namespace rm_terminal
 
     } // namespace
 
-    bool in_half(FieldPoint point, std::uint32_t faction, double margin)
-    {
-        return faction == kBlue ? point.x > kFieldMidX + margin : point.x < kFieldMidX - margin;
-    }
+    bool in_half(FieldPoint point, std::uint32_t faction, double margin) { return faction == kBlue ? point.x > kFieldMidX + margin : point.x < kFieldMidX - margin; }
 
     std::optional<FieldZone> zone_at(FieldPoint point, std::uint32_t faction)
     {
@@ -107,9 +104,7 @@ namespace rm_terminal
         {
         case FieldZone::BaseBuff: red = kBaseBuff; break;
         case FieldZone::CentralHighland: red = kCentralStrip; break;
-        case FieldZone::Fortress:
-            red = {{kFortress.x0, kFortress.y0}, {kFortress.x1, kFortress.y0}, {kFortress.x1, kFortress.y1}, {kFortress.x0, kFortress.y1}};
-            break;
+        case FieldZone::Fortress: red = {{kFortress.x0, kFortress.y0}, {kFortress.x1, kFortress.y0}, {kFortress.x1, kFortress.y1}, {kFortress.x0, kFortress.y1}}; break;
         default: return {};
         }
         for (FieldPoint& p : red)
@@ -117,10 +112,7 @@ namespace rm_terminal
         return red;
     }
 
-    FieldRoute route_at_midline(double y)
-    {
-        return y >= kHighlandLow && y <= kHighlandHigh ? FieldRoute::Highland : FieldRoute::Tunnel;
-    }
+    FieldRoute route_at_midline(double y) { return y >= kHighlandLow && y <= kHighlandHigh ? FieldRoute::Highland : FieldRoute::Tunnel; }
 
     QString route_name(FieldRoute route)
     {

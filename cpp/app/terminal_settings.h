@@ -8,8 +8,8 @@ namespace rm_terminal
     // P 设置面板里终端自己的几项。和官方选手端一样按这台电脑存,不跟着操作手和方案走。
     struct TerminalSettings
     {
-        int sensitivity = 50;        // 控制灵敏度 1–100:键鼠控制时鼠标移动乘的倍数,50 = 原样
-        int volume = 100;            // 提醒和语音的音量 0–100
+        int sensitivity = 50; // 控制灵敏度 1–100:键鼠控制时鼠标移动乘的倍数,50 = 原样
+        int volume = 100; // 提醒和语音的音量 0–100
         bool video_reversed = false; // 图传方向「反向」:画面转 180°,相机倒着装时用
     };
 

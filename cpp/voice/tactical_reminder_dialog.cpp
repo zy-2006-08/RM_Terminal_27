@@ -72,9 +72,7 @@ namespace rm_terminal
     QString reminder_time_text(std::int32_t remaining_sec)
     {
         const auto total = std::max<std::int32_t>(0, remaining_sec);
-        return QStringLiteral("%1:%2")
-            .arg(total / 60, 2, 10, QLatin1Char('0'))
-            .arg(total % 60, 2, 10, QLatin1Char('0'));
+        return QStringLiteral("%1:%2").arg(total / 60, 2, 10, QLatin1Char('0')).arg(total % 60, 2, 10, QLatin1Char('0'));
     }
 
     std::optional<std::int32_t> parse_reminder_time(const QString& text)
@@ -104,17 +102,13 @@ namespace rm_terminal
             if (gap >= kReminderCrowdedSec)
                 continue;
             if (gap == 0)
-                return QStringLiteral("有两条提醒设在同一时间点（%1），它们会依次播报而不是同时播报。")
-                    .arg(reminder_time_text(marks[i]));
-            return QStringLiteral("%1 与 %2 相隔仅 %3 秒，后一条会排在前一条两遍播报之后，实际播报会晚几秒。")
-                .arg(reminder_time_text(marks[i - 1]), reminder_time_text(marks[i]))
-                .arg(gap);
+                return QStringLiteral("有两条提醒设在同一时间点（%1），它们会依次播报而不是同时播报。").arg(reminder_time_text(marks[i]));
+            return QStringLiteral("%1 与 %2 相隔仅 %3 秒，后一条会排在前一条两遍播报之后，实际播报会晚几秒。").arg(reminder_time_text(marks[i - 1]), reminder_time_text(marks[i])).arg(gap);
         }
         return {};
     }
 
-    ReminderDialog::ReminderDialog(ReminderController* controller, QWidget* parent)
-        : QDialog(parent), controller_(controller)
+    ReminderDialog::ReminderDialog(ReminderController* controller, QWidget* parent) : QDialog(parent), controller_(controller)
     {
         setObjectName(QStringLiteral("reminderDialog"));
         setWindowTitle(QStringLiteral("战术提醒"));
@@ -134,14 +128,12 @@ namespace rm_terminal
 
         table_ = new QTableWidget(0, 4, this);
         table_->setObjectName(QStringLiteral("reminderTable"));
-        table_->setHorizontalHeaderLabels({QStringLiteral("启用"), QStringLiteral("剩余时间 MM:SS"),
-                                           QStringLiteral("开赛后 MM:SS"), QStringLiteral("播报内容")});
+        table_->setHorizontalHeaderLabels({QStringLiteral("启用"), QStringLiteral("剩余时间 MM:SS"), QStringLiteral("开赛后 MM:SS"), QStringLiteral("播报内容")});
         auto* header = table_->horizontalHeader();
         // ResizeToContents 在这三列上算出的宽度比实际绘制的表头文字还窄,中文表头会被
         // 裁成「剩余时间 MM:S」。改为按表头字体自己量,再留出边框和内边距的余量。
         const QFontMetrics header_metrics(header->font());
-        const auto fixed_width = [&](int column)
-        {
+        const auto fixed_width = [&](int column) {
             const auto label = table_->horizontalHeaderItem(column)->text();
             header->setSectionResizeMode(column, QHeaderView::Fixed);
             table_->setColumnWidth(column, header_metrics.horizontalAdvance(label) + 24);
@@ -216,17 +208,17 @@ namespace rm_terminal
         QObject::connect(save_, &QPushButton::clicked, this, &ReminderDialog::onSave);
         QObject::connect(close_, &QPushButton::clicked, this, &QDialog::reject);
         QObject::connect(master_, &QCheckBox::toggled, this, &ReminderDialog::onMasterToggled);
-        QObject::connect(controller_, &ReminderController::stateChanged, this,
-                         &ReminderDialog::refreshFromController);
-        QObject::connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* changed)
-                         {
-        if (syncing_) return;
-        // 两列是同一个触发点的两种写法,改一列必须立刻同步另一列。不同步会让界面上
-        // 出现两个互相矛盾的读数,而只有其中一个会被保存。
-        if (changed && (changed->column() == kColTime || changed->column() == kColElapsed))
-            mirrorTimeColumns(changed);
-        const auto warning = reminder_crowding_warning(draft());
-        showMessage(warning, false); });
+        QObject::connect(controller_, &ReminderController::stateChanged, this, &ReminderDialog::refreshFromController);
+        QObject::connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* changed) {
+                             if (syncing_)
+                                 return;
+                             // 两列是同一个触发点的两种写法,改一列必须立刻同步另一列。不同步会让界面上
+                             // 出现两个互相矛盾的读数,而只有其中一个会被保存。
+                             if (changed && (changed->column() == kColTime || changed->column() == kColElapsed))
+                                 mirrorTimeColumns(changed);
+                             const auto warning = reminder_crowding_warning(draft());
+                             showMessage(warning, false);
+        });
 
         // 打开时以控制器里那份**已保存**的配置为草稿起点。取消后再打开必须回到已保存的
         // 状态,所以草稿不跨窗口生命周期保留。
@@ -250,8 +242,7 @@ namespace rm_terminal
         time->setData(Qt::UserRole, QString::fromStdString(item.id));
         table_->setItem(row, kColTime, time);
 
-        table_->setItem(row, kColElapsed,
-                        new QTableWidgetItem(reminder_time_text(remainingToElapsed(item.remaining_sec))));
+        table_->setItem(row, kColElapsed, new QTableWidgetItem(reminder_time_text(remainingToElapsed(item.remaining_sec))));
 
         table_->setItem(row, kColText, new QTableWidgetItem(QString::fromStdString(item.text)));
     }
@@ -270,8 +261,7 @@ namespace rm_terminal
         QString mirrored;
         if (parsed)
         {
-            const auto converted =
-                from_remaining ? remainingToElapsed(*parsed) : elapsedToRemaining(*parsed);
+            const auto converted = from_remaining ? remainingToElapsed(*parsed) : elapsedToRemaining(*parsed);
             // 换算为负 = 输入超出本局时长。这里也必须留空,不能写 reminder_time_text 的
             // 结果:它把负数钳成 00:00,会把「开赛满 8 分钟」显示成「剩余 00:00」——
             // 一个看着合法的读数,最后被保存成一条在最后一秒触发的提醒。
@@ -296,8 +286,7 @@ namespace rm_terminal
         //
         // 留空表示「自动」,这时要显示控制器实际在用的那个声音:显示列表第一项会让
         // 操作手以为在用普通版,而自动挑中的是 (Enhanced)。
-        const auto saved_voice = config.voice.empty() ? controller_->currentVoice()
-                                                      : QString::fromStdString(config.voice);
+        const auto saved_voice = config.voice.empty() ? controller_->currentVoice() : QString::fromStdString(config.voice);
         if (const auto index = voice_->findText(saved_voice); index >= 0)
             voice_->setCurrentIndex(index);
         syncing_ = false;
@@ -378,8 +367,7 @@ namespace rm_terminal
         QString error;
         // 试听走草稿而不是已保存的配置:操作手应该在保存前就能听见自己写的内容,
         // 声音和语速同样取草稿值,否则改完设置试听听到的还是上次保存的那一套。
-        if (!controller_->preview(config.reminders[static_cast<std::size_t>(row)],
-                                  QString::fromStdString(config.voice), config.rate_wpm, &error))
+        if (!controller_->preview(config.reminders[static_cast<std::size_t>(row)], QString::fromStdString(config.voice), config.rate_wpm, &error))
             showMessage(error, true);
         else
             showMessage(QStringLiteral("正在试听…"), false);
@@ -394,19 +382,14 @@ namespace rm_terminal
             const auto line = static_cast<int>(i) + 1;
             if (item.remaining_sec < 0)
             {
-                showMessage(QStringLiteral("第 %1 行时间无效，应为 MM:SS，且两列都要在本局时长内。")
-                                .arg(line),
-                            true);
+                showMessage(QStringLiteral("第 %1 行时间无效，应为 MM:SS，且两列都要在本局时长内。").arg(line), true);
                 return;
             }
             // 超过本局时长的提醒永远不会触发:倒计时从 07:00 开始,剩余 08:00 这个点
             // 不存在。保存它等于让操作手带着一条不会响的战术上场。
             if (item.remaining_sec > kMatchDurationSec)
             {
-                showMessage(QStringLiteral("第 %1 行超出本局时长，剩余时间不能大于 %2。")
-                                .arg(line)
-                                .arg(reminder_time_text(kMatchDurationSec)),
-                            true);
+                showMessage(QStringLiteral("第 %1 行超出本局时长，剩余时间不能大于 %2。").arg(line).arg(reminder_time_text(kMatchDurationSec)), true);
                 return;
             }
             if (item.text.empty())
@@ -416,10 +399,7 @@ namespace rm_terminal
             }
             if (QString::fromStdString(item.text).size() > static_cast<int>(kMaxReminderTextChars))
             {
-                showMessage(QStringLiteral("第 %1 行播报内容超过 %2 字。")
-                                .arg(line)
-                                .arg(kMaxReminderTextChars),
-                            true);
+                showMessage(QStringLiteral("第 %1 行播报内容超过 %2 字。").arg(line).arg(kMaxReminderTextChars), true);
                 return;
             }
         }
@@ -432,9 +412,7 @@ namespace rm_terminal
             return;
         }
         const auto warning = reminder_crowding_warning(config);
-        showMessage(warning.isEmpty() ? QStringLiteral("已保存。")
-                                      : QStringLiteral("已保存。注意：%1").arg(warning),
-                    !warning.isEmpty());
+        showMessage(warning.isEmpty() ? QStringLiteral("已保存。") : QStringLiteral("已保存。注意：%1").arg(warning), !warning.isEmpty());
     }
 
     void ReminderDialog::onMasterToggled(bool checked)
@@ -447,15 +425,12 @@ namespace rm_terminal
         // 每次 stateChanged 都用已保存值回写这个勾。比赛数据每帧都在发,于是准备阶段
         // 勾上零点几秒就自己弹回,表现为「按不动」。
         controller_->setMasterEnabled(checked);
-        showMessage(checked ? QStringLiteral("已启用战术提醒。")
-                            : QStringLiteral("已关闭战术提醒，本局不再播报。"),
-                    false);
+        showMessage(checked ? QStringLiteral("已启用战术提醒。") : QStringLiteral("已关闭战术提醒，本局不再播报。"), false);
     }
 
     void ReminderDialog::applyLock(bool locked)
     {
-        table_->setEditTriggers(locked ? QAbstractItemView::NoEditTriggers
-                                       : QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
+        table_->setEditTriggers(locked ? QAbstractItemView::NoEditTriggers : QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
         for (int row = 0; row < table_->rowCount(); ++row)
         {
             if (auto* enabled = table_->item(row, kColEnabled))
@@ -488,11 +463,7 @@ namespace rm_terminal
         syncing_ = false;
 
         applyLock(state.settings_locked);
-        status_->setText(QStringLiteral("%1 · %2 · 已启用 %3 条%4")
-                             .arg(status_text(state.status), audio_text(state.audio))
-                             .arg(state.enabled_count)
-                             .arg(state.settings_locked ? QStringLiteral(" · 比赛中，设置为只读")
-                                                        : QString()));
+        status_->setText(QStringLiteral("%1 · %2 · 已启用 %3 条%4").arg(status_text(state.status), audio_text(state.audio)).arg(state.enabled_count).arg(state.settings_locked ? QStringLiteral(" · 比赛中，设置为只读") : QString()));
         if (!state.message.isEmpty())
             showMessage(state.message, true);
     }
@@ -500,8 +471,7 @@ namespace rm_terminal
     void ReminderDialog::showMessage(const QString& text, bool error)
     {
         message_->setText(text);
-        message_->setStyleSheet(error ? QStringLiteral("color:#ff9aa2;")
-                                      : QStringLiteral("color:#40d68a;"));
+        message_->setStyleSheet(error ? QStringLiteral("color:#ff9aa2;") : QStringLiteral("color:#40d68a;"));
     }
 
 } // namespace rm_terminal

@@ -96,6 +96,14 @@ fresh checkout runs unconfigured. A file that exists but contains an unknown
 key, an empty value, a non-positive integer, or an unknown log level fails
 loudly and names the offending key, value, and line number.
 
+The built-in defaults above are the field initialisers of `Config` in
+`cpp/app/config.h`; this table and `rm_terminal.conf.sample` mirror that struct.
+There is no second copy of terminal defaults: the old Python terminal (`core/`)
+has been removed, and `sim/constants.py` holds only simulator and protocol
+constants. When adding a key or changing a default, update `config.h`, this
+table, `rm_terminal.conf.sample`, and the default assertions in
+`cpp/tests/config_test.cpp` together.
+
 Exit codes, stable across tasks 1-6:
 
 | Code | Meaning |
@@ -345,6 +353,16 @@ the decoder rejects them, so a recording replays without feeding them back into
 match state. The simulator also uses `CommonCommand` (2.2.25) as its own match-control
 channel, with command types from `0x10` so they never collide with the protocol's 1–6.
 
+## 代码格式 (formatting)
+
+`.clang-format` is the single source for both clang-format and clangd; VSCode's
+「格式化文档」 runs clangd, which reads the same file. LLVM base, Allman braces,
+4-space indent, `SortIncludes: Never` so formatting never reorders includes.
+`ColumnLimit: 4294967295` is the largest accepted value, so formatting keeps
+expressions on one line instead of wrapping; `AllowShortLambdasOnASingleLine:
+None` keeps lambdas multiline. After changing these rules, reformat all C++
+sources under `cpp/`.
+
 ## 链路状态与自检页 (link status and self-check)
 
 Four lights sit in the banner row, to the right of the alert strip: 裁判 (MQTT),
@@ -396,6 +414,16 @@ recorded.
 warning amber, info cyan; 4 s each, critical first, anything that waited over 10 s
 is dropped) and speaks a fixed phrase. A due tactical reminder also shows a banner,
 whether or not the machine has a voice.
+
+Banners and voice are switched separately. Every alert and tactical reminder
+always queues a banner; the UI profile only decides whether it is spoken.
+`alert_voice` (「提醒时念出来」) is the global voice switch, and `alerts_muted`
+lists the kinds whose voice is off — the per-kind checkboxes under
+「更多 → 事件提醒」 edit it. Unchecking never hides a banner. `alerts_muted` is
+kept as the compatibility key for older `ui_profiles.json` files; unknown kind
+names and duplicates are dropped when a profile loads
+(`cpp/layout/ui_profile.cpp`). Replays show banners but never speak, whatever
+these switches say.
 
 | kind name | Fires when | How often |
 | --- | --- | --- |

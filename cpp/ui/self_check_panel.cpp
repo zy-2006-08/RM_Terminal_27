@@ -46,8 +46,7 @@ namespace rm_terminal
                 ink = theme::kDangerText;
             }
             tone.setAlpha(64);
-            return QStringLiteral("background:%1; color:%2; font-weight:bold; padding:2px 8px;")
-                .arg(theme::css(tone), theme::css(ink));
+            return QStringLiteral("background:%1; color:%2; font-weight:bold; padding:2px 8px;").arg(theme::css(tone), theme::css(ink));
         }
 
     } // namespace
@@ -59,9 +58,7 @@ namespace rm_terminal
         setStyleSheet(QStringLiteral("QFrame#selfCheckPanel{background:transparent; border:none;}"
                                      "QFrame#selfCheckPanel QLabel{background:transparent; border:none;}"
                                      "QFrame#selfCheckPanel QPushButton{background:%1; color:%2;"
-                                     " border:1px solid %3; padding:4px 14px; font-weight:bold;}")
-                          .arg(theme::css(theme::kSurfaceRaised), theme::css(theme::kTextPrimary),
-                               theme::css(theme::kBorder)));
+                                     " border:1px solid %3; padding:4px 14px; font-weight:bold;}").arg(theme::css(theme::kSurfaceRaised), theme::css(theme::kTextPrimary), theme::css(theme::kBorder)));
 
         auto* column = new QVBoxLayout(this);
         column->setContentsMargins(18, 14, 18, 14);
@@ -108,8 +105,7 @@ namespace rm_terminal
             labels[2]->setTextFormat(Qt::RichText);
             labels[2]->setFont(theme::labelFont(12));
             for (int column = 0; column < 3; ++column)
-                grid_->addWidget(labels[static_cast<std::size_t>(column)], row, column,
-                                 column == 2 ? Qt::AlignVCenter : Qt::AlignVCenter | Qt::AlignLeft);
+                grid_->addWidget(labels[static_cast<std::size_t>(column)], row, column, column == 2 ? Qt::AlignVCenter : Qt::AlignVCenter | Qt::AlignLeft);
             rows_.push_back(labels);
         }
 
@@ -124,11 +120,9 @@ namespace rm_terminal
             rows_[index][0]->setText(chip_text(row.level));
             rows_[index][0]->setStyleSheet(chip_style(row.level));
             rows_[index][1]->setText(row.name);
-            QString detail = QStringLiteral("<span style='color:%1'>%2</span>")
-                                 .arg(theme::kTextBright.name(), row.detail.toHtmlEscaped());
+            QString detail = QStringLiteral("<span style='color:%1'>%2</span>").arg(theme::kTextBright.name(), row.detail.toHtmlEscaped());
             if (!row.hint.isEmpty() && row.level != CheckLevel::Ok)
-                detail += QStringLiteral("<span style='color:%1'> → %2</span>")
-                              .arg(theme::kTextSecondary.name(), row.hint.toHtmlEscaped());
+                detail += QStringLiteral("<span style='color:%1'> → %2</span>").arg(theme::kTextSecondary.name(), row.hint.toHtmlEscaped());
             rows_[index][2]->setText(detail);
         }
         adjustSize();

@@ -45,8 +45,8 @@ namespace rm_terminal
         // 「下一步」。关掉它是在面板开关里藏掉;这里是开着时怎么显示:
         // next_mode 0 一直显示,1 有急事才弹出(阵亡、堡垒被偷、基地被打时才弹到画面中间)。
         int next_mode = 0;
-        int next_count = 3;     // 显示几件,1~3
-        int next_size = 1;      // 卡片大小,0 紧凑 1 标准 2 大
+        int next_count = 3; // 显示几件,1~3
+        int next_size = 1; // 卡片大小,0 紧凑 1 标准 2 大
         bool next_voice = true; // 第 1 件换了就念出来
         int next_dwell_sec = 3; // 每张至少停几秒,1~10
 

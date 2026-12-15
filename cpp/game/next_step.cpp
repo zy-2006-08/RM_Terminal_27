@@ -39,8 +39,7 @@ namespace rm_terminal
         constexpr std::uint32_t kBaseDefended = 0;
         constexpr std::uint32_t kArmorDeployed = 2;
 
-        template <class T>
-        std::optional<T> fresh(const Field<T>& field)
+        template <class T> std::optional<T> fresh(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || field.freshness != Freshness::Fresh || !field.value)
                 return std::nullopt;
@@ -49,10 +48,7 @@ namespace rm_terminal
 
         QString faction_word(std::uint32_t faction) { return faction == kBlue ? QStringLiteral("蓝方") : QStringLiteral("红方"); }
 
-        QString robot_name(std::uint32_t id)
-        {
-            return QStringLiteral("%1 号%2").arg(display_robot_number(id)).arg(robot_class_name(id));
-        }
+        QString robot_name(std::uint32_t id) { return QStringLiteral("%1 号%2").arg(display_robot_number(id)).arg(robot_class_name(id)); }
 
         struct Zone
         {
@@ -61,13 +57,7 @@ namespace rm_terminal
             std::optional<std::uint32_t> state;
         };
 
-        std::vector<Zone> zones_of(const GameFields<Field>& game)
-        {
-            return {{QStringLiteral("红方前哨区"), kRed, fresh(game.red_outpost_zone)},
-                    {QStringLiteral("蓝方前哨区"), kBlue, fresh(game.blue_outpost_zone)},
-                    {QStringLiteral("红方基地区"), kRed, fresh(game.red_base_zone)},
-                    {QStringLiteral("蓝方基地区"), kBlue, fresh(game.blue_base_zone)}};
-        }
+        std::vector<Zone> zones_of(const GameFields<Field>& game) { return {{QStringLiteral("红方前哨区"), kRed, fresh(game.red_outpost_zone)}, {QStringLiteral("蓝方前哨区"), kBlue, fresh(game.blue_outpost_zone)}, {QStringLiteral("红方基地区"), kRed, fresh(game.red_base_zone)}, {QStringLiteral("蓝方基地区"), kBlue, fresh(game.blue_base_zone)}}; }
 
         std::optional<std::pair<double, double>> position_of(const Snapshot& snapshot, std::uint32_t id)
         {
@@ -129,8 +119,8 @@ namespace rm_terminal
 
         bool lists_heal(const std::vector<NextCard>& cards)
         {
-            return std::any_of(cards.begin(), cards.end(), [](const NextCard& card)
-                               { return card.rule == NextRule::Heal; });
+            return std::any_of(cards.begin(), cards.end(), [](const NextCard& card) { return card.rule == NextRule::Heal;
+            });
         }
 
     } // namespace
@@ -170,8 +160,7 @@ namespace rm_terminal
         const bool can_shoot = shooter_ok && !buffs.self_weak;
         const auto max_heat = fresh(self->statics.max_heat);
         const std::uint32_t rounds = ammo.value_or(0);
-        const double damage_scale =
-            buffs.self_attack * (1.0 - std::clamp(buffs.enemy_structure_defense, 0, 99) / 100.0);
+        const double damage_scale = buffs.self_attack * (1.0 - std::clamp(buffs.enemy_structure_defense, 0, 99) / 100.0);
 
         const auto our_base_hp = fresh(ours == kRed ? game.red_base_hp : game.blue_base_hp);
         const auto their_base_hp = fresh(ours == kRed ? game.blue_base_hp : game.red_base_hp);
@@ -252,8 +241,7 @@ namespace rm_terminal
             card.rule = NextRule::DefendBase;
             card.category = QStringLiteral("防守");
             card.title = QStringLiteral("回防我方基地");
-            card.reason = our_base_hp ? QStringLiteral("基地正在掉血，还剩 %1").arg(*our_base_hp)
-                                      : QStringLiteral("基地正在掉血");
+            card.reason = our_base_hp ? QStringLiteral("基地正在掉血，还剩 %1").arg(*our_base_hp) : QStringLiteral("基地正在掉血");
             card.speech = QStringLiteral("基地被攻击，回防");
             card.urgent = true;
             cards.push_back(card);
@@ -261,19 +249,16 @@ namespace rm_terminal
         // 5 血少补血。平时回补给区;只有最后 60 秒、金币够买弹又够远程回血,才提远程。
         const auto hp = fresh(self->dynamic.current_hp);
         const auto max_hp = fresh(self->statics.max_hp);
-        if (!dead && hp && max_hp && *max_hp > 0 && *hp > 0 &&
-            static_cast<double>(*hp) / *max_hp < kLowSelfRatio)
+        if (!dead && hp && max_hp && *max_hp > 0 && *hp > 0 && static_cast<double>(*hp) / *max_hp < kLowSelfRatio)
         {
             const int percent = static_cast<int>(std::lround(100.0 * *hp / *max_hp));
             const std::uint32_t cost = remaining ? remote_heal_cost(*remaining) : 0;
-            const bool remote_ok = fresh(self->dynamic.can_remote_heal).value_or(false) && remaining &&
-                                   *remaining <= kEndgameSec && economy && *economy >= cost + kRemoteAmmoPrice;
+            const bool remote_ok = fresh(self->dynamic.can_remote_heal).value_or(false) && remaining && *remaining <= kEndgameSec && economy && *economy >= cost + kRemoteAmmoPrice;
             NextCard card;
             card.rule = NextRule::Heal;
             card.category = QStringLiteral("保命");
             card.title = remote_ok ? QStringLiteral("远程回血") : QStringLiteral("补血");
-            card.reason = remote_ok ? QStringLiteral("本机只剩 %1%，花 %2 金").arg(percent).arg(cost)
-                                    : QStringLiteral("本机只剩 %1%").arg(percent);
+            card.reason = remote_ok ? QStringLiteral("本机只剩 %1%，花 %2 金").arg(percent).arg(cost) : QStringLiteral("本机只剩 %1%").arg(percent);
             card.speech = remote_ok ? QStringLiteral("血量低，远程回血") : QStringLiteral("血量低，先补血");
             cards.push_back(card);
         }
@@ -459,9 +444,7 @@ namespace rm_terminal
             card.rule = NextRule::HoldZone;
             card.category = QStringLiteral("阵地");
             const bool own_outpost = index < 2 && zone.side == ours;
-            const auto outpost_hp = index == 0   ? fresh(game.red_outpost_hp)
-                                    : index == 1 ? fresh(game.blue_outpost_hp)
-                                                 : std::nullopt;
+            const auto outpost_hp = index == 0 ? fresh(game.red_outpost_hp) : index == 1 ? fresh(game.blue_outpost_hp) : std::nullopt;
             if (own_outpost && outpost_hp && *outpost_hp == 0 && !our_base_defended)
             {
                 card.title = QStringLiteral("让开 5 秒，等它重建再抢回来");
@@ -489,8 +472,7 @@ namespace rm_terminal
                 const Zone* target = nullptr;
                 for (const bool home : {true, false})
                     for (const Zone& zone : zones)
-                        if (!target && (zone.side == ours) == home && zone.state && *zone.state != our_full &&
-                            *zone.state != our_temp)
+                        if (!target && (zone.side == ours) == home && zone.state && *zone.state != our_full && *zone.state != our_temp)
                             target = &zone;
                 if (target)
                 {
@@ -535,26 +517,22 @@ namespace rm_terminal
         }
         // 阵亡时只剩补弹有意义(复活后要用);别的动作现在做不了,不占格子。
         if (dead)
-            cards.erase(std::remove_if(cards.begin(), cards.end(),
-                                       [](const NextCard& card)
-                                       { return card.rule != NextRule::BuyAmmo; }),
-                        cards.end());
+            cards.erase(std::remove_if(cards.begin(), cards.end(), [](const NextCard& card) { return card.rule != NextRule::BuyAmmo;
+                        }), cards.end());
         return cards;
     }
 
     std::vector<NextCard> rank_next(std::vector<NextCard> cards, std::size_t count)
     {
         const bool heal = lists_heal(cards);
-        std::stable_sort(cards.begin(), cards.end(),
-                         [heal](const NextCard& a, const NextCard& b)
-                         { return card_rank(a, heal) < card_rank(b, heal); });
+        std::stable_sort(cards.begin(), cards.end(), [heal](const NextCard& a, const NextCard& b) { return card_rank(a, heal) < card_rank(b, heal);
+        });
         if (cards.size() > count)
             cards.resize(count);
         return cards;
     }
 
-    std::vector<NextCard> NextStepBoard::update(const Snapshot& snapshot, MonotonicMs now, std::size_t count,
-                                                MonotonicMs dwell_ms, const NextBuffs& buffs)
+    std::vector<NextCard> NextStepBoard::update(const Snapshot& snapshot, MonotonicMs now, std::size_t count, MonotonicMs dwell_ms, const NextBuffs& buffs)
     {
         const std::uint32_t ours = snapshot.self ? faction_of(snapshot.self->value) : kRed;
         const auto base_hp = fresh(ours == kRed ? snapshot.game.red_base_hp : snapshot.game.blue_base_hp);
@@ -567,18 +545,14 @@ namespace rm_terminal
         const std::vector<NextCard> all = next_candidates(snapshot, now < base_hit_until_, buffs);
         const std::vector<NextCard> ranked = rank_next(all, count);
 
-        const auto present = [&all](const NextCard& card)
-        {
-            return std::any_of(all.begin(), all.end(), [&card](const NextCard& c)
-                               { return same_card(c, card); });
+        const auto present = [&all](const NextCard& card) { return std::any_of(all.begin(), all.end(), [&card](const NextCard& c) { return same_card(c, card);
+                                                            });
         };
-        const bool stale = std::any_of(shown_.begin(), shown_.end(), [&](const NextCard& card)
-                                       { return !present(card); });
+        const bool stale = std::any_of(shown_.begin(), shown_.end(), [&](const NextCard& card) { return !present(card);
+        });
         const bool heal = lists_heal(all);
-        const bool preempt =
-            !ranked.empty() && !shown_.empty() && card_rank(ranked.front(), heal) < card_rank(shown_.front(), heal);
-        const bool same_set = ranked.size() == shown_.size() &&
-                              std::equal(ranked.begin(), ranked.end(), shown_.begin(), same_card);
+        const bool preempt = !ranked.empty() && !shown_.empty() && card_rank(ranked.front(), heal) < card_rank(shown_.front(), heal);
+        const bool same_set = ranked.size() == shown_.size() && std::equal(ranked.begin(), ranked.end(), shown_.begin(), same_card);
         if (same_set || (!stale && !preempt && !shown_.empty() && now - shown_at_ < dwell_ms && shown_.size() >= std::min(count, ranked.size())))
         {
             // 同一件事的数字照常更新。
@@ -593,17 +567,6 @@ namespace rm_terminal
         return shown_;
     }
 
-    QStringList next_step_phrases()
-    {
-        return {QStringLiteral("打敌方基地"), QStringLiteral("先补弹再打基地"), QStringLiteral("敌方在偷堡垒，回防"),
-                QStringLiteral("基地被攻击，回防"), QStringLiteral("血量低，远程回血"), QStringLiteral("血量低，先补血"),
-                QStringLiteral("弹少，先补弹"), QStringLiteral("去工作台装发射机构"), QStringLiteral("打一发验证弹"),
-                QStringLiteral("打敌方前哨站"), QStringLiteral("集火残血敌人"), QStringLiteral("去开能量机关"),
-                QStringLiteral("新的装配难度开放，去装配"),
-                QStringLiteral("阵地被敌方临时控制，回防"), QStringLiteral("让开五秒，等前哨站重建再抢回来"),
-                QStringLiteral("守住临时阵地"), QStringLiteral("控制度落后，去占阵地"),
-                QStringLiteral("现在结束就赢，守住"), QStringLiteral("现在结束就输，去占区"),
-                QStringLiteral("现在打平，去占区")};
-    }
+    QStringList next_step_phrases() { return {QStringLiteral("打敌方基地"), QStringLiteral("先补弹再打基地"), QStringLiteral("敌方在偷堡垒，回防"), QStringLiteral("基地被攻击，回防"), QStringLiteral("血量低，远程回血"), QStringLiteral("血量低，先补血"), QStringLiteral("弹少，先补弹"), QStringLiteral("去工作台装发射机构"), QStringLiteral("打一发验证弹"), QStringLiteral("打敌方前哨站"), QStringLiteral("集火残血敌人"), QStringLiteral("去开能量机关"), QStringLiteral("新的装配难度开放，去装配"), QStringLiteral("阵地被敌方临时控制，回防"), QStringLiteral("让开五秒，等前哨站重建再抢回来"), QStringLiteral("守住临时阵地"), QStringLiteral("控制度落后，去占阵地"), QStringLiteral("现在结束就赢，守住"), QStringLiteral("现在结束就输，去占区"), QStringLiteral("现在打平，去占区")}; }
 
 } // namespace rm_terminal

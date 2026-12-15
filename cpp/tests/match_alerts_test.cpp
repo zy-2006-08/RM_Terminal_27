@@ -21,8 +21,7 @@ namespace
         ++failures;
     }
 
-    template <class T>
-    void set(rm_terminal::Field<T>& field, T value)
+    template <class T> void set(rm_terminal::Field<T>& field, T value)
     {
         field.value = value;
         field.quality = rm_terminal::Quality::Valid;
@@ -94,8 +93,7 @@ namespace
         rm_terminal::MatchAlertSettings settings;
         settings.control_gap = 30;
         auto alerts = red_alerts(settings);
-        const auto at = [&](std::uint32_t mine, std::uint32_t theirs, rm_terminal::MonotonicMs now)
-        {
+        const auto at = [&](std::uint32_t mine, std::uint32_t theirs, rm_terminal::MonotonicMs now) {
             auto snapshot = in_match(100);
             set(snapshot.game.red_control_points, mine);
             set(snapshot.game.blue_control_points, theirs);
@@ -135,22 +133,19 @@ namespace
         // 进程启动时比赛已经进行到 3:20:不能补报 3:00 的大能量机关。
         auto late = red_alerts(commander);
         check(late.observe(in_match(200), 0).empty(), "joining mid-match does not backfill");
-        check(count(late.observe(in_match(255), 1000), AlertKind::Energy) == 1,
-              "the next point after joining still fires");
+        check(count(late.observe(in_match(255), 1000), AlertKind::Energy) == 1, "the next point after joining still fires");
         // 时钟一下跳过很多(模拟器跳转):只报刚越过 5 秒内的点。
         auto jump = red_alerts(commander);
         jump.observe(in_match(100), 0);
         const auto out = jump.observe(in_match(243), 1000);
-        check(count(out, AlertKind::Energy) == 0 && count(out, AlertKind::DartGate) == 1,
-              "a jump only reports points within the last 5 s");
+        check(count(out, AlertKind::Energy) == 0 && count(out, AlertKind::DartGate) == 1, "a jump only reports points within the last 5 s");
     }
 
     void dart_gate_quiet_once_our_darts_are_spent()
     {
         rm_terminal::MatchAlertSettings commander;
         commander.role = rm_terminal::Role::Commander;
-        const auto heard = [&](std::uint32_t red_hits, std::uint32_t blue_hits)
-        {
+        const auto heard = [&](std::uint32_t red_hits, std::uint32_t blue_hits) {
             auto alerts = red_alerts(commander);
             alerts.observe(preparing(), 0);
             int n = 0;
@@ -169,8 +164,7 @@ namespace
 
     void alerts_follow_the_seat()
     {
-        const auto heard = [](rm_terminal::Role role, AlertKind kind)
-        {
+        const auto heard = [](rm_terminal::Role role, AlertKind kind) {
             rm_terminal::MatchAlertSettings settings;
             settings.role = role;
             auto alerts = red_alerts(settings);
@@ -209,31 +203,26 @@ namespace
         set<std::int32_t>(snapshot.game.blue_fortress_activation_sec, 3);
         check(count(alerts.observe(snapshot, 100), AlertKind::Fortress) == 0, "our own activation is quiet");
         set<std::int32_t>(snapshot.game.red_fortress_activation_sec, 1);
-        check(count(alerts.observe(snapshot, 250), AlertKind::Fortress) == 1,
-              "the enemy starting on our fortress fires once");
+        check(count(alerts.observe(snapshot, 250), AlertKind::Fortress) == 1, "the enemy starting on our fortress fires once");
         set<std::int32_t>(snapshot.game.red_fortress_activation_sec, 5);
         check(count(alerts.observe(snapshot, 500), AlertKind::Fortress) == 0, "the timer running is not news");
         set<std::int32_t>(snapshot.game.red_fortress_activation_sec, 0);
         check(count(alerts.observe(snapshot, 750), AlertKind::Fortress) == 0, "the enemy leaving is quiet");
         set<std::int32_t>(snapshot.game.red_fortress_activation_sec, 2);
-        check(count(alerts.observe(snapshot, 1000), AlertKind::Fortress) == 1,
-              "a new activation after a break fires again");
+        check(count(alerts.observe(snapshot, 1000), AlertKind::Fortress) == 1, "a new activation after a break fires again");
 
         set<std::uint32_t>(snapshot.game.red_base_hp, 4900u);
         check(count(alerts.observe(snapshot, 2000), AlertKind::BaseAttacked) == 1, "base took damage");
         set<std::uint32_t>(snapshot.game.red_base_hp, 4800u);
-        check(count(alerts.observe(snapshot, 5000), AlertKind::BaseAttacked) == 0,
-              "more damage within 10 s stays quiet");
+        check(count(alerts.observe(snapshot, 5000), AlertKind::BaseAttacked) == 0, "more damage within 10 s stays quiet");
         set<std::uint32_t>(snapshot.game.red_base_hp, 4700u);
-        check(count(alerts.observe(snapshot, 12500), AlertKind::BaseAttacked) == 1,
-              "damage after the quiet window alerts again");
+        check(count(alerts.observe(snapshot, 12500), AlertKind::BaseAttacked) == 1, "damage after the quiet window alerts again");
     }
 
     // 偷堡垒的那台 100% 易伤,我方基地护甲已经展开时就没有了(规则 5.6.4.9)。
     void fortress_thief_text()
     {
-        const auto banner_of = [](const std::vector<rm_terminal::MatchAlert>& out)
-        {
+        const auto banner_of = [](const std::vector<rm_terminal::MatchAlert>& out) {
             for (const auto& alert : out)
                 if (alert.kind == AlertKind::Fortress)
                     return alert.banner;
@@ -246,8 +235,7 @@ namespace
         alerts.observe(snapshot, 0);
         set<std::int32_t>(snapshot.game.red_fortress_activation_sec, 1);
         const QString exposed = banner_of(alerts.observe(snapshot, 250));
-        check(exposed.startsWith(QStringLiteral("敌方在激活我方堡垒")) && exposed.contains(QStringLiteral("易伤100%")),
-              "armor not deployed: the thief is 100% vulnerable");
+        check(exposed.startsWith(QStringLiteral("敌方在激活我方堡垒")) && exposed.contains(QStringLiteral("易伤100%")), "armor not deployed: the thief is 100% vulnerable");
 
         auto deployed = red_alerts();
         set<std::uint32_t>(snapshot.game.red_base_status, 2u);
@@ -287,8 +275,7 @@ namespace
         snapshot.map_robots = {radar_robot(103, 14.1, 7.0)};
         check(intrusion_banner(alerts.observe(snapshot, 1500)).isEmpty(), "within 0.3 m of the midline: not yet");
         snapshot.map_robots = {radar_robot(103, 13.2, 7.2)};
-        check(intrusion_banner(alerts.observe(snapshot, 2000)) == QStringLiteral("敌方 3 号步兵从中央高地坡进入我方半场"),
-              "crossing the middle band is the central highland");
+        check(intrusion_banner(alerts.observe(snapshot, 2000)) == QStringLiteral("敌方 3 号步兵从中央高地坡进入我方半场"), "crossing the middle band is the central highland");
         snapshot.map_robots = {radar_robot(103, 13.9, 7.2)};
         alerts.observe(snapshot, 2500);
         snapshot.map_robots = {radar_robot(103, 14.5, 7.2)};
@@ -300,15 +287,13 @@ namespace
         snapshot.map_robots = {radar_robot(104, 15.5, 1.0)};
         alerts.observe(snapshot, 5000);
         snapshot.map_robots = {radar_robot(104, 12.8, 1.2)};
-        check(intrusion_banner(alerts.observe(snapshot, 5800)) == QStringLiteral("敌方 4 号步兵从隧道进入我方半场"),
-              "crossing at the bottom end is the tunnel");
+        check(intrusion_banner(alerts.observe(snapshot, 5800)) == QStringLiteral("敌方 4 号步兵从隧道进入我方半场"), "crossing at the bottom end is the tunnel");
 
         // 雷达跟丢了 5 秒,再看到就已经在我方半场:不写来路。
         snapshot.map_robots = {radar_robot(101, 16.0, 7.0)};
         alerts.observe(snapshot, 6000);
         snapshot.map_robots = {radar_robot(101, 10.0, 7.0)};
-        check(intrusion_banner(alerts.observe(snapshot, 11000)) == QStringLiteral("敌方 1 号重装进入我方半场"),
-              "lost track: no route");
+        check(intrusion_banner(alerts.observe(snapshot, 11000)) == QStringLiteral("敌方 1 号重装进入我方半场"), "lost track: no route");
 
         // 雷达情报里我方公路上方的跨越点有车:以它为准。
         snapshot.map_robots = {radar_robot(107, 16.0, 7.0)};
@@ -317,8 +302,7 @@ namespace
         snapshot.radar_intel.emplace();
         snapshot.radar_intel->field_fresh = true;
         snapshot.radar_intel->crossings = 1u << 3;
-        check(intrusion_banner(alerts.observe(snapshot, 12500)) == QStringLiteral("敌方 7 号哨兵从起伏路段进入我方半场"),
-              "radar crossing bits win over the position guess");
+        check(intrusion_banner(alerts.observe(snapshot, 12500)) == QStringLiteral("敌方 7 号哨兵从起伏路段进入我方半场"), "radar crossing bits win over the position guess");
 
         // 一直在我方半场里、从没见它在自己那半场:不报。
         auto fresh_start = red_alerts();
@@ -333,27 +317,19 @@ namespace
         using rm_terminal::zone_at;
         check(zone_at({2.46, 7.5}, 1) == FieldZone::BaseBuff, "red base buff");
         check(zone_at({25.54, 7.5}, 2) == FieldZone::BaseBuff && !zone_at({25.54, 7.5}, 1), "blue base is blue's only");
-        check(zone_at({6.57, 7.5}, 1) == FieldZone::Fortress && zone_at({21.43, 7.5}, 2) == FieldZone::Fortress,
-              "fortress on both sides");
-        check(zone_at({10.6, 7.5}, 1) == FieldZone::CentralHighland && zone_at({17.4, 7.5}, 2) == FieldZone::CentralHighland,
-              "central highland strips");
-        check(zone_at({1.0, 1.0}, 1) == FieldZone::SupplyZone && zone_at({27.0, 14.0}, 2) == FieldZone::SupplyZone,
-              "supply zones in the corners");
+        check(zone_at({6.57, 7.5}, 1) == FieldZone::Fortress && zone_at({21.43, 7.5}, 2) == FieldZone::Fortress, "fortress on both sides");
+        check(zone_at({10.6, 7.5}, 1) == FieldZone::CentralHighland && zone_at({17.4, 7.5}, 2) == FieldZone::CentralHighland, "central highland strips");
+        check(zone_at({1.0, 1.0}, 1) == FieldZone::SupplyZone && zone_at({27.0, 14.0}, 2) == FieldZone::SupplyZone, "supply zones in the corners");
         check(zone_at({1.4, 12.2}, 1) == FieldZone::HighPoint, "red high point");
-        check(zone_at({14.0, 7.5}, 1) == FieldZone::AssemblyZone && zone_at({14.0, 7.5}, 2) == FieldZone::AssemblyZone,
-              "assembly zone is shared");
+        check(zone_at({14.0, 7.5}, 1) == FieldZone::AssemblyZone && zone_at({14.0, 7.5}, 2) == FieldZone::AssemblyZone, "assembly zone is shared");
         check(!zone_at({14.0, 3.0}, 1), "the middle of the road is nobody's zone");
-        check(rm_terminal::route_at_midline(7.5) == rm_terminal::FieldRoute::Highland &&
-                  rm_terminal::route_at_midline(1.0) == rm_terminal::FieldRoute::Tunnel &&
-                  rm_terminal::route_at_midline(14.0) == rm_terminal::FieldRoute::Tunnel,
-              "midline bands");
+        check(rm_terminal::route_at_midline(7.5) == rm_terminal::FieldRoute::Highland && rm_terminal::route_at_midline(1.0) == rm_terminal::FieldRoute::Tunnel && rm_terminal::route_at_midline(14.0) == rm_terminal::FieldRoute::Tunnel, "midline bands");
     }
 
     void enemy_low_hp_per_robot()
     {
         auto alerts = red_alerts();
-        const auto with_hp = [](std::uint32_t id, std::uint32_t faction, std::uint32_t hp)
-        {
+        const auto with_hp = [](std::uint32_t id, std::uint32_t faction, std::uint32_t hp) {
             auto snapshot = in_match(120);
             rm_terminal::RobotHealth robot;
             robot.id = rm_terminal::RobotId{id};
@@ -366,14 +342,11 @@ namespace
         auto out = alerts.observe(with_hp(103, 2, 40), 0);
         check(count(out, AlertKind::EnemyLowHp) == 1, "enemy at 20% alerts");
         check(!out.empty() && out[0].speech == QStringLiteral("敌方3号步兵残血"), "speech names the robot");
-        check(count(alerts.observe(with_hp(103, 2, 30), 250), AlertKind::EnemyLowHp) == 0,
-              "dropping further stays quiet");
-        check(count(alerts.observe(with_hp(3, 1, 10), 500), AlertKind::EnemyLowHp) == 0,
-              "our own low robot is not an enemy alert");
+        check(count(alerts.observe(with_hp(103, 2, 30), 250), AlertKind::EnemyLowHp) == 0, "dropping further stays quiet");
+        check(count(alerts.observe(with_hp(3, 1, 10), 500), AlertKind::EnemyLowHp) == 0, "our own low robot is not an enemy alert");
         alerts.observe(with_hp(103, 2, 0), 750);
         alerts.observe(with_hp(103, 2, 200), 1000);
-        check(count(alerts.observe(with_hp(103, 2, 45), 1250), AlertKind::EnemyLowHp) == 1,
-              "after dying and respawning a new low-HP episode alerts");
+        check(count(alerts.observe(with_hp(103, 2, 45), 1250), AlertKind::EnemyLowHp) == 1, "after dying and respawning a new low-HP episode alerts");
     }
 
     void kind_names_and_phrases()
@@ -381,16 +354,12 @@ namespace
         for (const QString& name : rm_terminal::alert_kind_names())
         {
             bool known = false;
-            for (const auto kind : {AlertKind::OutpostTemp, AlertKind::ControlBehind, AlertKind::Fortress,
-                                    AlertKind::DartGate, AlertKind::Energy,
-                                    AlertKind::EnemyLowHp, AlertKind::BaseAttacked, AlertKind::Intrusion})
+            for (const auto kind : {AlertKind::OutpostTemp, AlertKind::ControlBehind, AlertKind::Fortress, AlertKind::DartGate, AlertKind::Energy, AlertKind::EnemyLowHp, AlertKind::BaseAttacked, AlertKind::Intrusion})
                 known = known || rm_terminal::alert_kind_name(kind) == name;
             check(known, "every config kind name maps to an alert kind");
         }
         const auto phrases = rm_terminal::match_alert_phrases();
-        check(phrases.contains(QStringLiteral("控制度落后了")) &&
-                  phrases.contains(QStringLiteral("敌方7号哨兵残血")),
-              "every speech line is in the pre-synthesis list");
+        check(phrases.contains(QStringLiteral("控制度落后了")) && phrases.contains(QStringLiteral("敌方7号哨兵残血")), "every speech line is in the pre-synthesis list");
     }
 
     void banner_queue_orders_and_expires()

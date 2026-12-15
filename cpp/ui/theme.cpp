@@ -46,8 +46,7 @@ namespace rm_terminal::theme
                     const QChar c = text.at(j);
                     if (latin)
                     {
-                        const bool joiner = (c == QLatin1Char('.') || c == QLatin1Char(':') || c == QLatin1Char('/')) &&
-                                            j + 1 < text.size() && is_latin(text.at(j + 1));
+                        const bool joiner = (c == QLatin1Char('.') || c == QLatin1Char(':') || c == QLatin1Char('/')) && j + 1 < text.size() && is_latin(text.at(j + 1));
                         if (!(is_latin(c) || joiner || c == QLatin1Char('%')))
                             break;
                     }
@@ -70,14 +69,7 @@ namespace rm_terminal::theme
 
     } // namespace
 
-    QString css(const QColor& colour)
-    {
-        return QStringLiteral("rgba(%1,%2,%3,%4)")
-            .arg(colour.red())
-            .arg(colour.green())
-            .arg(colour.blue())
-            .arg(colour.alpha());
-    }
+    QString css(const QColor& colour) { return QStringLiteral("rgba(%1,%2,%3,%4)").arg(colour.red()).arg(colour.green()).arg(colour.blue()).arg(colour.alpha()); }
 
     QString numericFamily() { return QStringLiteral("Barlow Semi Condensed"); }
 
@@ -97,8 +89,7 @@ namespace rm_terminal::theme
             return;
         done = true;
         for (const char* face : {"Regular", "Medium", "SemiBold", "Bold"})
-            QFontDatabase::addApplicationFont(
-                QStringLiteral(":/fonts/BarlowSemiCondensed-%1.ttf").arg(QLatin1String(face)));
+            QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/BarlowSemiCondensed-%1.ttf").arg(QLatin1String(face)));
     }
 
     QFont numericPx(int pixel_size, int weight)
@@ -131,13 +122,9 @@ namespace rm_terminal::theme
         return std::clamp(std::min(by_width, by_height), minimum, maximum);
     }
 
-    int scaledPx(qreal design_px, qreal scale, int minimum)
-    {
-        return std::max(minimum, static_cast<int>(std::lround(design_px * scale)));
-    }
+    int scaledPx(qreal design_px, qreal scale, int minimum) { return std::max(minimum, static_cast<int>(std::lround(design_px * scale))); }
 
-    int fitFontPx(const QString& text, int wanted_px, int floor_px, qreal width,
-                  const std::function<QFont(int)>& make_font)
+    int fitFontPx(const QString& text, int wanted_px, int floor_px, qreal width, const std::function<QFont(int)>& make_font)
     {
         int size = std::max(wanted_px, floor_px);
         while (size > floor_px && QFontMetricsF(make_font(size)).horizontalAdvance(text) > width)
@@ -152,10 +139,7 @@ namespace rm_terminal::theme
         return font;
     }
 
-    QFont labelFont(int point_size, bool bold)
-    {
-        return makeFont(labelFamily(), point_size, bold, QFont::SansSerif);
-    }
+    QFont labelFont(int point_size, bool bold) { return makeFont(labelFamily(), point_size, bold, QFont::SansSerif); }
 
     QColor healthColor(double ratio)
     {
@@ -205,8 +189,7 @@ namespace rm_terminal::theme
         return path;
     }
 
-    void paintGlass(QPainter& painter, const QRectF& box, qreal cut, bool mirrored, const QColor& fill,
-                    const QColor& stroke, bool highlight)
+    void paintGlass(QPainter& painter, const QRectF& box, qreal cut, bool mirrored, const QColor& fill, const QColor& stroke, bool highlight)
     {
         const QRectF inner = box.adjusted(0.5, 0.5, -0.5, -0.5);
         const QPainterPath shape = chamferPath(inner, cut, mirrored);
@@ -301,8 +284,7 @@ namespace rm_terminal::theme
         return width;
     }
 
-    qreal paintMixedText(QPainter& painter, const QRectF& box, Qt::Alignment alignment, const QString& text,
-                         const QFont& label, const QFont& number, const QColor& colour)
+    qreal paintMixedText(QPainter& painter, const QRectF& box, Qt::Alignment alignment, const QString& text, const QFont& label, const QFont& number, const QColor& colour)
     {
         const qreal total = mixedTextWidth(text, label, number);
         const QFontMetricsF label_metrics(label);
@@ -334,8 +316,7 @@ namespace rm_terminal::theme
         return total;
     }
 
-    void paintMetalText(QPainter& painter, const QRectF& box, const QString& text, int pixel_size,
-                        Qt::Alignment alignment, bool italic)
+    void paintMetalText(QPainter& painter, const QRectF& box, const QString& text, int pixel_size, Qt::Alignment alignment, bool italic)
     {
         if (text.isEmpty())
             return;
@@ -385,8 +366,7 @@ namespace rm_terminal::theme
                 return entry.image;
 
         const qreal dpr = std::max<qreal>(1.0, device_pixel_ratio);
-        QImage image(static_cast<int>(std::ceil(size.width() * dpr)), static_cast<int>(std::ceil(size.height() * dpr)),
-                     QImage::Format_ARGB32_Premultiplied);
+        QImage image(static_cast<int>(std::ceil(size.width() * dpr)), static_cast<int>(std::ceil(size.height() * dpr)), QImage::Format_ARGB32_Premultiplied);
         image.setDevicePixelRatio(dpr);
         const qreal w = size.width();
         const qreal h = size.height();
@@ -398,8 +378,7 @@ namespace rm_terminal::theme
             painter.fillRect(QRectF(0, 0, w, h), base);
             // CSS radial-gradient(rx ry at cx cy, colour, transparent 70%):单位圆的渐变按椭圆
             // 半径拉伸后平移到圆心。透明端用同一个颜色、alpha 为 0,插值才不会发灰。
-            const auto glow = [&](qreal cx, qreal cy, qreal rx, qreal ry, const QColor& colour, qreal clear_at)
-            {
+            const auto glow = [&](qreal cx, qreal cy, qreal rx, qreal ry, const QColor& colour, qreal clear_at) {
                 QRadialGradient gradient(QPointF(0, 0), 1.0);
                 QColor clear = colour;
                 clear.setAlpha(0);
@@ -438,8 +417,7 @@ namespace rm_terminal::theme
                 hash = (hash ^ (hash >> 13)) * 1274126177u;
                 const int delta = static_cast<int>((hash >> 16) % 3) - 1;
                 const QRgb p = line[x];
-                line[x] = qRgb(std::clamp(qRed(p) + delta, 0, 255), std::clamp(qGreen(p) + delta, 0, 255),
-                               std::clamp(qBlue(p) + delta, 0, 255));
+                line[x] = qRgb(std::clamp(qRed(p) + delta, 0, 255), std::clamp(qGreen(p) + delta, 0, 255), std::clamp(qBlue(p) + delta, 0, 255));
             }
         }
         if (cache.size() >= 3)
@@ -448,9 +426,7 @@ namespace rm_terminal::theme
         return image;
     }
 
-    QString styleSheet()
-    {
-        return QStringLiteral(R"(
+    QString styleSheet() { return QStringLiteral(R"(
 QLabel {
     color: %1;
     background: transparent;
@@ -580,10 +556,6 @@ QHeaderView::section {
     border-bottom: 1px solid %3;
     padding: 4px 6px;
 }
-)")
-            .arg(css(kTextPrimary), css(kTextSecondary), css(kBorder), css(kBorderBright), css(kOverlay),
-                 css(QColor(10, 16, 28)), css(kChip), css(kTextMuted), css(QColor(64, 170, 230, 107)))
-            .arg(css(kCyan));
-    }
+)").arg(css(kTextPrimary), css(kTextSecondary), css(kBorder), css(kBorderBright), css(kOverlay), css(QColor(10, 16, 28)), css(kChip), css(kTextMuted), css(QColor(64, 170, 230, 107))).arg(css(kCyan)); }
 
 } // namespace rm_terminal::theme

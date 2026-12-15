@@ -21,21 +21,17 @@ namespace rm_terminal
     // 从中间切断,后者必须立刻安静。
     enum class ReminderCancellation
     {
-        None,
-        Pending,
-        All
-    };
+        None, Pending, All };
 
     enum class ReminderStatus
     {
-        Disabled,            // 总开关关闭
-        Idle,                // 不在比赛中
+        Disabled, // 总开关关闭
+        Idle, // 不在比赛中
         WaitingForCountdown, // 已进入比赛,但还没拿到属于这一局的倒计时
-        WaitingForPause,     // 缺暂停信息,不猜测「未暂停」
-        Suspended,           // 断线/字段失效后保守暂停本局提醒
+        WaitingForPause, // 缺暂停信息,不猜测「未暂停」
+        Suspended, // 断线/字段失效后保守暂停本局提醒
         ContinuityUncertain, // 倒计时回升,无法确认是否换局
-        Paused,
-        Active,
+        Paused, Active,
     };
 
     // 一次观察的全部输入。全部显式传入而不从全局读取:调度器因此可以被确定性地

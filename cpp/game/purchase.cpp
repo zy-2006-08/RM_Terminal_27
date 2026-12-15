@@ -67,10 +67,7 @@ namespace rm_terminal
 
     Caliber own_caliber(const SelfCommandView& view) { return view.infantry ? Caliber::Small : Caliber::Large; }
 
-    QString caliber_text(Caliber caliber)
-    {
-        return caliber == Caliber::Small ? QStringLiteral("17mm") : QStringLiteral("42mm");
-    }
+    QString caliber_text(Caliber caliber) { return caliber == Caliber::Small ? QStringLiteral("17mm") : QStringLiteral("42mm"); }
 
     std::uint32_t remote_ammo_rounds(Caliber caliber) { return caliber == Caliber::Small ? 100 : 10; }
 
@@ -101,8 +98,7 @@ namespace rm_terminal
         if (!view.max_hp || !view.logistics)
             return std::nullopt;
         // 1e-9:0.6 不是精确的二进制小数,别让 200 × 0.6 落成 119。
-        const auto amount =
-            static_cast<std::uint32_t>(std::floor(*view.max_hp * kRemoteHealFraction * *view.logistics + 1e-9));
+        const auto amount = static_cast<std::uint32_t>(std::floor(*view.max_hp * kRemoteHealFraction * *view.logistics + 1e-9));
         if (!view.hp)
             return amount;
         const std::uint32_t room = *view.max_hp > *view.hp ? *view.max_hp - *view.hp : 0;
@@ -119,8 +115,7 @@ namespace rm_terminal
         offer.cmd_type = caliber == Caliber::Small ? kBuy17 : kBuy42;
         offer.param = rounds;
         offer.question = QStringLiteral("此次兑换将消耗 %1 金币，请确认是否兑换").arg(offer.cost);
-        offer.reason = [&]() -> QString
-        {
+        offer.reason = [&]() -> QString {
             if (caliber != own_caliber(view))
                 return wrong_caliber(caliber);
             if (QString block = match_block(view, link_up); !block.isEmpty())
@@ -152,12 +147,8 @@ namespace rm_terminal
         offer.cmd_type = kRemoteAmmo;
         // 协议没写远程补弹的 param 是什么。补给区兑换填的是发数,这里也填一份的发数,要连真服务器确认。
         offer.param = offer.rounds;
-        offer.question = QStringLiteral("是否消耗 %1 金币，兑换 %2 发 %3 弹丸？")
-                             .arg(offer.cost)
-                             .arg(offer.rounds)
-                             .arg(caliber_text(caliber));
-        offer.reason = [&]() -> QString
-        {
+        offer.question = QStringLiteral("是否消耗 %1 金币，兑换 %2 发 %3 弹丸？").arg(offer.cost).arg(offer.rounds).arg(caliber_text(caliber));
+        offer.reason = [&]() -> QString {
             if (caliber != own_caliber(view))
                 return wrong_caliber(caliber);
             if (QString block = match_block(view, link_up); !block.isEmpty())
@@ -180,11 +171,8 @@ namespace rm_terminal
         offer.cmd_type = kRemoteHeal;
         offer.cost = view.remaining ? remote_heal_cost(*view.remaining) : 0;
         offer.heal = remote_heal_amount(view).value_or(0);
-        offer.question = offer.heal > 0
-                             ? QStringLiteral("是否消耗 %1 金币，兑换回血（回 %2 血）？").arg(offer.cost).arg(offer.heal)
-                             : QStringLiteral("是否消耗 %1 金币，兑换回血？").arg(offer.cost);
-        offer.reason = [&]() -> QString
-        {
+        offer.question = offer.heal > 0 ? QStringLiteral("是否消耗 %1 金币，兑换回血（回 %2 血）？").arg(offer.cost).arg(offer.heal) : QStringLiteral("是否消耗 %1 金币，兑换回血？").arg(offer.cost);
+        offer.reason = [&]() -> QString {
             if (QString block = match_block(view, link_up); !block.isEmpty())
                 return block;
             if (QString block = remote_block(view, view.can_remote_heal); !block.isEmpty())
@@ -199,8 +187,7 @@ namespace rm_terminal
         return offer;
     }
 
-    PurchaseOffer purchase_offer(PurchaseKind kind, Caliber caliber, std::uint32_t rounds, const SelfCommandView& view,
-                                 bool link_up)
+    PurchaseOffer purchase_offer(PurchaseKind kind, Caliber caliber, std::uint32_t rounds, const SelfCommandView& view, bool link_up)
     {
         switch (kind)
         {

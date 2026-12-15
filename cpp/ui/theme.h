@@ -28,11 +28,11 @@ namespace rm_terminal::theme
     inline const QColor kVoidDeep(4, 6, 11);
 
     // Glass layers, translucent on purpose.
-    inline const QColor kSurface(16, 26, 44, 153);      // panel
+    inline const QColor kSurface(16, 26, 44, 153); // panel
     inline const QColor kSurfaceRaised(40, 58, 90, 97); // button
-    inline const QColor kChip(12, 20, 34, 168);         // status chip
-    inline const QColor kRow(30, 44, 70, 102);          // roster row
-    inline const QColor kTile(255, 255, 255, 9);        // tile inside a panel
+    inline const QColor kChip(12, 20, 34, 168); // status chip
+    inline const QColor kRow(30, 44, 70, 102); // roster row
+    inline const QColor kTile(255, 255, 255, 9); // tile inside a panel
     inline const QColor kBorder(150, 180, 230, 41);
     inline const QColor kRowBorder(150, 180, 230, 26);
     inline const QColor kBorderBright(160, 196, 255, 82);
@@ -97,15 +97,13 @@ namespace rm_terminal::theme
 
     // 一块面板只有一个缩放系数:实际尺寸 ÷ 设计尺寸,宽高各算一遍取小的那个 —— 放大时
     // 窄的那一边才不会溢出。操作手把面板拖大就放大、拖小就缩小,字号、块高、间距都乘它。
-    qreal paneScale(const QSizeF& actual, const QSizeF& design, qreal minimum = 0.7,
-                    qreal maximum = kMaxPaneScale);
+    qreal paneScale(const QSizeF& actual, const QSizeF& design, qreal minimum = 0.7, qreal maximum = kMaxPaneScale);
     // 设计稿上的像素值乘上系数,四舍五入,至少 minimum 像素。
     int scaledPx(qreal design_px, qreal scale, int minimum = 1);
 
     // 字号从 wanted 往下缩到这段文字画得进 width 为止,最低 floor_px。先缩字、再由调用方
     // 决定省略:省略号是最后一招,一句话被切掉一半比小一号的字难读得多。
-    int fitFontPx(const QString& text, int wanted_px, int floor_px, qreal width,
-                  const std::function<QFont(int)>& make_font);
+    int fitFontPx(const QString& text, int wanted_px, int floor_px, qreal width, const std::function<QFont(int)>& make_font);
     // 旧接口:按点数指定。保留给还没改到的面板。
     QFont numericFont(int point_size, bool bold = false);
     QFont labelFont(int point_size, bool bold = false);
@@ -118,8 +116,7 @@ namespace rm_terminal::theme
     // 不镜像时切左上和右下;镜像(右侧那一列)切右上和左下。
     QPainterPath chamferPath(const QRectF& box, qreal cut, bool mirrored = false);
     // 一块玻璃:切角底、1 像素描边,可选顶边一道高光。描边落在半像素上,线才是实的。
-    void paintGlass(QPainter& painter, const QRectF& box, qreal cut, bool mirrored, const QColor& fill,
-                    const QColor& stroke, bool highlight = false);
+    void paintGlass(QPainter& painter, const QRectF& box, qreal cut, bool mirrored, const QColor& fill, const QColor& stroke, bool highlight = false);
     // 斜着的条(血条、控制度条、标题前的小竖条)。degrees 是 CSS skewX 的角度,绕中心斜切。
     QPainterPath skewBar(const QRectF& box, qreal degrees);
 
@@ -130,14 +127,12 @@ namespace rm_terminal::theme
 
     // 文字里的数字换成数字字体画:「兑换 50发 · 50金」里 50 用 Barlow,其余用黑体,
     // 数字两边各留 3 像素,字形不同的两种字挨着时不挤。返回画出的宽度。
-    qreal paintMixedText(QPainter& painter, const QRectF& box, Qt::Alignment alignment, const QString& text,
-                         const QFont& label, const QFont& number, const QColor& colour);
+    qreal paintMixedText(QPainter& painter, const QRectF& box, Qt::Alignment alignment, const QString& text, const QFont& label, const QFont& number, const QColor& colour);
     qreal mixedTextWidth(const QString& text, const QFont& label, const QFont& number);
 
     // 官方「前哨站」字样那种斜体金属字:上白下灰的竖向渐变(按 box 的高度铺),下面一道投影。
     // Barlow 没有斜体字形,斜体是切出来的。基地血量和「下一步」的排名数字用它。
-    void paintMetalText(QPainter& painter, const QRectF& box, const QString& text, int pixel_size,
-                        Qt::Alignment alignment = Qt::AlignCenter, bool italic = true);
+    void paintMetalText(QPainter& painter, const QRectF& box, const QString& text, int pixel_size, Qt::Alignment alignment = Qt::AlignCenter, bool italic = true);
 
     // 窗口背景:竖向渐变 + 三团径向光(上方正中最亮)+ 暗角,加一点抖动避免色带。
     // 按尺寸缓存。Dashboard 画整张,QML 面板画自己那一块(见 glass_items.h)。

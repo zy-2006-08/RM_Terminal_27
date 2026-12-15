@@ -8,10 +8,7 @@ namespace rm_terminal
         if (timeout <= 0 || max == 0)
             throw std::invalid_argument("positive video limits required");
     }
-    bool VideoReassembler::newer(uint16_t a, uint16_t b)
-    {
-        return a != b && static_cast<uint16_t>(a - b) < 0x8000;
-    }
+    bool VideoReassembler::newer(uint16_t a, uint16_t b) { return a != b && static_cast<uint16_t>(a - b) < 0x8000; }
     void VideoReassembler::drop(bool timeout)
     {
         if (!partial_)

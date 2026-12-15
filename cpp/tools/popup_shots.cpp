@@ -16,8 +16,7 @@ namespace
     constexpr int kWidth = 1440;
     constexpr int kHeight = 900;
 
-    template <typename T>
-    Field<T> present(T value)
+    template <typename T> Field<T> present(T value)
     {
         Field<T> field;
         field.value = value;
@@ -26,8 +25,7 @@ namespace
         return field;
     }
 
-    EventRecord event(std::int32_t id, std::uint32_t level, const char* text, MonotonicMs at,
-                      std::uint32_t faction, std::int32_t countdown)
+    EventRecord event(std::int32_t id, std::uint32_t level, const char* text, MonotonicMs at, std::uint32_t faction, std::int32_t countdown)
     {
         EventRecord record;
         record.event_id = id;
@@ -92,8 +90,7 @@ namespace
         }
     }
 
-    void shoot(Dashboard& dashboard, const Snapshot& snapshot, MonotonicMs now,
-               const QString& path, const char* label)
+    void shoot(Dashboard& dashboard, const Snapshot& snapshot, MonotonicMs now, const QString& path, const char* label)
     {
         dashboard.update(snapshot, nullptr, now);
         dashboard.show();
@@ -104,8 +101,7 @@ namespace
             return;
         }
         const QString body = popup_text(dashboard.popup(), std::nullopt).replace(QChar('\n'), QStringLiteral(" / "));
-        std::cout << label << " -> " << path.toStdString()
-                  << "  文案=[" << body.toStdString() << "]\n";
+        std::cout << label << " -> " << path.toStdString() << "  文案=[" << body.toStdString() << "]\n";
     }
 
 } // namespace
@@ -123,8 +119,8 @@ int main(int argc, char** argv)
     // dwell 窗口要求弹窗停留足够久才允许降级,所以每一枪都往后推 6 秒,
     // 否则后一个弹窗会被前一个压住,截出来全是同一张。
     MonotonicMs now = 1000;
-    const auto next = [&now]
-    { return now += 6000; };
+    const auto next = [&now] { return now += 6000;
+    };
 
     shoot(dashboard, live_match(), now, out + "/popup-0-healthy.png", "健康比赛(无弹窗)");
 

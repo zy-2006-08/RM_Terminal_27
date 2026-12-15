@@ -27,19 +27,15 @@ namespace
             for (std::uint32_t difficulty = 1; difficulty <= 4; ++difficulty)
             {
                 rm::AssemblyCommand parsed;
-                check(parsed.ParseFromString(encode_assembly(operation, difficulty)),
-                      "AssemblyCommand parses");
-                check(parsed.has_operation() && parsed.operation() == operation,
-                      "AssemblyCommand keeps operation");
-                check(parsed.has_difficulty() && parsed.difficulty() == difficulty,
-                      "AssemblyCommand keeps difficulty");
+                check(parsed.ParseFromString(encode_assembly(operation, difficulty)), "AssemblyCommand parses");
+                check(parsed.has_operation() && parsed.operation() == operation, "AssemblyCommand keeps operation");
+                check(parsed.has_difficulty() && parsed.difficulty() == difficulty, "AssemblyCommand keeps difficulty");
             }
         }
         // operation 0 带 difficulty 0 也要显式带上字段:少写字段和写 0 在服务器侧不同。
         rm::AssemblyCommand zero;
         check(zero.ParseFromString(encode_assembly(0, 0)), "AssemblyCommand parses with zeroes");
-        check(zero.has_difficulty() && zero.difficulty() == 0,
-              "AssemblyCommand writes difficulty explicitly even when zero");
+        check(zero.has_difficulty() && zero.difficulty() == 0, "AssemblyCommand writes difficulty explicitly even when zero");
     }
 
     void dart_round_trips_every_target()
@@ -51,13 +47,10 @@ namespace
                 const bool open = (flags & 1) != 0;
                 const bool launch = (flags & 2) != 0;
                 rm::DartCommand parsed;
-                check(parsed.ParseFromString(encode_dart(target, open, launch)),
-                      "DartCommand parses");
-                check(parsed.has_target_id() && parsed.target_id() == target,
-                      "DartCommand keeps target_id");
+                check(parsed.ParseFromString(encode_dart(target, open, launch)), "DartCommand parses");
+                check(parsed.has_target_id() && parsed.target_id() == target, "DartCommand keeps target_id");
                 check(parsed.has_open() && parsed.open() == open, "DartCommand keeps open");
-                check(parsed.has_launch_confirm() && parsed.launch_confirm() == launch,
-                      "DartCommand keeps launch_confirm");
+                check(parsed.has_launch_confirm() && parsed.launch_confirm() == launch, "DartCommand keeps launch_confirm");
             }
         }
     }
@@ -68,27 +61,23 @@ namespace
         {
             rm::SentryCtrlCommand parsed;
             check(parsed.ParseFromString(encode_sentry(id)), "SentryCtrlCommand parses");
-            check(parsed.has_command_id() && parsed.command_id() == id,
-                  "SentryCtrlCommand keeps command_id");
+            check(parsed.has_command_id() && parsed.command_id() == id, "SentryCtrlCommand keeps command_id");
         }
     }
 
     void sentry_costs_follow_the_rules()
     {
-        check(sentry_cost(7, 400, true) == 50u && sentry_cost(12, std::nullopt, true) == 50u,
-              "a posture switch costs the 50 intervention fee");
+        check(sentry_cost(7, 400, true) == 50u && sentry_cost(12, std::nullopt, true) == 50u, "a posture switch costs the 50 intervention fee");
         check(sentry_cost(9, 400, false) == 0u, "a semi-automatic sentry switches for free");
         check(sentry_cost(5, 400, true) == 50u, "a free revive still costs the fee");
-        check(sentry_cost(3, std::nullopt, true) == 200u && sentry_cost(3, 100, false) == 150u,
-              "remote 100 rounds: 150, plus 50 for an automatic sentry");
+        check(sentry_cost(3, std::nullopt, true) == 200u && sentry_cost(3, 100, false) == 150u, "remote 100 rounds: 150, plus 50 for an automatic sentry");
         check(sentry_cost(4, 420, true) == 100u, "remote heal at the start: 50 + 0 + 50");
         check(sentry_cost(4, 120, true) == 200u, "remote heal at 5:00 played: 50 + 100 + 50");
         check(!sentry_cost(4, std::nullopt, true), "no match time, no heal price");
         check(sentry_cost(6, 120, true) == 470u, "gold revive at 5:00 played: 5 x 80 + 20 + 50");
         check(sentry_cost(6, 420, false) == 20u, "gold revive at the start, semi-automatic: 20");
         check(!sentry_cost(1, 300, true), "supply-point ammo has no amount in the protocol");
-        check(sentry_mark_cost(true) == 50u && sentry_mark_cost(false) == 0u,
-              "a mark forwarded to an automatic sentry costs 50");
+        check(sentry_mark_cost(true) == 50u && sentry_mark_cost(false) == 0u, "a mark forwarded to an automatic sentry costs 50");
     }
 
     void common_round_trips_every_type()
@@ -100,8 +89,7 @@ namespace
                 rm::CommonCommand parsed;
                 check(parsed.ParseFromString(encode_common(type, param)), "CommonCommand parses");
                 check(parsed.has_cmd_type() && parsed.cmd_type() == type, "CommonCommand keeps cmd_type");
-                check(parsed.has_param() && parsed.param() == param,
-                      "CommonCommand writes param explicitly, zero included");
+                check(parsed.has_param() && parsed.param() == param, "CommonCommand writes param explicitly, zero included");
             }
         }
     }
@@ -113,8 +101,7 @@ namespace
             for (std::uint32_t chassis = 1; chassis <= 2; ++chassis)
             {
                 rm::RobotPerformanceSelectionCommand parsed;
-                check(parsed.ParseFromString(encode_performance(shooter, chassis)),
-                      "RobotPerformanceSelectionCommand parses");
+                check(parsed.ParseFromString(encode_performance(shooter, chassis)), "RobotPerformanceSelectionCommand parses");
                 check(parsed.has_shooter() && parsed.shooter() == shooter, "keeps shooter");
                 check(parsed.has_chassis() && parsed.chassis() == chassis, "keeps chassis");
                 // 写 0 就是替哨兵选了「自动控制」,步兵终端不能碰这个字段。
@@ -201,32 +188,26 @@ namespace
         EchoWatch timeout;
         timeout.sent(1000, 1, 7);
         check(timeout.update(2999, 7).status == EchoStatus::Pending, "pending just before the timeout");
-        check(timeout.update(3000, 7).status == EchoStatus::Unconfirmed,
-              "no change within 2000ms reads as unconfirmed");
-        check(echo_status_text(timeout.result()) == QStringLiteral("未确认"),
-              "unconfirmed renders as the Chinese label");
+        check(timeout.update(3000, 7).status == EchoStatus::Unconfirmed, "no change within 2000ms reads as unconfirmed");
+        check(echo_status_text(timeout.result()) == QStringLiteral("未确认"), "unconfirmed renders as the Chinese label");
 
         // 显式回显(哨兵):SentryCtrlResult 带 command_id 和 result_code。
         EchoWatch explicit_result;
         explicit_result.sent(1000, 7, 0);
-        check(explicit_result.applyResult(1200, 8, 0).status == EchoStatus::Pending,
-              "a result for another command id is ignored");
-        check(explicit_result.applyResult(1200, 7, 0).status == EchoStatus::Confirmed,
-              "a matching success confirms");
+        check(explicit_result.applyResult(1200, 8, 0).status == EchoStatus::Pending, "a result for another command id is ignored");
+        check(explicit_result.applyResult(1200, 7, 0).status == EchoStatus::Confirmed, "a matching success confirms");
 
         EchoWatch failure;
         failure.sent(1000, 6, 0);
         const EchoResult failed = failure.applyResult(1100, 6, 4);
         check(failed.status == EchoStatus::Failed && failed.code == 4, "a non-zero code fails");
-        check(echo_status_text(failed) == QStringLiteral("失败（码 4）"),
-              "failure renders its code");
+        check(echo_status_text(failed) == QStringLiteral("失败（码 4）"), "failure renders its code");
 
         // 超时后迟到的结果照样要收:操作手需要知道那条指令最终成了还是败了。
         EchoWatch late;
         late.sent(1000, 5, 0);
         check(late.update(4000, 0).status == EchoStatus::Unconfirmed, "times out first");
-        check(late.applyResult(4500, 5, 0).status == EchoStatus::Confirmed,
-              "a late success still confirms");
+        check(late.applyResult(4500, 5, 0).status == EchoStatus::Confirmed, "a late success still confirms");
 
         late.clear();
         check(late.result().status == EchoStatus::Idle, "clear returns to idle");

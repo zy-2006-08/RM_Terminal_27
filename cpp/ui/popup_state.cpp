@@ -18,8 +18,7 @@ namespace rm_terminal
         return 0;
     }
 
-    PopupStateMachine::PopupStateMachine(MonotonicMs min_visible_ms)
-        : min_visible_ms_(min_visible_ms < 0 ? 0 : min_visible_ms) {}
+    PopupStateMachine::PopupStateMachine(MonotonicMs min_visible_ms) : min_visible_ms_(min_visible_ms < 0 ? 0 : min_visible_ms) {}
 
     Popup PopupStateMachine::resolve(const PopupInputs& inputs)
     {
@@ -97,9 +96,7 @@ namespace rm_terminal
 
         // De-escalation is rate-limited, not blocked: hold the current popup until it
         // has been readable for min_visible_ms_, then take the lower-priority target.
-        const bool dwell_satisfied =
-            !shown_since_.has_value() ||
-            (timers_trustworthy && now - *shown_since_ >= min_visible_ms_);
+        const bool dwell_satisfied = !shown_since_.has_value() || (timers_trustworthy && now - *shown_since_ >= min_visible_ms_);
         if (!dwell_satisfied)
             return PopupDecision{current_, countdown_sec_};
 

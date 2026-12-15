@@ -16,8 +16,7 @@ namespace
         std::cout << "PASS " << name << '\n';
     }
 
-    template <class T>
-    Field<T> present(T value, Freshness freshness = Freshness::Fresh)
+    template <class T> Field<T> present(T value, Freshness freshness = Freshness::Fresh)
     {
         Field<T> field;
         field.value = value;
@@ -26,8 +25,7 @@ namespace
         return field;
     }
 
-    RobotHealth health(std::uint32_t id, std::uint32_t faction, std::uint32_t hp,
-                       std::uint32_t max_hp)
+    RobotHealth health(std::uint32_t id, std::uint32_t faction, std::uint32_t hp, std::uint32_t max_hp)
     {
         RobotHealth entry;
         entry.id = RobotId{id};
@@ -75,9 +73,7 @@ namespace
 
         check(model.red.cards[2].display_number == 4, "the third red slot is number 4");
         check(model.red.cards[2].robot_class == QStringLiteral("步兵"), "red 4 is infantry");
-        check(model.red.cards[3].display_number == 7 &&
-                  model.red.cards[3].robot_class == QStringLiteral("哨兵"),
-              "the last red slot is the sentry");
+        check(model.red.cards[3].display_number == 7 && model.red.cards[3].robot_class == QStringLiteral("哨兵"), "the last red slot is the sentry");
     }
 
     void blue_ids_are_displayed_without_the_internal_offset()
@@ -86,8 +82,7 @@ namespace
         const std::uint32_t expected_numbers[] = {1u, 3u, 4u, 7u};
         for (std::size_t i = 0; i < kTopBarSlotsPerSide; ++i)
         {
-            check(model.blue.cards[i].display_number == expected_numbers[i],
-                  "the blue slot displays its local number");
+            check(model.blue.cards[i].display_number == expected_numbers[i], "the blue slot displays its local number");
             check(model.blue.cards[i].id == expected_numbers[i] + 100, "the blue slot keeps the blue id");
         }
     }
@@ -108,8 +103,7 @@ namespace
         check(!model.red.cards[2].online, "the absent robot is not reported online");
         check(!model.red.cards[2].has_hp(), "the absent robot carries no HP");
         check(model.red.cards[2].display_number == 4, "the absent slot still holds its place");
-        check(model.red.cards[2].robot_class == QStringLiteral("步兵"),
-              "the absent slot still names its class so the position is identifiable");
+        check(model.red.cards[2].robot_class == QStringLiteral("步兵"), "the absent slot still names its class so the position is identifiable");
         check(model.red.cards[1].online && model.red.cards[3].online, "its neighbours are unaffected");
     }
 
@@ -118,10 +112,8 @@ namespace
     {
         const TopBarModel model = top_bar_model(full_field_snapshot());
         check(model.red.has_base_hp() && *model.red.base_hp == 1456, "red base HP is the base field");
-        check(model.blue.has_base_hp() && *model.blue.base_hp == 1417,
-              "blue base HP is present rather than missing");
-        check(*model.red.base_max_hp == 1500 && *model.blue.base_max_hp == 1500,
-              "both bases carry their maximum");
+        check(model.blue.has_base_hp() && *model.blue.base_hp == 1417, "blue base HP is present rather than missing");
+        check(*model.red.base_max_hp == 1500 && *model.blue.base_max_hp == 1500, "both bases carry their maximum");
     }
 
     // 规则手册 5.6.1、表 5-21:前哨站只有被打掉、重建时才换主人,牌子按主人上色。
@@ -133,16 +125,13 @@ namespace
         snapshot.game.red_outpost_zone = present<std::uint32_t>(3);
         snapshot.game.blue_outpost_zone = present<std::uint32_t>(1);
         const TopBarModel standing = top_bar_model(snapshot);
-        check(!standing.red.outpost_owned_by_blue,
-              "blue standing 5 s on a living red outpost is only temporary control: still red");
-        check(standing.blue.outpost_owned_by_blue,
-              "red standing 5 s on a living blue outpost is only temporary control: still blue");
+        check(!standing.red.outpost_owned_by_blue, "blue standing 5 s on a living red outpost is only temporary control: still red");
+        check(standing.blue.outpost_owned_by_blue, "red standing 5 s on a living blue outpost is only temporary control: still blue");
 
         snapshot.game.red_outpost_hp = present<std::uint32_t>(0);
         snapshot.game.red_outpost_zone = present<std::uint32_t>(1);
         const TopBarModel destroyed = top_bar_model(snapshot);
-        check(!destroyed.red.outpost_owned_by_blue,
-              "a destroyed red outpost under red temporary control is still red's");
+        check(!destroyed.red.outpost_owned_by_blue, "a destroyed red outpost under red temporary control is still red's");
 
         snapshot.game.red_outpost_hp = present<std::uint32_t>(500);
         snapshot.game.red_outpost_zone = present<std::uint32_t>(4);
@@ -151,8 +140,7 @@ namespace
 
         snapshot.game.red_outpost_zone = present<std::uint32_t>(1);
         const TopBarModel retaking = top_bar_model(snapshot);
-        check(retaking.red.outpost_owned_by_blue,
-              "red standing on the rebuilt outpost does not take it back yet");
+        check(retaking.red.outpost_owned_by_blue, "red standing on the rebuilt outpost does not take it back yet");
 
         snapshot.game.red_outpost_zone = present<std::uint32_t>(2);
         const TopBarModel retaken = top_bar_model(snapshot);
@@ -161,10 +149,8 @@ namespace
         snapshot.game.red_outpost_zone = present<std::uint32_t>(0);
         snapshot.game.blue_outpost_zone = Field<std::uint32_t>{};
         const TopBarModel fallback = top_bar_model(snapshot);
-        check(!fallback.red.outpost_owned_by_blue,
-              "a neutral red outpost falls back to the red badge");
-        check(fallback.blue.outpost_owned_by_blue,
-              "missing blue outpost data falls back to the blue badge");
+        check(!fallback.red.outpost_owned_by_blue, "a neutral red outpost falls back to the red badge");
+        check(fallback.blue.outpost_owned_by_blue, "missing blue outpost data falls back to the blue badge");
     }
 
     // 没有基地血量时不得画成满血,必须报告为缺失。
@@ -180,8 +166,7 @@ namespace
     void score_and_clock_read_from_the_protocol()
     {
         const TopBarModel model = top_bar_model(full_field_snapshot());
-        check(model.red.score == QStringLiteral("1") && model.blue.score == QStringLiteral("2"),
-              "the score is the round score, not a cumulative points figure");
+        check(model.red.score == QStringLiteral("1") && model.blue.score == QStringLiteral("2"), "the score is the round score, not a cumulative points figure");
         check(model.clock == QStringLiteral("04:33"), "the clock is mm:ss of the countdown");
         check(model.round == QStringLiteral("1/3"), "the round reads current/total");
         check(model.stage == QStringLiteral("比赛中"), "the stage is named");
@@ -197,15 +182,12 @@ namespace
         check(model.clock == QStringLiteral("--:--"), "an absent countdown reads as unknown");
         check(model.round == QStringLiteral("-/-"), "an absent round reads as unknown");
         check(model.red.score == QStringLiteral("--"), "an absent score reads as unknown");
-        check(!model.red.has_base_hp() && !model.blue.has_base_hp(),
-              "absent base HP is not invented");
+        check(!model.red.has_base_hp() && !model.blue.has_base_hp(), "absent base HP is not invented");
 
         for (std::size_t i = 0; i < kTopBarSlotsPerSide; ++i)
         {
-            check(!model.red.cards[i].online && !model.red.cards[i].has_hp(),
-                  "no robot is claimed online without data");
-            check(model.red.cards[i].display_number == expected_numbers[i],
-                  "the layout still holds four placeholder slots");
+            check(!model.red.cards[i].online && !model.red.cards[i].has_hp(), "no robot is claimed online without data");
+            check(model.red.cards[i].display_number == expected_numbers[i], "the layout still holds four placeholder slots");
         }
     }
 
@@ -250,8 +232,7 @@ namespace
         check(model.red.cards.size() == kTopBarSlotsPerSide, "the red side keeps exactly 4 cards");
         for (std::size_t i = 0; i < kTopBarSlotsPerSide; ++i)
         {
-            check(model.red.cards[i].display_number == expected_numbers[i],
-                  "an unknown id does not displace a real slot");
+            check(model.red.cards[i].display_number == expected_numbers[i], "an unknown id does not displace a real slot");
         }
     }
 
@@ -267,8 +248,7 @@ namespace
         snapshot.game.blue_control_points = present<std::uint32_t>(45);
         model = top_bar_model(snapshot);
         check(model.red.base_status == 2u && model.blue.base_status == 0u, "base status by side");
-        check(model.red.control_points == 0u && model.blue.control_points == 45u,
-              "a real zero control score is kept");
+        check(model.red.control_points == 0u && model.blue.control_points == 45u, "a real zero control score is kept");
     }
 
 } // namespace

@@ -29,8 +29,7 @@ namespace rm_terminal
     public:
         // 未指定声音时自动挑一个 zh_CN 声音。挑不到就是 unavailable ——
         // 用英文声音念中文只会得到无法听懂的音节。
-        explicit MacosSpeechBackend(QObject* parent = nullptr, QString voice = {},
-                                    int rate_wpm = kDefaultReminderRateWpm);
+        explicit MacosSpeechBackend(QObject* parent = nullptr, QString voice = {}, int rate_wpm = kDefaultReminderRateWpm);
 
         bool available() const override;
         QString unavailableReason() const override;

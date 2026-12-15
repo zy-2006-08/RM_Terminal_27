@@ -72,8 +72,7 @@ namespace rm_terminal
         return out;
     }
 
-    RosterPanel::RosterPanel(bool is_ally, QWidget* parent)
-        : QQuickWidget(parent), is_ally_(is_ally)
+    RosterPanel::RosterPanel(bool is_ally, QWidget* parent) : QQuickWidget(parent), is_ally_(is_ally)
     {
         setResizeMode(QQuickWidget::SizeRootObjectToView);
         // 清屏色只在背景切片还没到的第一帧露出来,取窗口背景的顶色。

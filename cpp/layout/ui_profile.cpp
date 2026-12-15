@@ -14,11 +14,7 @@ namespace rm_terminal
     namespace
     {
 
-        constexpr PaneId kAllPanes[] = {PaneId::AllyRoster, PaneId::EnemyRoster, PaneId::Map,
-                                        PaneId::Events, PaneId::Analysis, PaneId::Video,
-                                        PaneId::Assembly, PaneId::Dart, PaneId::Sentry,
-                                        PaneId::SelfCommands, PaneId::NextStep, PaneId::BigControl,
-                                        PaneId::SelfStatus, PaneId::Timeline};
+        constexpr PaneId kAllPanes[] = {PaneId::AllyRoster, PaneId::EnemyRoster, PaneId::Map, PaneId::Events, PaneId::Analysis, PaneId::Video, PaneId::Assembly, PaneId::Dart, PaneId::Sentry, PaneId::SelfCommands, PaneId::NextStep, PaneId::BigControl, PaneId::SelfStatus, PaneId::Timeline};
         constexpr Role kAllRoles[] = {Role::Infantry, Role::Hero, Role::Commander};
 
         std::optional<Role> role_from_name(const QString& name)
@@ -88,10 +84,7 @@ namespace rm_terminal
             options.analysis_control_only = read_bool(object, "analysis_control_only", false, &ok);
             options.alert_voice = read_bool(object, "alert_voice", true, &ok);
             options.next_voice = read_bool(object, "next_voice", true, &ok);
-            for (const auto& [key, target] : {std::pair{"next_mode", &options.next_mode},
-                                              std::pair{"next_count", &options.next_count},
-                                              std::pair{"next_size", &options.next_size},
-                                              std::pair{"next_dwell_sec", &options.next_dwell_sec}})
+            for (const auto& [key, target] : {std::pair{"next_mode", &options.next_mode}, std::pair{"next_count", &options.next_count}, std::pair{"next_size", &options.next_size}, std::pair{"next_dwell_sec", &options.next_dwell_sec}})
             {
                 const auto value = object.value(QLatin1String(key));
                 if (value.isUndefined())
@@ -119,16 +112,7 @@ namespace rm_terminal
 
     } // namespace
 
-    bool UiOptions::operator==(const UiOptions& other) const
-    {
-        return map_background_percent == other.map_background_percent &&
-               map_show_enemies == other.map_show_enemies && map_show_marks == other.map_show_marks &&
-               enemy_low_hp_pulse == other.enemy_low_hp_pulse && alert_voice == other.alert_voice &&
-               analysis_control_only == other.analysis_control_only &&
-               alerts_muted == other.alerts_muted && next_mode == other.next_mode && next_count == other.next_count &&
-               next_size == other.next_size && next_voice == other.next_voice &&
-               next_dwell_sec == other.next_dwell_sec;
-    }
+    bool UiOptions::operator==(const UiOptions& other) const { return map_background_percent == other.map_background_percent && map_show_enemies == other.map_show_enemies && map_show_marks == other.map_show_marks && enemy_low_hp_pulse == other.enemy_low_hp_pulse && alert_voice == other.alert_voice && analysis_control_only == other.analysis_control_only && alerts_muted == other.alerts_muted && next_mode == other.next_mode && next_count == other.next_count && next_size == other.next_size && next_voice == other.next_voice && next_dwell_sec == other.next_dwell_sec; }
 
     // 每一块都能关(操作手自己定)。界面设置页里只拦一件事:画面里至少留一块。
     bool pane_hideable(PaneId) { return true; }
@@ -184,11 +168,7 @@ namespace rm_terminal
         return kind;
     }
 
-    bool is_builtin_scheme(const QString& id)
-    {
-        return id == QLatin1String("standard") || id == QLatin1String("novice") || id == QLatin1String("minimal") ||
-               id == QLatin1String("video");
-    }
+    bool is_builtin_scheme(const QString& id) { return id == QLatin1String("standard") || id == QLatin1String("novice") || id == QLatin1String("minimal") || id == QLatin1String("video"); }
 
     std::vector<UiScheme> builtin_schemes(Role role)
     {
@@ -201,13 +181,9 @@ namespace rm_terminal
         // 图传为主(效果图 8):官方选手端被遮挡时用。图传占右上 12 × 6 格(1440 × 900 下接近 16:9),
         // 左列 我方 / 敌方 / 地图,下排 战场数据分析。
         UiScheme video = make_scheme(QStringLiteral("video"), QStringLiteral("图传为主"));
-        const auto cell = [](PaneId pane, int column, int row, int width, int height)
-        {
-            return PaneSlot{pane, row, column, height, width};
+        const auto cell = [](PaneId pane, int column, int row, int width, int height) { return PaneSlot{pane, row, column, height, width};
         };
-        video.cells = {cell(PaneId::AllyRoster, 0, 0, 4, 3), cell(PaneId::EnemyRoster, 0, 3, 4, 3),
-                       cell(PaneId::Map, 0, 6, 4, 3), cell(PaneId::Video, 4, 0, 12, 6),
-                       cell(PaneId::Analysis, 4, 6, 12, 3)};
+        video.cells = {cell(PaneId::AllyRoster, 0, 0, 4, 3), cell(PaneId::EnemyRoster, 0, 3, 4, 3), cell(PaneId::Map, 0, 6, 4, 3), cell(PaneId::Video, 4, 0, 12, 6), cell(PaneId::Analysis, 4, 6, 12, 3)};
         std::vector<UiScheme> out{standard, minimal};
         if (in_profile(role, PaneId::NextStep))
             out.insert(out.begin() + 1, novice);
@@ -240,8 +216,7 @@ namespace rm_terminal
         QStringList parts;
         for (const PaneId pane : scheme.hidden)
             parts << pane_title(pane);
-        return parts.isEmpty() ? QStringLiteral("自己建的方案，所有面板都在。")
-                               : QStringLiteral("自己建的方案，关掉了%1。").arg(parts.join(QStringLiteral("、")));
+        return parts.isEmpty() ? QStringLiteral("自己建的方案，所有面板都在。") : QStringLiteral("自己建的方案，关掉了%1。").arg(parts.join(QStringLiteral("、")));
     }
 
     RoleSetup default_role_setup(Role role)
@@ -283,16 +258,13 @@ namespace rm_terminal
         {
             if (role == Role::Commander || scheme->cells.empty() || scheme->hidden.count(PaneId::Video))
                 return;
-            const auto has = [&](PaneId pane)
-            {
-                return std::any_of(scheme->cells.begin(), scheme->cells.end(), [pane](const PaneSlot& slot)
-                                   { return slot.pane == pane; });
+            const auto has = [&](PaneId pane) { return std::any_of(scheme->cells.begin(), scheme->cells.end(), [pane](const PaneSlot& slot) { return slot.pane == pane;
+                                                });
             };
             if (has(PaneId::Video))
                 return;
-            const auto host = std::find_if(scheme->cells.begin(), scheme->cells.end(),
-                                           [](const PaneSlot& slot)
-                                           { return slot.pane == PaneId::SelfCommands; });
+            const auto host = std::find_if(scheme->cells.begin(), scheme->cells.end(), [](const PaneSlot& slot) { return slot.pane == PaneId::SelfCommands;
+            });
             const int video_rows = pane_min_units(PaneId::Video).height();
             if (host == scheme->cells.end() || host->row_span < pane_min_units(PaneId::SelfCommands).height() + video_rows)
                 return;
@@ -311,11 +283,8 @@ namespace rm_terminal
             if (scheme.id != QLatin1String("quiet") || is_untouched_old_quiet(scheme))
                 continue;
             int n = 1;
-            const auto taken = [&](const QString& id)
-            {
-                return std::any_of(setup->schemes.begin(), setup->schemes.end(),
-                                   [&](const UiScheme& other)
-                                   { return other.id == id; });
+            const auto taken = [&](const QString& id) { return std::any_of(setup->schemes.begin(), setup->schemes.end(), [&](const UiScheme& other) { return other.id == id;
+                                                        });
             };
             while (taken(QStringLiteral("custom-%1").arg(n)))
                 ++n;
@@ -336,8 +305,7 @@ namespace rm_terminal
             for (auto it = scheme.hidden.begin(); it != scheme.hidden.end();)
                 it = pane_hideable(*it) && in_profile(role, *it) ? std::next(it) : scheme.hidden.erase(it);
             UiOptions& options = scheme.options;
-            options.map_background_percent =
-                std::clamp(options.map_background_percent, kMinMapBackgroundPercent, kMaxMapBackgroundPercent);
+            options.map_background_percent = std::clamp(options.map_background_percent, kMinMapBackgroundPercent, kMaxMapBackgroundPercent);
             QStringList muted;
             for (const QString& kind : options.alerts_muted)
                 if (known_kinds.contains(kind) && !muted.contains(kind))
@@ -358,10 +326,8 @@ namespace rm_terminal
                 // 本车一起没了。本车空出来的格子和别的没了的面板一样,由旁边的面板长过来补上。
                 split_old_video(role, &scheme);
                 const std::size_t before = scheme.cells.size();
-                scheme.cells.erase(std::remove_if(scheme.cells.begin(), scheme.cells.end(),
-                                                  [role](const PaneSlot& slot)
-                                                  { return !in_profile(role, slot.pane); }),
-                                   scheme.cells.end());
+                scheme.cells.erase(std::remove_if(scheme.cells.begin(), scheme.cells.end(), [role](const PaneSlot& slot) { return !in_profile(role, slot.pane);
+                                   }), scheme.cells.end());
                 if (scheme.cells.size() != before)
                     fill_empty_cells(&scheme.cells);
                 if (!cells_valid(role, scheme.cells))
@@ -375,18 +341,16 @@ namespace rm_terminal
         std::vector<UiScheme> ordered;
         for (const UiScheme& builtin : builtin_schemes(role))
         {
-            const auto found = std::find_if(kept.begin(), kept.end(),
-                                            [&](const UiScheme& scheme)
-                                            { return scheme.id == builtin.id; });
+            const auto found = std::find_if(kept.begin(), kept.end(), [&](const UiScheme& scheme) { return scheme.id == builtin.id;
+            });
             ordered.push_back(found == kept.end() ? builtin : *found);
         }
         for (const UiScheme& scheme : kept)
             if (!is_builtin_scheme(scheme.id) && ordered.size() < kMaxSchemesPerRole)
                 ordered.push_back(scheme);
         setup->schemes = std::move(ordered);
-        const bool active_exists = std::any_of(setup->schemes.begin(), setup->schemes.end(),
-                                               [&](const UiScheme& scheme)
-                                               { return scheme.id == setup->active; });
+        const bool active_exists = std::any_of(setup->schemes.begin(), setup->schemes.end(), [&](const UiScheme& scheme) { return scheme.id == setup->active;
+        });
         if (!active_exists)
             setup->active = QStringLiteral("standard");
     }
@@ -398,9 +362,8 @@ namespace rm_terminal
                 normalize(&setup, role);
         if (book->operators.empty())
             book->operators.push_back(default_operator(default_operator_name()));
-        const bool last_exists = std::any_of(book->operators.begin(), book->operators.end(),
-                                             [&](const OperatorProfile& p)
-                                             { return p.name == book->last_operator; });
+        const bool last_exists = std::any_of(book->operators.begin(), book->operators.end(), [&](const OperatorProfile& p) { return p.name == book->last_operator;
+        });
         if (!last_exists)
             book->last_operator = book->operators.front().name;
     }
@@ -463,14 +426,11 @@ namespace rm_terminal
         LayoutProfile base = layout_profile(role);
         if (!scheme.cells.empty())
             base.cells = scheme.cells;
-        const bool video_cell = std::any_of(base.cells.begin(), base.cells.end(),
-                                            [](const PaneSlot& slot)
-                                            { return slot.pane == PaneId::Video; });
+        const bool video_cell = std::any_of(base.cells.begin(), base.cells.end(), [](const PaneSlot& slot) { return slot.pane == PaneId::Video;
+        });
         if (video_cell)
-            base.embedded.erase(std::remove_if(base.embedded.begin(), base.embedded.end(),
-                                               [](const auto& pair)
-                                               { return pair.first == PaneId::Video; }),
-                                base.embedded.end());
+            base.embedded.erase(std::remove_if(base.embedded.begin(), base.embedded.end(), [](const auto& pair) { return pair.first == PaneId::Video;
+                                }), base.embedded.end());
         if (fill_holes)
         {
             LayoutProfile out = apply_hidden(base, scheme.hidden);
@@ -480,12 +440,8 @@ namespace rm_terminal
             fill_empty_cells(&out.cells);
             return out;
         }
-        base.cells.erase(std::remove_if(base.cells.begin(), base.cells.end(),
-                                        [&](const PaneSlot& slot)
-                                        {
-                                            return scheme.hidden.count(slot.pane) && pane_hideable(slot.pane);
-                                        }),
-                         base.cells.end());
+        base.cells.erase(std::remove_if(base.cells.begin(), base.cells.end(), [&](const PaneSlot& slot) { return scheme.hidden.count(slot.pane) && pane_hideable(slot.pane);
+                         }), base.cells.end());
         return base;
     }
 
@@ -495,9 +451,8 @@ namespace rm_terminal
         int empty = 0;
         for (int r = 0; r < kGridRows; ++r)
             for (int c = 0; c < kGridColumns; ++c)
-                if (std::none_of(layout.cells.begin(), layout.cells.end(),
-                                 [&](const PaneSlot& slot)
-                                 { return slot.units().contains(QPoint(c, r)); }))
+                if (std::none_of(layout.cells.begin(), layout.cells.end(), [&](const PaneSlot& slot) { return slot.units().contains(QPoint(c, r));
+                    }))
                     ++empty;
         return empty;
     }
@@ -510,8 +465,7 @@ namespace rm_terminal
         {
             if (!in_profile(role, slot.pane) || !seen.insert(slot.pane).second)
                 return false;
-            if (slot.column < 0 || slot.row < 0 || slot.column_span < 1 || slot.row_span < 1 ||
-                slot.column + slot.column_span > kGridColumns || slot.row + slot.row_span > kGridRows)
+            if (slot.column < 0 || slot.row < 0 || slot.column_span < 1 || slot.row_span < 1 || slot.column + slot.column_span > kGridColumns || slot.row + slot.row_span > kGridRows)
                 return false;
             for (int r = slot.row; r < slot.row + slot.row_span; ++r)
                 for (int c = slot.column; c < slot.column + slot.column_span; ++c)
@@ -543,11 +497,7 @@ namespace rm_terminal
                     {
                         QJsonArray cells;
                         for (const PaneSlot& slot : scheme.cells)
-                            cells.append(QJsonObject{{QStringLiteral("pane"), pane_name(slot.pane)},
-                                                     {QStringLiteral("column"), slot.column},
-                                                     {QStringLiteral("row"), slot.row},
-                                                     {QStringLiteral("width"), slot.column_span},
-                                                     {QStringLiteral("height"), slot.row_span}});
+                            cells.append(QJsonObject{{QStringLiteral("pane"), pane_name(slot.pane)}, {QStringLiteral("column"), slot.column}, {QStringLiteral("row"), slot.row}, {QStringLiteral("width"), slot.column_span}, {QStringLiteral("height"), slot.row_span}});
                         object.insert(QStringLiteral("cells"), cells);
                     }
                     object.insert(QStringLiteral("options"), options_to_json(scheme.options));
@@ -572,15 +522,13 @@ namespace rm_terminal
 
     std::optional<UiProfileBook> book_from_json(const QJsonObject& root, QString* error)
     {
-        const auto fail = [error](const QString& why)
-        {
+        const auto fail = [error](const QString& why) {
             if (error)
                 *error = why;
             return std::nullopt;
         };
         if (root.value(QStringLiteral("version")).toInt(-1) != kUiProfileVersion)
-            return fail(QStringLiteral("unsupported version %1")
-                            .arg(root.value(QStringLiteral("version")).toVariant().toString()));
+            return fail(QStringLiteral("unsupported version %1").arg(root.value(QStringLiteral("version")).toVariant().toString()));
         const auto operators = root.value(QStringLiteral("operators"));
         if (!operators.isArray())
             return fail(QStringLiteral("operators must be an array"));
@@ -651,15 +599,13 @@ namespace rm_terminal
                             return fail(QStringLiteral("cells entries must be objects"));
                         const QJsonObject object = cell.toObject();
                         const auto pane = pane_from_name(object.value(QStringLiteral("pane")).toString());
-                        const auto number = [&object](const char* key)
-                        {
+                        const auto number = [&object](const char* key) {
                             const auto value = object.value(QLatin1String(key));
                             return value.isDouble() ? value.toInt() : -1;
                         };
                         // 不认识的面板(新版本加的)丢掉;格子读坏了在 normalize 里整份回到默认布局。
                         if (pane)
-                            scheme.cells.push_back(
-                                {*pane, number("row"), number("column"), number("height"), number("width")});
+                            scheme.cells.push_back({*pane, number("row"), number("column"), number("height"), number("width")});
                     }
                     const auto options = scheme_object.value(QStringLiteral("options"));
                     if (!options.isUndefined())

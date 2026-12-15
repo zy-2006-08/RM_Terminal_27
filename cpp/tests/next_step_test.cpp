@@ -20,8 +20,7 @@ namespace
         ++failures;
     }
 
-    template <class T>
-    void set(rm_terminal::Field<T>& field, T value)
+    template <class T> void set(rm_terminal::Field<T>& field, T value)
     {
         field.value = value;
         field.quality = rm_terminal::Quality::Valid;
@@ -84,10 +83,7 @@ namespace
         return std::nullopt;
     }
 
-    std::vector<NextCard> ranked(const Snapshot& s, std::size_t count = 3)
-    {
-        return rm_terminal::rank_next(rm_terminal::next_candidates(s, false), count);
-    }
+    std::vector<NextCard> ranked(const Snapshot& s, std::size_t count = 3) { return rm_terminal::rank_next(rm_terminal::next_candidates(s, false), count); }
 
     // 1 打基地:弹够、4 轮热量内打得掉才算。
     void attack_base_needs_ammo_and_heat()
@@ -114,9 +110,7 @@ namespace
         set<std::uint32_t>(s.game.blue_base_status, 0);
         set<std::uint32_t>(s.game.blue_base_hp, 300);
         set<std::uint32_t>(s.robots[RobotId{3}].dynamic.remaining_ammo, 20);
-        check(!find(s, NextRule::AttackBase) && !find(s, NextRule::AttackBaseAfterAmmo) &&
-                  !find(s, NextRule::AttackBaseLongShot),
-              "a base with 100% defense is never a target");
+        check(!find(s, NextRule::AttackBase) && !find(s, NextRule::AttackBaseAfterAmmo) && !find(s, NextRule::AttackBaseLongShot), "a base with 100% defense is never a target");
 
         s.robots[RobotId{3}].respawn.pending = rm_terminal::Field<bool>{};
         set(s.robots[RobotId{3}].respawn.pending, true);
@@ -127,8 +121,7 @@ namespace
     void defend_base_only_without_defense()
     {
         Snapshot s = match_for(3, 50);
-        const auto with_hit = [&s](bool hit, std::uint32_t status)
-        {
+        const auto with_hit = [&s](bool hit, std::uint32_t status) {
             set<std::uint32_t>(s.game.red_base_status, status);
             for (const NextCard& card : rm_terminal::next_candidates(s, hit))
                 if (card.rule == NextRule::DefendBase)
@@ -235,8 +228,7 @@ namespace
 
         set<std::uint32_t>(s.game.red_outpost_hp, 0); // 自家前哨站倒了
         hold = find(s, NextRule::HoldZone);
-        check(hold && hold->title == QStringLiteral("让开 5 秒，等它重建再抢回来"),
-              "our outpost is down: step off so it rebuilds, then take it back");
+        check(hold && hold->title == QStringLiteral("让开 5 秒，等它重建再抢回来"), "our outpost is down: step off so it rebuilds, then take it back");
 
         set<std::uint32_t>(s.game.red_base_status, 0); // 基地还有 100% 防御
         hold = find(s, NextRule::HoldZone);
@@ -288,8 +280,7 @@ namespace
         Snapshot s = match_for(3, 50);
         set<std::uint32_t>(s.robots[RobotId{3}].dynamic.current_hp, 48); // 24%;敌方 3 号 20 血,一发
         auto top = ranked(s, 3);
-        check(top.size() >= 2 && top[0].rule == NextRule::FocusEnemy && top[1].rule == NextRule::Heal,
-              "20 hp enemy in sight while we need healing: finish it first");
+        check(top.size() >= 2 && top[0].rule == NextRule::FocusEnemy && top[1].rule == NextRule::Heal, "20 hp enemy in sight while we need healing: finish it first");
 
         set<std::uint32_t>(s.robots[RobotId{3}].dynamic.remaining_ammo, 0);
         top = ranked(s, 3);
@@ -302,8 +293,7 @@ namespace
 
         s = match_for(3, 49); // 满血:没有补血卡,集火照表排在补弹后面
         top = ranked(s, 3);
-        check(top.size() >= 2 && top[0].rule == NextRule::BuyAmmo && top[1].rule == NextRule::FocusEnemy,
-              "without a heal card the focus card keeps its place");
+        check(top.size() >= 2 && top[0].rule == NextRule::BuyAmmo && top[1].rule == NextRule::FocusEnemy, "without a heal card the focus card keeps its place");
 
         // 只显示一张、正停在「补血」时,打得掉的敌人一出现就马上换上来,不等停留时间。
         rm_terminal::NextStepBoard board;
@@ -353,8 +343,7 @@ namespace
         bool shooting = false, ammo = false;
         for (const NextCard& c : rm_terminal::next_candidates(s, false, buffs))
         {
-            shooting = shooting || c.rule == NextRule::AttackBase || c.rule == NextRule::FocusEnemy ||
-                       c.rule == NextRule::OpenRune || c.rule == NextRule::AttackOutpost;
+            shooting = shooting || c.rule == NextRule::AttackBase || c.rule == NextRule::FocusEnemy || c.rule == NextRule::OpenRune || c.rule == NextRule::AttackOutpost;
             ammo = ammo || c.rule == NextRule::BuyAmmo;
         }
         check(!shooting, "weak: the shooter is locked, no shooting cards");
@@ -377,8 +366,7 @@ namespace
         set(s.map_robots[0].position.x, 6.6);
         set(s.map_robots[0].position.y, 7.5);
         card = find(s, NextRule::DefendFortress);
-        check(card && card->reason.startsWith(QStringLiteral("敌方 3 号步兵在偷：4 秒 / 10 秒")) && card->enemy_id == 103u,
-              "the robot on our fortress is named");
+        check(card && card->reason.startsWith(QStringLiteral("敌方 3 号步兵在偷：4 秒 / 10 秒")) && card->enemy_id == 103u, "the robot on our fortress is named");
     }
 
 } // namespace

@@ -17,15 +17,12 @@ namespace rm_terminal
         // 规则手册 5.6:基地血量 10000,前哨站血量 1000。协议只发当前血量。
         constexpr std::uint32_t kBaseMaxHp = 10000;
         constexpr std::uint32_t kOutpostMaxHp = 1000;
-        constexpr std::uint32_t kUnknownCode = 255;    // 认不出的编码,交给转换层按无效拒绝
+        constexpr std::uint32_t kUnknownCode = 255; // 认不出的编码,交给转换层按无效拒绝
         constexpr std::uint32_t kBuffExchangeAmmo = 6; // Buff 类型 6:可兑换允许发弹量(协议 2.2.14)
 
         bool finite(double value) { return std::isfinite(value); }
 
-        std::uint32_t robot_id_of(std::uint32_t number, std::uint32_t faction)
-        {
-            return faction == kBlue ? number + 100 : number;
-        }
+        std::uint32_t robot_id_of(std::uint32_t number, std::uint32_t faction) { return faction == kBlue ? number + 100 : number; }
 
         // 前哨阵地相对编码(1 己方完全 2 己方临时 3 对方临时 4 对方完全)-> 绝对编码。
         std::uint32_t outpost_zone(std::uint32_t code, bool red)
@@ -86,8 +83,7 @@ namespace rm_terminal
                 }
             }
             namespace pb = google::protobuf;
-            pb::io::CodedInputStream input(reinterpret_cast<const std::uint8_t*>(bytes.data()),
-                                           static_cast<int>(bytes.size()));
+            pb::io::CodedInputStream input(reinterpret_cast<const std::uint8_t*>(bytes.data()), static_cast<int>(bytes.size()));
             std::vector<std::uint32_t> values;
             for (std::uint32_t tag = input.ReadTag(); tag != 0; tag = input.ReadTag())
             {
@@ -128,22 +124,13 @@ namespace rm_terminal
             return triples;
         }
 
-        template <class Message>
-        bool parse(Message& message, const std::string& bytes)
-        {
-            return message.ParseFromString(bytes);
-        }
+        template <class Message> bool parse(Message& message, const std::string& bytes) { return message.ParseFromString(bytes); }
 
     } // namespace
 
     const std::vector<std::string>& Decoder::topics()
     {
-        static const std::vector<std::string> names{
-            "GameStatus", "GlobalUnitStatus", "GlobalLogisticsStatus", "GlobalSpecialMechanism",
-            "Event", "RobotStaticStatus", "RobotDynamicStatus", "RobotModuleStatus", "RobotPosition",
-            "RobotRespawnStatus", "RadarInfoToClient", "RuneStatusSync", "TechCoreMotionStateSync",
-            "DartSelectTargetStatusSync", "SentryStatusSync", "SentryCtrlResult", "RobotPathPlanInfo",
-            "MapClickInfo", "RobotPerformanceSelectionSync", "Buff", "RobotInjuryStat"};
+        static const std::vector<std::string> names{"GameStatus", "GlobalUnitStatus", "GlobalLogisticsStatus", "GlobalSpecialMechanism", "Event", "RobotStaticStatus", "RobotDynamicStatus", "RobotModuleStatus", "RobotPosition", "RobotRespawnStatus", "RadarInfoToClient", "RuneStatusSync", "TechCoreMotionStateSync", "DartSelectTargetStatusSync", "SentryStatusSync", "SentryCtrlResult", "RobotPathPlanInfo", "MapClickInfo", "RobotPerformanceSelectionSync", "Buff", "RobotInjuryStat"};
         return names;
     }
 
@@ -234,13 +221,11 @@ namespace rm_terminal
             if (x.robot_health_size() > 0 || x.robot_bullets_size() > 0)
             {
                 inbound::RobotHealthSet health;
-                const int slots = std::max(std::min(x.robot_health_size(), 8),
-                                           std::min(x.robot_bullets_size(), 4));
+                const int slots = std::max(std::min(x.robot_health_size(), 8), std::min(x.robot_bullets_size(), 4));
                 for (int i = 0; i < slots; ++i)
                 {
                     inbound::RobotHealthEntry entry;
-                    entry.robot_id = robot_id_of(kFieldRobots[static_cast<std::size_t>(i % 4)],
-                                                 i < 4 ? own : enemy);
+                    entry.robot_id = robot_id_of(kFieldRobots[static_cast<std::size_t>(i % 4)], i < 4 ? own : enemy);
                     if (i < x.robot_health_size())
                         entry.current_hp = x.robot_health(i);
                     if (i < 4 && i < x.robot_bullets_size())

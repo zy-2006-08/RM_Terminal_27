@@ -46,8 +46,7 @@ namespace rm_terminal
         {
             painter.setFont(theme::labelPx(14));
             painter.setPen(theme::kTextMuted);
-            painter.drawText(QRect(10, 0, width() - 10, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("开赛后显示接下来的时间点"));
+            painter.drawText(QRect(10, 0, width() - 10, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("开赛后显示接下来的时间点"));
             return;
         }
         int y = 0;
@@ -70,8 +69,7 @@ namespace rm_terminal
             painter.setFont(theme::numericPx(15, QFont::DemiBold));
             painter.setPen(first ? theme::kAccentText : theme::kTextBright);
             const int wait = mark.at_sec - *elapsed_;
-            painter.drawText(QRectF(10, line.top(), 44, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             wait == 0 ? QStringLiteral("现在") : clock(wait));
+            painter.drawText(QRectF(10, line.top(), 44, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, wait == 0 ? QStringLiteral("现在") : clock(wait));
             painter.setPen(Qt::NoPen);
             painter.setBrush(mark.kind == AlertKind::Energy ? theme::kCyan : theme::kWarn);
             painter.drawPath(theme::skewBar(QRectF(60, line.center().y() - 7, 3, 14), -14));
@@ -80,14 +78,12 @@ namespace rm_terminal
             painter.setFont(theme::labelPx(14, QFont::Medium));
             painter.setPen(theme::kTextPrimary);
             const QRectF text_box(72, line.top(), width() - 72 - 56, kRowHeight);
-            painter.drawText(text_box, Qt::AlignLeft | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(text, Qt::ElideRight, static_cast<int>(text_box.width())));
+            painter.drawText(text_box, Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(text, Qt::ElideRight, static_cast<int>(text_box.width())));
             if (remaining_)
             {
                 painter.setFont(theme::numericPx(13, QFont::DemiBold));
                 painter.setPen(theme::kTextMuted);
-                painter.drawText(QRectF(width() - 52, line.top(), 44, kRowHeight), Qt::AlignRight | Qt::AlignVCenter,
-                                 clock(*remaining_ - wait));
+                painter.drawText(QRectF(width() - 52, line.top(), 44, kRowHeight), Qt::AlignRight | Qt::AlignVCenter, clock(*remaining_ - wait));
             }
             first = false;
             y += kRowHeight + kRowGap;
@@ -96,8 +92,7 @@ namespace rm_terminal
         {
             painter.setFont(theme::labelPx(14));
             painter.setPen(theme::kTextMuted);
-            painter.drawText(QRect(10, 0, width() - 10, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("这局后面没有固定的时间点了"));
+            painter.drawText(QRect(10, 0, width() - 10, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("这局后面没有固定的时间点了"));
         }
     }
 

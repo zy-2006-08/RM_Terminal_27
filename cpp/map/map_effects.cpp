@@ -7,8 +7,7 @@ namespace rm_terminal
     namespace
     {
 
-        template <class T>
-        std::optional<T> fresh(const Field<T>& field)
+        template <class T> std::optional<T> fresh(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || field.freshness != Freshness::Fresh || !field.value)
                 return std::nullopt;
@@ -18,8 +17,7 @@ namespace rm_terminal
         std::size_t side_index(std::uint32_t faction) { return faction == kBlue ? 1 : 0; }
 
         // 阵地编码 1/2 红方、3/4 蓝方、0 没人。
-        std::uint32_t holder(std::uint32_t code) { return code == 1 || code == 2 ? kRed : code == 3 || code == 4 ? kBlue
-                                                                                                                 : 0; }
+        std::uint32_t holder(std::uint32_t code) { return code == 1 || code == 2 ? kRed : code == 3 || code == 4 ? kBlue : 0; }
 
         QString zone_label(std::uint32_t code)
         {
@@ -38,12 +36,8 @@ namespace rm_terminal
     void MapEffectTracker::start(MapEffect effect)
     {
         // 同一种、同一处的还在放就重新开始,不叠一堆。
-        active_.erase(std::remove_if(active_.begin(), active_.end(),
-                                     [&](const MapEffect& old)
-                                     {
-                                         return old.kind == effect.kind && old.at.x == effect.at.x && old.at.y == effect.at.y;
-                                     }),
-                      active_.end());
+        active_.erase(std::remove_if(active_.begin(), active_.end(), [&](const MapEffect& old) { return old.kind == effect.kind && old.at.x == effect.at.x && old.at.y == effect.at.y;
+                      }), active_.end());
         active_.push_back(std::move(effect));
     }
 
@@ -53,8 +47,7 @@ namespace rm_terminal
         const bool in_match = fresh(g.current_stage) == std::optional<std::uint32_t>(4);
         const std::uint32_t self_faction = snapshot.self ? faction_of(snapshot.self->value) : kRed;
         const std::array<std::optional<std::uint32_t>, 2> bases{fresh(g.red_base_hp), fresh(g.blue_base_hp)};
-        const std::array<std::optional<std::uint32_t>, 4> zones{fresh(g.red_outpost_zone), fresh(g.blue_outpost_zone),
-                                                                fresh(g.red_base_zone), fresh(g.blue_base_zone)};
+        const std::array<std::optional<std::uint32_t>, 4> zones{fresh(g.red_outpost_zone), fresh(g.blue_outpost_zone), fresh(g.red_base_zone), fresh(g.blue_base_zone)};
         const std::vector<EventRecord> events = snapshot.events.recent(snapshot.events.size());
 
         if (primed_ && in_match)
@@ -98,8 +91,7 @@ namespace rm_terminal
                     start(std::move(hit));
                 }
                 const auto& rune = buffs.side(side).rune;
-                const std::optional<MonotonicMs> began = rune && rune->timed ? std::optional<MonotonicMs>(rune->started)
-                                                                             : std::nullopt;
+                const std::optional<MonotonicMs> began = rune && rune->timed ? std::optional<MonotonicMs>(rune->started) : std::nullopt;
                 // 敌方的要等 3 秒才分得出是谁开的(buff_ledger.h),所以从「刚知道」那一刻放。
                 if (began && began != rune_started_[i] && now - *began < kRuneFreshMs)
                 {
@@ -107,8 +99,7 @@ namespace rm_terminal
                     burst.at = landmark(Landmark::Rune, side);
                     burst.started = now;
                     burst.duration = kEffectMs;
-                    burst.label = (side == self_faction ? QStringLiteral("我方") : QStringLiteral("敌方")) +
-                                  (rune->big ? QStringLiteral("大能量机关") : QStringLiteral("小能量机关"));
+                    burst.label = (side == self_faction ? QStringLiteral("我方") : QStringLiteral("敌方")) + (rune->big ? QStringLiteral("大能量机关") : QStringLiteral("小能量机关"));
                     start(std::move(burst));
                 }
             }
@@ -149,10 +140,8 @@ namespace rm_terminal
             return {};
         }
 
-        active_.erase(std::remove_if(active_.begin(), active_.end(),
-                                     [now](const MapEffect& effect)
-                                     { return now - effect.started >= effect.duration; }),
-                      active_.end());
+        active_.erase(std::remove_if(active_.begin(), active_.end(), [now](const MapEffect& effect) { return now - effect.started >= effect.duration;
+                      }), active_.end());
         std::vector<MapEffect> out = active_;
         // 堡垒被偷:不是一下子的事,激活计时大于 0 就一直画。
         for (const std::uint32_t side : {kRed, kBlue})

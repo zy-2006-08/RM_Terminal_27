@@ -45,8 +45,7 @@ namespace rm_terminal
         using Clock = std::function<MonotonicMs()>;
 
         // 后端可注入:测试用假后端就能在毫秒级验证接线,不必真的发声。
-        ReminderController(std::unique_ptr<ReminderRepository> repository, SpeechBackend* backend,
-                           int freshness_stale_ms, Clock clock = {}, QObject* parent = nullptr);
+        ReminderController(std::unique_ptr<ReminderRepository> repository, SpeechBackend* backend, int freshness_stale_ms, Clock clock = {}, QObject* parent = nullptr);
 
         // 启动时加载磁盘配置并开始离线准备音频。损坏的配置不会被静默覆盖:
         // 返回的错误交给界面显示,磁盘上的文件原样保留。

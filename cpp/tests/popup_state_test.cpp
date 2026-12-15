@@ -29,10 +29,7 @@ namespace
         return in;
     }
 
-    PopupStateMachine make_machine(MonotonicMs dwell = kDwell)
-    {
-        return PopupStateMachine(dwell);
-    }
+    PopupStateMachine make_machine(MonotonicMs dwell = kDwell) { return PopupStateMachine(dwell); }
 
     // (1) Before any data arrives the operator must be told the terminal is waiting,
     // not shown an empty dashboard that looks like a real 0-0 match.
@@ -63,25 +60,18 @@ namespace
         in.self_hp = 0;
         in.stage = 5;
         in.match_freshness = Freshness::Stale;
-        check(m.step(in, 1000).popup == Popup::LinkLost,
-              "stale data yields LinkLost over paused/eliminated/settlement");
+        check(m.step(in, 1000).popup == Popup::LinkLost, "stale data yields LinkLost over paused/eliminated/settlement");
     }
 
     // (4) Priority order among match popups, each checked against the one it must beat.
     void match_popup_priority_order()
     {
-        check(popup_priority(Popup::LinkLost) > popup_priority(Popup::WaitingForData),
-              "LinkLost outranks WaitingForData");
-        check(popup_priority(Popup::WaitingForData) > popup_priority(Popup::Settlement),
-              "WaitingForData outranks Settlement");
-        check(popup_priority(Popup::Settlement) > popup_priority(Popup::Eliminated),
-              "Settlement outranks Eliminated");
-        check(popup_priority(Popup::Eliminated) > popup_priority(Popup::Paused),
-              "Eliminated outranks Paused");
-        check(popup_priority(Popup::Paused) > popup_priority(Popup::PreMatch),
-              "Paused outranks PreMatch");
-        check(popup_priority(Popup::PreMatch) > popup_priority(Popup::None),
-              "PreMatch outranks None");
+        check(popup_priority(Popup::LinkLost) > popup_priority(Popup::WaitingForData), "LinkLost outranks WaitingForData");
+        check(popup_priority(Popup::WaitingForData) > popup_priority(Popup::Settlement), "WaitingForData outranks Settlement");
+        check(popup_priority(Popup::Settlement) > popup_priority(Popup::Eliminated), "Settlement outranks Eliminated");
+        check(popup_priority(Popup::Eliminated) > popup_priority(Popup::Paused), "Eliminated outranks Paused");
+        check(popup_priority(Popup::Paused) > popup_priority(Popup::PreMatch), "Paused outranks PreMatch");
+        check(popup_priority(Popup::PreMatch) > popup_priority(Popup::None), "PreMatch outranks None");
     }
 
     // (5) Death while paused reads as Eliminated: a paused overlay would imply the
@@ -148,8 +138,7 @@ namespace
         PopupInputs dead = healthy();
         dead.self_hp = 0;
         // Well inside the dwell window: escalation must ignore it.
-        check(m.step(dead, 100).popup == Popup::Eliminated,
-              "escalates to Eliminated inside the dwell window");
+        check(m.step(dead, 100).popup == Popup::Eliminated, "escalates to Eliminated inside the dwell window");
     }
 
     // (11)+(12) The dwell boundary is exact: 999ms still held, 1000ms releases.
@@ -161,10 +150,8 @@ namespace
         dead.self_hp = 0;
         m.step(dead, 0);
 
-        check(m.step(healthy(), 999).popup == Popup::Eliminated,
-              "still Eliminated just before the dwell deadline");
-        check(m.step(healthy(), 1000).popup == Popup::None,
-              "clears exactly at the dwell deadline");
+        check(m.step(healthy(), 999).popup == Popup::Eliminated, "still Eliminated just before the dwell deadline");
+        check(m.step(healthy(), 1000).popup == Popup::None, "clears exactly at the dwell deadline");
     }
 
     // (13) Zero dwell is documented as "no minimum"; prove it really clears at once
@@ -186,8 +173,7 @@ namespace
         PopupInputs dead = healthy();
         dead.self_hp = 0;
         m.step(dead, 10000);
-        check(m.step(healthy(), 5000).popup == Popup::Eliminated,
-              "backward clock keeps the popup held");
+        check(m.step(healthy(), 5000).popup == Popup::Eliminated, "backward clock keeps the popup held");
     }
 
     // (15) A sleep/wake forward leap re-anchors instead of crediting the gap, so the
@@ -198,10 +184,8 @@ namespace
         PopupInputs dead = healthy();
         dead.self_hp = 0;
         m.step(dead, 0);
-        check(m.step(healthy(), 600000).popup == Popup::Eliminated,
-              "forward leap re-anchors rather than completing the dwell");
-        check(m.step(healthy(), 600000 + 1000).popup == Popup::None,
-              "clears one full window after the re-anchor");
+        check(m.step(healthy(), 600000).popup == Popup::Eliminated, "forward leap re-anchors rather than completing the dwell");
+        check(m.step(healthy(), 600000 + 1000).popup == Popup::None, "clears one full window after the re-anchor");
     }
 
     // (16) Countdown tracks while a popup is held, so a PreMatch overlay counts down
@@ -227,8 +211,7 @@ namespace
         PopupInputs dead = healthy();
         dead.self_hp = 0;
         m.step(dead, 4000);
-        check(m.shownSince().has_value() && *m.shownSince() == 4000,
-              "shownSince anchors at the raising instant");
+        check(m.shownSince().has_value() && *m.shownSince() == 4000, "shownSince anchors at the raising instant");
         m.step(healthy(), 4000 + kDwell);
         check(!m.shownSince().has_value(), "shownSince clears once no popup is shown");
     }
@@ -242,8 +225,7 @@ namespace
         PopupInputs stale = healthy();
         stale.match_freshness = Freshness::Stale;
         check(m.step(stale, 1000).popup == Popup::LinkLost, "link loss raises LinkLost");
-        check(m.step(healthy(), 1000 + kDwell).popup == Popup::None,
-              "restored link clears LinkLost after the dwell window");
+        check(m.step(healthy(), 1000 + kDwell).popup == Popup::None, "restored link clears LinkLost after the dwell window");
     }
 
 } // namespace

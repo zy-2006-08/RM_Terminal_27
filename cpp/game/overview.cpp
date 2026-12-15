@@ -18,19 +18,14 @@ namespace rm_terminal
         // 阵地数组的下标:红前哨、蓝前哨、红基地、蓝基地。
         constexpr std::size_t kRedOutpost = 0, kBlueOutpost = 1, kRedBase = 2, kBlueBase = 3;
 
-        template <class T>
-        std::optional<T> fresh(const Field<T>& field)
+        template <class T> std::optional<T> fresh(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || field.freshness != Freshness::Fresh || !field.value)
                 return std::nullopt;
             return field.value;
         }
 
-        template <class T>
-        std::optional<T> valid(const Field<T>& field)
-        {
-            return field.quality == Quality::Valid ? field.value : std::nullopt;
-        }
+        template <class T> std::optional<T> valid(const Field<T>& field) { return field.quality == Quality::Valid ? field.value : std::nullopt; }
 
         bool held_by(std::optional<std::uint32_t> code, std::uint32_t faction)
         {
@@ -86,20 +81,19 @@ namespace rm_terminal
         {
             QString what;
             std::int64_t deadline = 0; // 倒计时还剩这么多秒之前做到
-            int gain = 0;              // 之后每秒控制度差多出多少
+            int gain = 0; // 之后每秒控制度差多出多少
         };
 
         // side 这一方要在 remaining 秒内追上 gap(对方最后比它多的控制度),换手哪一个阵地最宽裕。
         // mine 为真时按我方的说法写阵地名,否则按敌方的说法(「拿下我方前哨阵地」)。
-        std::optional<Change> best_change(const std::array<std::optional<std::uint32_t>, 4>& zones, std::uint32_t side,
-                                          double gap, std::int64_t remaining, bool mine)
+        std::optional<Change> best_change(const std::array<std::optional<std::uint32_t>, 4>& zones, std::uint32_t side, double gap, std::int64_t remaining, bool mine)
         {
             const auto rates = control_rates(zones);
             if (!rates)
                 return std::nullopt;
             const std::uint32_t other = opponent_of(side);
-            const auto diff = [side](std::pair<int, int> r)
-            { return side == kRed ? r.first - r.second : r.second - r.first; };
+            const auto diff = [side](std::pair<int, int> r) { return side == kRed ? r.first - r.second : r.second - r.first;
+            };
             const std::size_t own_outpost = side == kRed ? kRedOutpost : kBlueOutpost;
             const std::size_t their_outpost = side == kRed ? kBlueOutpost : kRedOutpost;
             const std::size_t own_base = side == kRed ? kRedBase : kBlueBase;
@@ -146,8 +140,7 @@ namespace rm_terminal
         for (const auto& zone : zones)
             if (!zone)
                 return std::nullopt;
-        const auto rate = [&zones](std::uint32_t faction)
-        {
+        const auto rate = [&zones](std::uint32_t faction) {
             int r = 0;
             if (held_by(zones[kRedOutpost], faction) && held_by(zones[kBlueOutpost], faction))
                 r += 1;
@@ -161,11 +154,9 @@ namespace rm_terminal
     Verdict judge(const MatchSample& s, std::uint32_t ours)
     {
         const std::uint32_t theirs = opponent_of(ours);
-        const auto get = [&s](std::uint32_t faction, SampleField red, SampleField blue)
-        { return s.*pick(faction, red, blue); };
-        const auto line = [](Leader leader, const QString& rest)
-        {
-            return Verdict{leader, leader_text(leader) + QStringLiteral(" · ") + rest};
+        const auto get = [&s](std::uint32_t faction, SampleField red, SampleField blue) { return s.*pick(faction, red, blue);
+        };
+        const auto line = [](Leader leader, const QString& rest) { return Verdict{leader, leader_text(leader) + QStringLiteral(" · ") + rest};
         };
         const auto compare = [&](const QString& label, SampleField red, SampleField blue) -> std::optional<Verdict>
         {
@@ -181,8 +172,7 @@ namespace rm_terminal
         {
             if (*my_base == *their_base)
                 return line(Leader::Even, QStringLiteral("双方基地都没了"));
-            return line(*my_base > *their_base ? Leader::Ours : Leader::Theirs,
-                        *my_base == 0 ? QStringLiteral("我方基地被打掉") : QStringLiteral("敌方基地被打掉"));
+            return line(*my_base > *their_base ? Leader::Ours : Leader::Theirs, *my_base == 0 ? QStringLiteral("我方基地被打掉") : QStringLiteral("敌方基地被打掉"));
         }
         const auto my_control = get(ours, &MatchSample::red_control, &MatchSample::blue_control);
         const auto their_control = get(theirs, &MatchSample::red_control, &MatchSample::blue_control);
@@ -242,8 +232,7 @@ namespace rm_terminal
         const std::vector<EventRecord> events = snapshot.events.recent(snapshot.events.size());
         for (auto it = events.rbegin(); it != events.rend(); ++it)
             if (it->received_at > last_event_at_)
-                notes_.push_back({*elapsed, it->countdown_sec ? it->countdown_sec : countdown_, QString::fromStdString(it->text),
-                                  recording_ms_});
+                notes_.push_back({*elapsed, it->countdown_sec ? it->countdown_sec : countdown_, QString::fromStdString(it->text), recording_ms_});
         if (!events.empty())
             last_event_at_ = std::max(last_event_at_, events.front().received_at);
 
@@ -271,8 +260,7 @@ namespace rm_terminal
             std::optional<std::uint32_t>& total = robot.faction == kBlue ? sample.blue_hp : sample.red_hp;
             total = total.value_or(0) + *hp;
         }
-        sample.zones = {fresh(g.red_outpost_zone), fresh(g.blue_outpost_zone), fresh(g.red_base_zone),
-                        fresh(g.blue_base_zone)};
+        sample.zones = {fresh(g.red_outpost_zone), fresh(g.blue_outpost_zone), fresh(g.red_base_zone), fresh(g.blue_base_zone)};
         samples_.push_back(sample);
         return finished;
     }
@@ -342,11 +330,7 @@ namespace rm_terminal
         if (destroyed)
         {
             const bool mine_falls = destroyed->first == ours;
-            o.at_end = Verdict{mine_falls ? Leader::Theirs : Leader::Ours,
-                               QStringLiteral("%1 · 倒计时 %2 %3基地被打掉")
-                                   .arg(leader_text(mine_falls ? Leader::Theirs : Leader::Ours))
-                                   .arg(clock(remaining - static_cast<std::int64_t>(destroyed->second)))
-                                   .arg(mine_falls ? QStringLiteral("我方") : QStringLiteral("敌方"))};
+            o.at_end = Verdict{mine_falls ? Leader::Theirs : Leader::Ours, QStringLiteral("%1 · 倒计时 %2 %3基地被打掉").arg(leader_text(mine_falls ? Leader::Theirs : Leader::Ours)).arg(clock(remaining - static_cast<std::int64_t>(destroyed->second))).arg(mine_falls ? QStringLiteral("我方") : QStringLiteral("敌方"))};
         }
         else if (rates)
         {
@@ -358,8 +342,7 @@ namespace rm_terminal
         }
 
         // 翻盘点:照这样输就找我方能翻的那一步;照这样赢就提醒敌方能翻的那一步。
-        const auto control_of = [&end](std::uint32_t side)
-        {
+        const auto control_of = [&end](std::uint32_t side) {
             const auto value = end.*pick(side, &MatchSample::red_control, &MatchSample::blue_control);
             return static_cast<double>(value.value_or(0));
         };
@@ -374,9 +357,7 @@ namespace rm_terminal
         {
             const double gap = control_of(theirs) - control_of(ours);
             if (const auto change = best_change(last.zones, ours, gap, remaining, true))
-                o.flip = QStringLiteral("翻盘：%1，倒计时 %2 前拿下（之后每秒多 %3）")
-                             .arg(change->what, clock(change->deadline))
-                             .arg(change->gain);
+                o.flip = QStringLiteral("翻盘：%1，倒计时 %2 前拿下（之后每秒多 %3）").arg(change->what, clock(change->deadline)).arg(change->gain);
             else
                 o.flip = QStringLiteral("换一个阵地也追不上控制度，只能打掉敌方基地");
             o.flip_urgent = o.at_end.leader == Leader::Theirs;

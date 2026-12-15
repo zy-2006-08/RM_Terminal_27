@@ -15,9 +15,9 @@ namespace rm_terminal
 
     struct DartView
     {
-        std::optional<std::uint32_t> gate;      // 0 关闭 1 开启中 2 已开启
+        std::optional<std::uint32_t> gate; // 0 关闭 1 开启中 2 已开启
         std::optional<std::uint32_t> target_id; // 1..5
-        std::optional<std::int32_t> match_sec;  // 比赛进行了几秒;不在比赛中为空
+        std::optional<std::int32_t> match_sec; // 比赛进行了几秒;不在比赛中为空
         // 本局我方飞镖命中几次(Event 9,Snapshot.dart_hits)。协议不报发射和脱靶,面板拿它当
         // 用掉了几枚:模拟器里每发都命中;真比赛里打偏的那枚看不到,剩余枚数只会多算不会少算。
         std::uint32_t hits = 0;
@@ -42,16 +42,7 @@ namespace rm_terminal
     // 官方选手端 F 键飞镖界面的几步。Spent:本局 4 枚飞镖都已命中,不再开闸、不再发射。
     enum class DartStep
     {
-        NoData,
-        Ready,
-        Asking,
-        Opening,
-        Open,
-        Cooldown,
-        NextChance,
-        Exhausted,
-        Spent
-    };
+        NoData, Ready, Asking, Opening, Open, Cooldown, NextChance, Exhausted, Spent };
 
     struct DartPrompt
     {

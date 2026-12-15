@@ -130,8 +130,7 @@ namespace rm_terminal
         class SchemeTab final : public QPushButton
         {
         public:
-            SchemeTab(const QString& name, std::vector<PaneSlot> cells, bool active, const QString& tag, QWidget* parent)
-                : QPushButton(name, parent), cells_(std::move(cells)), active_(active), tag_(tag)
+            SchemeTab(const QString& name, std::vector<PaneSlot> cells, bool active, const QString& tag, QWidget* parent) : QPushButton(name, parent), cells_(std::move(cells)), active_(active), tag_(tag)
             {
                 setCheckable(true);
                 setChecked(active);
@@ -156,14 +155,11 @@ namespace rm_terminal
             {
                 QPainter painter(this);
                 painter.setRenderHint(QPainter::Antialiasing, true);
-                const QColor stroke = active_ ? theme::kCyan : underMouse() ? theme::kBorderBright
-                                                                            : theme::kRowBorder;
-                theme::paintGlass(painter, QRectF(rect()), 4, false, active_ ? QColor(30, 60, 92, 184) : QColor(30, 44, 70, 102),
-                                  stroke);
-                const bool next = std::any_of(cells_.begin(), cells_.end(), [](const PaneSlot& s)
-                                              { return s.pane == PaneId::NextStep; });
-                paintLayoutThumbnail(painter, QRectF(8, (height() - 28) / 2.0, 46, 28), cells_,
-                                     next ? std::optional<PaneId>(PaneId::NextStep) : std::nullopt);
+                const QColor stroke = active_ ? theme::kCyan : underMouse() ? theme::kBorderBright : theme::kRowBorder;
+                theme::paintGlass(painter, QRectF(rect()), 4, false, active_ ? QColor(30, 60, 92, 184) : QColor(30, 44, 70, 102), stroke);
+                const bool next = std::any_of(cells_.begin(), cells_.end(), [](const PaneSlot& s) { return s.pane == PaneId::NextStep;
+                });
+                paintLayoutThumbnail(painter, QRectF(8, (height() - 28) / 2.0, 46, 28), cells_, next ? std::optional<PaneId>(PaneId::NextStep) : std::nullopt);
                 QFont name = theme::labelPx(15, QFont::DemiBold);
                 painter.setFont(name);
                 painter.setPen(active_ ? QColor(Qt::white) : theme::kTextPrimary);
@@ -229,8 +225,7 @@ namespace rm_terminal
 
     } // namespace
 
-    LayoutEditor::LayoutEditor(UiProfileController* controller, QWidget* parent)
-        : QFrame(parent), controller_(controller), role_(controller->role())
+    LayoutEditor::LayoutEditor(UiProfileController* controller, QWidget* parent) : QFrame(parent), controller_(controller), role_(controller->role())
     {
         setObjectName(QStringLiteral("layoutEditor"));
         setMouseTracking(true);
@@ -258,8 +253,7 @@ namespace rm_terminal
         top->addStretch(1);
         auto* lock = new QLabel(QStringLiteral("比赛中自动锁定，只能赛前改"), top_);
         lock->setFont(theme::labelPx(12));
-        lock->setStyleSheet(QStringLiteral("color:%1; background:%2; padding:6px 12px;")
-                                .arg(theme::css(theme::kTextBright), theme::css(theme::kChip)));
+        lock->setStyleSheet(QStringLiteral("color:%1; background:%2; padding:6px 12px;").arg(theme::css(theme::kTextBright), theme::css(theme::kChip)));
         top->addWidget(lock);
         undo_button_ = new GlassButton(QStringLiteral("↶ 撤销"), top_);
         undo_button_->setObjectName(QStringLiteral("uiUndo"));
@@ -288,10 +282,10 @@ namespace rm_terminal
         details_ = new PaneDetails(controller_, this);
         details_->setVisible(false);
         connect(details_, &PaneDetails::aboutToChange, this, &LayoutEditor::pushUndo);
-        connect(details_, &PaneDetails::removePaneRequested, this, [this](PaneId pane)
-                {
-        closeDetails();
-        removePane(pane); });
+        connect(details_, &PaneDetails::removePaneRequested, this, [this](PaneId pane) {
+                    closeDetails();
+                    removePane(pane);
+        });
         connect(details_, &PaneDetails::videoBackRequested, this, &LayoutEditor::putVideoBack);
 
         toast_ = new Toast(this);
@@ -319,9 +313,10 @@ namespace rm_terminal
         undo_key->setContext(Qt::WidgetWithChildrenShortcut);
         connect(undo_key, &QShortcut::activated, this, &LayoutEditor::undo);
 
-        connect(controller_, &UiProfileController::changed, this, [this]
-                {
-        if (isVisible()) reload(); });
+        connect(controller_, &UiProfileController::changed, this, [this] {
+                    if (isVisible())
+                        reload();
+        });
         reload();
     }
 
@@ -368,19 +363,14 @@ namespace rm_terminal
 
     bool LayoutEditor::videoCell() const { return cell(PaneId::Video) != nullptr; }
 
-    bool LayoutEditor::hasDetails(PaneId pane) const
-    {
-        return PaneDetails::page_for(pane, videoCell(), embedded_host(layout_profile(role_), PaneId::Video).has_value())
-            .has_value();
-    }
+    bool LayoutEditor::hasDetails(PaneId pane) const { return PaneDetails::page_for(pane, videoCell(), embedded_host(layout_profile(role_), PaneId::Video).has_value()).has_value(); }
 
     bool LayoutEditor::modified(const UiScheme& scheme) const
     {
         const std::optional<UiScheme> factory = builtin_scheme(role_, scheme.id);
         if (!factory)
             return false;
-        return scheme_layout(role_, *factory).cells != scheme_layout(role_, scheme).cells || factory->options != scheme.options ||
-               factory->hidden.count(PaneId::Video) != scheme.hidden.count(PaneId::Video);
+        return scheme_layout(role_, *factory).cells != scheme_layout(role_, scheme).cells || factory->options != scheme.options || factory->hidden.count(PaneId::Video) != scheme.hidden.count(PaneId::Video);
     }
 
     void LayoutEditor::reload()
@@ -454,8 +444,7 @@ namespace rm_terminal
         const double gap = kRealSpacing * scale;
         const double pitch_x = (grid_canvas_.width() + gap) / kGridColumns;
         const double pitch_y = (grid_canvas_.height() + gap) / kGridRows;
-        return QPointF((pixel.x() - grid_canvas_.left() + gap / 2) / pitch_x,
-                       (pixel.y() - grid_canvas_.top() + gap / 2) / pitch_y);
+        return QPointF((pixel.x() - grid_canvas_.left() + gap / 2) / pitch_x, (pixel.y() - grid_canvas_.top() + gap / 2) / pitch_y);
     }
 
     QRect LayoutEditor::seamRect(const Seam& seam) const
@@ -578,10 +567,7 @@ namespace rm_terminal
         }
         canvas_ = QRect(room.left() + (room.width() - w) / 2, room.top(), w, h);
         const double scale = w / static_cast<double>(std::max(1, page_size_.width()));
-        grid_canvas_ = QRect(canvas_.left() + static_cast<int>(std::lround(grid_in_window_.left() * scale)),
-                             canvas_.top() + static_cast<int>(std::lround(grid_in_window_.top() * scale)),
-                             static_cast<int>(std::lround(grid_in_window_.width() * scale)),
-                             static_cast<int>(std::lround(grid_in_window_.height() * scale)));
+        grid_canvas_ = QRect(canvas_.left() + static_cast<int>(std::lround(grid_in_window_.left() * scale)), canvas_.top() + static_cast<int>(std::lround(grid_in_window_.top() * scale)), static_cast<int>(std::lround(grid_in_window_.width() * scale)), static_cast<int>(std::lround(grid_in_window_.height() * scale)));
         rebuildTiles();
         if (toast_->isVisible())
         {
@@ -622,21 +608,20 @@ namespace rm_terminal
         for (const UiScheme& scheme : setup.schemes)
         {
             const bool active = scheme.id == setup.active;
-            const QString tag = !is_builtin_scheme(scheme.id) ? QStringLiteral("自定义")
-                                : modified(scheme)            ? QStringLiteral("改过")
-                                                              : QString();
+            const QString tag = !is_builtin_scheme(scheme.id) ? QStringLiteral("自定义") : modified(scheme) ? QStringLiteral("改过") : QString();
             auto* tab = new SchemeTab(scheme.name, scheme_layout(role_, scheme).cells, active, tag, strip_);
             tab->setObjectName(QStringLiteral("scheme_%1").arg(scheme.id));
             tab->setProperty("schemeId", scheme.id);
-            connect(tab, &QPushButton::clicked, this, [this, id = scheme.id]
-                    {
-            closeDetails();
-            if (id == controller_->setup().active) {
-                rebuildTabs();
-                return;
-            }
-            pushUndo();
-            controller_->selectScheme(id); });
+            connect(tab, &QPushButton::clicked, this, [this, id = scheme.id] {
+                        closeDetails();
+                        if (id == controller_->setup().active)
+                        {
+                            rebuildTabs();
+                            return;
+                        }
+                        pushUndo();
+                        controller_->selectScheme(id);
+            });
             tabs_layout_->addWidget(tab);
             tabs_.push_back(tab);
         }
@@ -652,10 +637,7 @@ namespace rm_terminal
         placeStrip();
     }
 
-    QRect LayoutEditor::libraryView() const
-    {
-        return QRect(library_.left(), library_.top() + kLibraryTop, library_.width(), library_.height() - kLibraryTop - 8);
-    }
+    QRect LayoutEditor::libraryView() const { return QRect(library_.left(), library_.top() + kLibraryTop, library_.width(), library_.height() - kLibraryTop - 8); }
 
     QRect LayoutEditor::tileOnScreen(const Tile& tile) const
     {
@@ -671,8 +653,7 @@ namespace rm_terminal
         for (const PaneSlot& slot : layout_profile(role_).cells)
             if (slot.pane == pane)
                 units = slot.units().size();
-        const int rows = std::clamp((units.height() * kTileColumns + units.width() - 1) / units.width(),
-                                    pane_min_units(pane).height(), kTileMaxRows);
+        const int rows = std::clamp((units.height() * kTileColumns + units.width() - 1) / units.width(), pane_min_units(pane).height(), kTileMaxRows);
         const double pitch_x = (grid_in_window_.width() + kRealSpacing) / static_cast<double>(kGridColumns);
         const double pitch_y = (grid_in_window_.height() + kRealSpacing) / static_cast<double>(kGridRows);
         const double real_w = kTileColumns * pitch_x - kRealSpacing;
@@ -696,16 +677,13 @@ namespace rm_terminal
         {
             const QSize real = paneRenderSize(pane);
             const QSize image(inner, static_cast<int>(std::lround(real.height() * inner / static_cast<double>(real.width()))));
-            tiles_.push_back({pane, QRect(12, y, inner, kTileCaption + image.height()),
-                              QRect(12, y + kTileCaption, image.width(), image.height())});
+            tiles_.push_back({pane, QRect(12, y, inner, kTileCaption + image.height()), QRect(12, y + kTileCaption, image.width(), image.height())});
             y += kTileCaption + image.height() + kTileGap;
         }
         library_content_ = std::max(0, y - kTileGap);
         library_scroll_ = std::clamp(library_scroll_, 0, std::max(0, library_content_ - libraryView().height()));
-        const bool same = before.size() == tiles_.size() &&
-                          std::equal(before.begin(), before.end(), tiles_.begin(),
-                                     [](const Tile& a, const Tile& b)
-                                     { return a.pane == b.pane && a.image == b.image; });
+        const bool same = before.size() == tiles_.size() && std::equal(before.begin(), before.end(), tiles_.begin(), [](const Tile& a, const Tile& b) { return a.pane == b.pane && a.image == b.image;
+                          });
         if (!same)
             refreshTileImages();
     }
@@ -897,8 +875,7 @@ namespace rm_terminal
     void LayoutEditor::saveAsNew()
     {
         closeDetails();
-        const auto name = askName(QStringLiteral("存成新方案"), QStringLiteral("新方案的名字（最多 %1 个字）").arg(kMaxUiNameChars),
-                                  controller_->activeScheme().name + QStringLiteral(" 副本"));
+        const auto name = askName(QStringLiteral("存成新方案"), QStringLiteral("新方案的名字（最多 %1 个字）").arg(kMaxUiNameChars), controller_->activeScheme().name + QStringLiteral(" 副本"));
         if (!name)
             return;
         pushUndo();
@@ -942,21 +919,16 @@ namespace rm_terminal
     void LayoutEditor::exportBackup()
     {
         const QString name = controller_->currentOperator();
-        const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("导出备份"),
-                                                          QDir::home().filePath(QStringLiteral("界面方案-%1.json").arg(name)),
-                                                          QStringLiteral("界面方案 (*.json)"));
+        const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("导出备份"), QDir::home().filePath(QStringLiteral("界面方案-%1.json").arg(name)), QStringLiteral("界面方案 (*.json)"));
         if (path.isEmpty())
             return;
         QString error;
-        showToast(controller_->exportCurrent(path, &error) ? QStringLiteral("已导出到 %1").arg(path)
-                                                           : QStringLiteral("导出失败：%1").arg(error),
-                  false);
+        showToast(controller_->exportCurrent(path, &error) ? QStringLiteral("已导出到 %1").arg(path) : QStringLiteral("导出失败：%1").arg(error), false);
     }
 
     void LayoutEditor::importBackup()
     {
-        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("导入方案"), QDir::homePath(),
-                                                          QStringLiteral("界面方案 (*.json)"));
+        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("导入方案"), QDir::homePath(), QStringLiteral("界面方案 (*.json)"));
         if (path.isEmpty())
             return;
         QString error;
@@ -970,10 +942,7 @@ namespace rm_terminal
         for (const QString& name : incoming)
             if (controller_->operatorNames().contains(name))
                 clash << name;
-        if (!clash.isEmpty() &&
-            !confirm(QStringLiteral("导入方案"),
-                     QStringLiteral("这台电脑上已经有「%1」，用文件里的替换掉吗？").arg(clash.join(QStringLiteral("」「"))),
-                     QStringLiteral("替换")))
+        if (!clash.isEmpty() && !confirm(QStringLiteral("导入方案"), QStringLiteral("这台电脑上已经有「%1」，用文件里的替换掉吗？").arg(clash.join(QStringLiteral("」「"))), QStringLiteral("替换")))
             return;
         undo_.clear();
         QStringList replaced;
@@ -1004,9 +973,7 @@ namespace rm_terminal
     void LayoutEditor::removeOperator()
     {
         const QString name = controller_->currentOperator();
-        if (!confirm(QStringLiteral("删除操作手"),
-                     QStringLiteral("删掉「%1」和他所有席位的方案？删了找不回来，可以先导出备份。").arg(name),
-                     QStringLiteral("删除")))
+        if (!confirm(QStringLiteral("删除操作手"), QStringLiteral("删掉「%1」和他所有席位的方案？删了找不回来，可以先导出备份。").arg(name), QStringLiteral("删除")))
             return;
         undo_.clear();
         if (const QString problem = controller_->removeOperator(name); !problem.isEmpty())
@@ -1024,16 +991,16 @@ namespace rm_terminal
             QAction* action = operator_menu_->addAction(name);
             action->setCheckable(true);
             action->setChecked(name == current);
-            connect(action, &QAction::triggered, this, [this, name]
-                    {
-            if (name == controller_->currentOperator()) return;
-            undo_.clear();
-            controller_->switchOperator(name); });
+            connect(action, &QAction::triggered, this, [this, name] {
+                        if (name == controller_->currentOperator())
+                            return;
+                        undo_.clear();
+                        controller_->switchOperator(name);
+            });
         }
         operator_menu_->addSeparator();
         connect(operator_menu_->addAction(QStringLiteral("新建操作手…")), &QAction::triggered, this, &LayoutEditor::addOperator);
-        connect(operator_menu_->addAction(QStringLiteral("给「%1」改名…").arg(current)), &QAction::triggered, this,
-                &LayoutEditor::renameOperator);
+        connect(operator_menu_->addAction(QStringLiteral("给「%1」改名…").arg(current)), &QAction::triggered, this, &LayoutEditor::renameOperator);
         QAction* remove = operator_menu_->addAction(QStringLiteral("删除「%1」…").arg(current));
         remove->setEnabled(names.size() > 1);
         connect(remove, &QAction::triggered, this, &LayoutEditor::removeOperator);
@@ -1042,8 +1009,7 @@ namespace rm_terminal
     void LayoutEditor::rebuildMoreMenu()
     {
         more_menu_->clear();
-        connect(more_menu_->addAction(QStringLiteral("事件提醒（横幅和语音）…")), &QAction::triggered, this,
-                &LayoutEditor::openAlerts);
+        connect(more_menu_->addAction(QStringLiteral("事件提醒（横幅和语音）…")), &QAction::triggered, this, &LayoutEditor::openAlerts);
         more_menu_->addSeparator();
         connect(more_menu_->addAction(QStringLiteral("导出备份…")), &QAction::triggered, this, &LayoutEditor::exportBackup);
         connect(more_menu_->addAction(QStringLiteral("导入…")), &QAction::triggered, this, &LayoutEditor::importBackup);
@@ -1088,8 +1054,7 @@ namespace rm_terminal
         drag_.target = under;
         drag_.zone = zoneAt(unitToCanvas(cell(*under)->units()), drag_.mouse);
         // 图传拖到「本车」上:放回本车里,变回下面的小窗。
-        if (drag_.pane == PaneId::Video && *under == PaneId::SelfCommands &&
-            embedded_host(layout_profile(role_), PaneId::Video).has_value())
+        if (drag_.pane == PaneId::Video && *under == PaneId::SelfCommands && embedded_host(layout_profile(role_), PaneId::Video).has_value())
         {
             drag_.action = DropAction::Embed;
             drag_.result = layout_remove(working_.cells, PaneId::Video);
@@ -1325,9 +1290,7 @@ namespace rm_terminal
         std::set<PaneId> hidden = working_.hidden;
         switch (done.action)
         {
-        case DropAction::Remove:
-            removePane(done.pane);
-            break;
+        case DropAction::Remove: removePane(done.pane); break;
         case DropAction::Embed:
             hidden.erase(PaneId::Video);
             if (last_removed_ == done.pane)
@@ -1419,20 +1382,17 @@ namespace rm_terminal
         card_title.setLetterSpacing(QFont::AbsoluteSpacing, 2);
         painter.setFont(card_title);
         painter.setPen(theme::kTextPrimary);
-        painter.drawText(QRect(library_.left() + 26, library_.top(), 120, 40), Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("组件库"));
+        painter.drawText(QRect(library_.left() + 26, library_.top(), 120, 40), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("组件库"));
         painter.setFont(theme::labelPx(13));
         painter.setPen(theme::kTextSecondary);
-        painter.drawText(QRect(library_.left(), library_.top(), library_.width() - 14, 40), Qt::AlignRight | Qt::AlignVCenter,
-                         QStringLiteral("拖进画面就有"));
+        painter.drawText(QRect(library_.left(), library_.top(), library_.width() - 14, 40), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("拖进画面就有"));
         painter.fillRect(QRect(library_.left() + 12, library_.top() + 39, library_.width() - 24, 1), theme::kBorderBright);
         const QRect view = libraryView();
         if (tiles_.empty())
         {
             painter.setFont(theme::labelPx(13));
             painter.setPen(theme::kTextMuted);
-            painter.drawText(view.adjusted(16, 8, -16, 0), Qt::TextWordWrap,
-                             QStringLiteral("能放的都已经在画面里了。删掉一块，或者把画面里的拖到这里，它就回到这里。"));
+            painter.drawText(view.adjusted(16, 8, -16, 0), Qt::TextWordWrap, QStringLiteral("能放的都已经在画面里了。删掉一块，或者把画面里的拖到这里，它就回到这里。"));
         }
         painter.save();
         painter.setClipRect(view);
@@ -1446,15 +1406,13 @@ namespace rm_terminal
             const QFont name_font = theme::labelPx(14, QFont::DemiBold);
             const QFont tag_font = theme::labelPx(12);
             const QRect caption(box.left() + 1, box.top(), box.width() - 2, kTileCaption - 4);
-            const QString tag = dragging ? QStringLiteral("拖动中") : last_removed_ == tile.pane ? QStringLiteral("刚删掉")
-                                                                                                 : QString();
+            const QString tag = dragging ? QStringLiteral("拖动中") : last_removed_ == tile.pane ? QStringLiteral("刚删掉") : QString();
             const QString name = library_title(tile.pane, embeddable);
             const int tag_w = tag.isEmpty() ? 0 : QFontMetrics(tag_font).horizontalAdvance(tag) + 6;
             const bool tag_fits = !tag.isEmpty() && QFontMetrics(name_font).horizontalAdvance(name) + tag_w <= caption.width();
             painter.setFont(name_font);
             painter.setPen(theme::kTextPrimary);
-            painter.drawText(caption, Qt::AlignLeft | Qt::AlignVCenter,
-                             QFontMetrics(name_font).elidedText(name, Qt::ElideRight, caption.width() - (tag_fits ? tag_w : 0)));
+            painter.drawText(caption, Qt::AlignLeft | Qt::AlignVCenter, QFontMetrics(name_font).elidedText(name, Qt::ElideRight, caption.width() - (tag_fits ? tag_w : 0)));
             if (tag_fits)
             {
                 painter.setFont(tag_font);
@@ -1476,8 +1434,7 @@ namespace rm_terminal
                 const double full = shot.height() / dpr * k;
                 const double shown = std::min<double>(image.height(), full);
                 painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
-                painter.drawPixmap(QRectF(image.left(), image.top(), image.width(), shown), shot,
-                                   QRectF(0, 0, shot.width(), shown / k * dpr));
+                painter.drawPixmap(QRectF(image.left(), image.top(), image.width(), shown), shot, QRectF(0, 0, shot.width(), shown / k * dpr));
                 if (full > image.height() + 1)
                 {
                     QLinearGradient fade(0, image.bottom() - 24, 0, image.bottom() + 1);
@@ -1537,8 +1494,7 @@ namespace rm_terminal
             const bool picked = details_pane_ == slot.pane && details_->isVisible();
             const bool lifted = moving && drag_.kind == DragKind::Move && drag_.pane == slot.pane;
             const bool hovered = !moving && hover_pane_ == slot.pane;
-            painter.fillRect(box, QColor(142, 210, 242, picked ? 20 : hovered ? 12
-                                                                              : 0));
+            painter.fillRect(box, QColor(142, 210, 242, picked ? 20 : hovered ? 12 : 0));
             if (picked)
             {
                 painter.setPen(QPen(theme::kCyan, 3));
@@ -1547,9 +1503,7 @@ namespace rm_terminal
             }
             else
             {
-                dashed(painter, QRectF(box).adjusted(1, 1, -1, -1), QColor(142, 210, 242, lifted ? 220 : hovered ? 170
-                                                                                                                 : 75),
-                       lifted || hovered ? 2 : 1.2);
+                dashed(painter, QRectF(box).adjusted(1, 1, -1, -1), QColor(142, 210, 242, lifted ? 220 : hovered ? 170 : 75), lifted || hovered ? 2 : 1.2);
             }
             if (lifted)
                 continue;
@@ -1566,8 +1520,7 @@ namespace rm_terminal
                 const bool on = gear && picked;
                 const bool hot = hover_tool_ && *hover_tool_ == tool;
                 if (on || hot)
-                    theme::paintGlass(painter, QRectF(tool), 4, false, on ? theme::kCyan : QColor(255, 255, 255, 36),
-                                      Qt::transparent);
+                    theme::paintGlass(painter, QRectF(tool), 4, false, on ? theme::kCyan : QColor(255, 255, 255, 36), Qt::transparent);
                 if (gear)
                     paint_gear(painter, QRectF(tool).center(), on ? QColor(4, 18, 28) : theme::kTextBright);
                 else
@@ -1578,9 +1531,7 @@ namespace rm_terminal
         // 缝上的小把手;指着的那条整条亮起来,旁边写怎么用。
         if (!moving)
         {
-            const std::optional<Seam> hot = drag_.kind == DragKind::Seam
-                                                ? std::optional<Seam>(drag_.seam)
-                                                : hover_seam_;
+            const std::optional<Seam> hot = drag_.kind == DragKind::Seam ? std::optional<Seam>(drag_.seam) : hover_seam_;
             for (const Seam& seam : all_seams(working_.cells))
             {
                 const QRect line = seamRect(seam);
@@ -1605,8 +1556,7 @@ namespace rm_terminal
                 paint_arrows(painter, knob.center(), seam.vertical, QColor(4, 18, 28));
                 if (drag_.kind != DragKind::Seam)
                 {
-                    const QString tip = seam.vertical ? QStringLiteral("拖这条缝：一边变宽，一边变窄")
-                                                      : QStringLiteral("拖这条缝：一边变高，一边变矮");
+                    const QString tip = seam.vertical ? QStringLiteral("拖这条缝：一边变宽，一边变窄") : QStringLiteral("拖这条缝：一边变高，一边变矮");
                     QFont font = theme::labelPx(14, QFont::Bold);
                     const qreal tw = QFontMetricsF(font).horizontalAdvance(tip) + 24;
                     QRectF box = seam.vertical ? QRectF(knob.right() + 8, c.y() - 15, tw, 30) : QRectF(c.x() + 30, knob.top() - 2, tw, 30);
@@ -1624,41 +1574,42 @@ namespace rm_terminal
         if (moving)
         {
             // 字放不下就缩小一号,还放不下就省略,不画出框。
-            const auto fitted = [&painter](const QRect& box, const QString& text, int px, int min_px, int weight,
-                                           const QColor& ink)
-            {
+            const auto fitted = [&painter](const QRect& box, const QString& text, int px, int min_px, int weight, const QColor& ink) {
                 QFont font = theme::labelPx(px, weight);
                 while (px > min_px && QFontMetrics(font).horizontalAdvance(text) > box.width())
                     font = theme::labelPx(--px, weight);
                 painter.setFont(font);
                 painter.setPen(ink);
-                painter.drawText(box, Qt::AlignCenter, QFontMetrics(font).elidedText(text, Qt::ElideRight, box.width()));
+                painter.drawText(box, Qt::AlignCenter,
+                                 QFontMetrics(font).elidedText(text, Qt::ElideRight, box.width()));
             };
             // 字最后画,压在跟着鼠标的那一块上面,拖到正中间时也看得见「两块换位置」。
             std::vector<std::function<void()>> labels;
             std::vector<QRect> label_boxes;
-            const auto label = [&](const QRect& box, const QString& big, const QString& small, const QColor& ink)
-            {
+            const auto label = [&](const QRect& box, const QString& big, const QString& small, const QColor& ink) {
                 // 按字的实际宽度占位(不是整块宽):左右两侧的小提示只在真跟字重叠时才让开。
-                const int text_w = std::min(box.width() - 12,
-                                            std::max(QFontMetrics(theme::labelPx(18, QFont::Bold)).horizontalAdvance(big),
-                                                     QFontMetrics(theme::labelPx(13)).horizontalAdvance(small)) +
-                                                24);
-                const QRect plate(box.center().x() - text_w / 2, box.center().y() - 30, text_w, small.isEmpty() ? 34 : 60);
+                const int text_w = std::min(
+                    box.width() - 12, std::max(QFontMetrics(theme::labelPx(18, QFont::Bold)).horizontalAdvance(big),
+                                               QFontMetrics(theme::labelPx(13)).horizontalAdvance(small)) +
+                                          24);
+                const QRect plate(box.center().x() - text_w / 2, box.center().y() - 30, text_w,
+                                  small.isEmpty() ? 34 : 60);
                 label_boxes.push_back(plate);
-                labels.push_back([=, &fitted, &painter]
-                                 {
-                // 半透明深底:字压在跟着鼠标的缩略图上也看得清。
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(QColor(6, 12, 22, 200));
-                painter.drawRoundedRect(plate, 6, 6);
-                fitted(QRect(box.left() + 6, box.center().y() - 26, box.width() - 12, 26), big, 18, 12, QFont::Bold, ink);
-                if (!small.isEmpty())
-                    fitted(QRect(box.left() + 6, box.center().y() + 4, box.width() - 12, 22), small, 13, 11,
-                           QFont::Normal, theme::kAccentText); });
+                labels.push_back(
+                    [=, &fitted, &painter]
+                    {
+                        // 半透明深底:字压在跟着鼠标的缩略图上也看得清。
+                        painter.setPen(Qt::NoPen);
+                        painter.setBrush(QColor(6, 12, 22, 200));
+                        painter.drawRoundedRect(plate, 6, 6);
+                        fitted(QRect(box.left() + 6, box.center().y() - 26, box.width() - 12, 26), big, 18, 12,
+                               QFont::Bold, ink);
+                        if (!small.isEmpty())
+                            fitted(QRect(box.left() + 6, box.center().y() + 4, box.width() - 12, 22), small, 13, 11,
+                                   QFont::Normal, theme::kAccentText);
+                    });
             };
-            const auto find = [&](PaneId pane) -> QRect
-            {
+            const auto find = [&](PaneId pane) -> QRect {
                 if (!drag_.result)
                     return {};
                 for (const PaneSlot& slot : *drag_.result)
@@ -1666,16 +1617,14 @@ namespace rm_terminal
                         return unitToCanvas(slot.units());
                 return {};
             };
-            const auto mark = [&](const QRect& box, bool good)
-            {
+            const auto mark = [&](const QRect& box, bool good) {
                 painter.fillRect(box, good ? QColor(40, 120, 180, 92) : QColor(255, 100, 100, 40));
                 painter.setPen(QPen(good ? theme::kCyan : theme::kDanger, 3));
                 painter.setBrush(Qt::NoBrush);
                 painter.drawRect(QRectF(box).adjusted(1.5, 1.5, -1.5, -1.5));
             };
             // 画面里的面板挪走以后,它原来的地方由旁边补上。
-            const auto old_place = [&](const QRect& placed, const QRect& other)
-            {
+            const auto old_place = [&](const QRect& placed, const QRect& other) {
                 if (drag_.kind != DragKind::Move)
                     return;
                 const QRect old = unitToCanvas(cell(drag_.pane)->units());
@@ -1691,10 +1640,9 @@ namespace rm_terminal
                 const bool can = drag_.action == DropAction::Remove;
                 const int y = std::clamp(drag_.mouse.y() - 96, library_.top() + 48, library_.bottom() - 70);
                 const QRect band(library_.left() + 8, y, library_.width() - 16, 62);
-                labels.push_back([=, &painter]
-                                 { theme::paintGlass(painter, QRectF(band), 6, false, QColor(6, 12, 22, 230), can ? theme::kCyan : theme::kDanger); });
-                label(band.translated(0, 4), can ? QStringLiteral("松手放回组件库") : QStringLiteral("至少要留一块"),
-                      can ? QStringLiteral("从画面里拿掉，能撤销") : QString(), can ? QColor(Qt::white) : theme::kDangerText);
+                labels.push_back([=, &painter] { theme::paintGlass(painter, QRectF(band), 6, false, QColor(6, 12, 22, 230), can ? theme::kCyan : theme::kDanger);
+                });
+                label(band.translated(0, 4), can ? QStringLiteral("松手放回组件库") : QStringLiteral("至少要留一块"), can ? QStringLiteral("从画面里拿掉，能撤销") : QString(), can ? QColor(Qt::white) : theme::kDangerText);
             }
             if (drag_.target)
             {
@@ -1707,24 +1655,18 @@ namespace rm_terminal
                     const QRect placed = find(drag_.pane);
                     const QRect target_after = find(*drag_.target);
                     // 两块大小都没变,只是调了个先后(比如图传拖到本车上)。
-                    const auto units_after = [&](PaneId pane)
-                    {
+                    const auto units_after = [&](PaneId pane) {
                         for (const PaneSlot& slot : *drag_.result)
                             if (slot.pane == pane)
                                 return slot.units();
                         return QRect();
                     };
-                    const bool reorder = drag_.kind == DragKind::Move &&
-                                         units_after(*drag_.target).size() == cell(*drag_.target)->units().size() &&
-                                         units_after(drag_.pane).size() == cell(drag_.pane)->units().size();
+                    const bool reorder = drag_.kind == DragKind::Move && units_after(*drag_.target).size() == cell(*drag_.target)->units().size() && units_after(drag_.pane).size() == cell(drag_.pane)->units().size();
                     painter.fillRect(target_after, QColor(4, 8, 14, 120));
-                    label(target_after,
-                          (reorder ? QStringLiteral("「%1」挪到这里") : QStringLiteral("「%1」让出一块")).arg(target_name), QString(),
-                          theme::kTextPrimary);
+                    label(target_after, (reorder ? QStringLiteral("「%1」挪到这里") : QStringLiteral("「%1」让出一块")).arg(target_name), QString(), theme::kTextPrimary);
                     old_place(placed, target_after);
                     mark(placed, true);
-                    label(placed, QStringLiteral("松手放在这里"),
-                          reorder ? QStringLiteral("两块调个先后，大小不变") : QStringLiteral("旁边自动让开"), QColor(Qt::white));
+                    label(placed, QStringLiteral("松手放在这里"), reorder ? QStringLiteral("两块调个先后，大小不变") : QStringLiteral("旁边自动让开"), QColor(Qt::white));
                     break;
                 }
                 case DropAction::Swap:
@@ -1740,8 +1682,7 @@ namespace rm_terminal
                 }
                 case DropAction::Replace:
                     mark(target_box, true);
-                    label(target_box, QStringLiteral("松手替换「%1」").arg(target_name),
-                          QStringLiteral("「%1」回到组件库").arg(target_name), QColor(Qt::white));
+                    label(target_box, QStringLiteral("松手替换「%1」").arg(target_name), QStringLiteral("「%1」回到组件库").arg(target_name), QColor(Qt::white));
                     break;
                 case DropAction::Embed:
                     if (drag_.kind == DragKind::Move)
@@ -1762,10 +1703,8 @@ namespace rm_terminal
                     const int strip = side_strip(target_box.width());
                     const int third = target_box.height() / 3;
                     painter.setPen(QPen(QColor(196, 233, 251, 120), 1, Qt::DashLine));
-                    painter.drawLine(target_box.left() + strip, target_box.top() + 4, target_box.left() + strip,
-                                     target_box.bottom() - 4);
-                    painter.drawLine(target_box.right() + 1 - strip, target_box.top() + 4, target_box.right() + 1 - strip,
-                                     target_box.bottom() - 4);
+                    painter.drawLine(target_box.left() + strip, target_box.top() + 4, target_box.left() + strip, target_box.bottom() - 4);
+                    painter.drawLine(target_box.right() + 1 - strip, target_box.top() + 4, target_box.right() + 1 - strip, target_box.bottom() - 4);
                     for (const int y : {target_box.top() + third, target_box.bottom() + 1 - third})
                         painter.drawLine(target_box.left() + strip + 4, y, target_box.right() - strip - 4, y);
                     const QFont font = theme::labelPx(12, QFont::DemiBold);
@@ -1775,13 +1714,7 @@ namespace rm_terminal
                         DropZone zone;
                         QString text;
                         QString narrow;
-                    } zones[] = {{DropZone::Top, QStringLiteral("放上面"), QString()},
-                                 {DropZone::Bottom, QStringLiteral("放下面"), QString()},
-                                 {DropZone::Middle,
-                                  drag_.kind == DragKind::Move ? QStringLiteral("两块换位置") : QStringLiteral("整个替换"),
-                                  QString()},
-                                 {DropZone::Left, QStringLiteral("放左边"), QStringLiteral("左")},
-                                 {DropZone::Right, QStringLiteral("放右边"), QStringLiteral("右")}};
+                    } zones[] = {{DropZone::Top, QStringLiteral("放上面"), QString()}, {DropZone::Bottom, QStringLiteral("放下面"), QString()}, {DropZone::Middle, drag_.kind == DragKind::Move ? QStringLiteral("两块换位置") : QStringLiteral("整个替换"), QString()}, {DropZone::Left, QStringLiteral("放左边"), QStringLiteral("左")}, {DropZone::Right, QStringLiteral("放右边"), QStringLiteral("右")}};
                     for (const auto& zone : zones)
                     {
                         if (zone.zone == drag_.zone)
@@ -1794,9 +1727,8 @@ namespace rm_terminal
                             continue;
                         QRect pill(0, 0, metrics.horizontalAdvance(text) + 14, 22);
                         pill.moveCenter(area.center());
-                        if (std::any_of(label_boxes.begin(), label_boxes.end(),
-                                        [&](const QRect& taken)
-                                        { return taken.intersects(pill); }))
+                        if (std::any_of(label_boxes.begin(), label_boxes.end(), [&](const QRect& taken) { return taken.intersects(pill);
+                            }))
                             continue;
                         theme::paintGlass(painter, QRectF(pill), 4, false, QColor(6, 12, 22, 200), theme::kRowBorder);
                         painter.setFont(font);
@@ -1813,9 +1745,7 @@ namespace rm_terminal
                 const QRect from = unitToCanvas(cell(drag_.pane)->units());
                 const double sx = preview_.width() / static_cast<double>(canvas_.width());
                 const double sy = preview_.height() / static_cast<double>(canvas_.height());
-                ghost = preview_.copy(QRect(static_cast<int>((from.left() - canvas_.left()) * sx),
-                                            static_cast<int>((from.top() - canvas_.top()) * sy),
-                                            static_cast<int>(from.width() * sx), static_cast<int>(from.height() * sy)));
+                ghost = preview_.copy(QRect(static_cast<int>((from.left() - canvas_.left()) * sx), static_cast<int>((from.top() - canvas_.top()) * sy), static_cast<int>(from.width() * sx), static_cast<int>(from.height() * sy)));
                 ghost_size = from.size() * 0.55;
             }
             else if (const auto found = tile_images_.find(drag_.pane); found != tile_images_.end())

@@ -80,15 +80,7 @@ namespace rm_terminal
     private:
         enum class Kind : std::uint32_t
         {
-            None,
-            Exchange,
-            RemoteAmmo,
-            RemoteHeal,
-            ConfirmRevive,
-            PayRevive,
-            Rune,
-            Performance
-        };
+            None, Exchange, RemoteAmmo, RemoteHeal, ConfirmRevive, PayRevive, Rune, Performance };
 
         void refreshButtons();
         void placeRune();

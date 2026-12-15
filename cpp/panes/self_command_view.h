@@ -13,10 +13,10 @@ namespace rm_terminal
     {
         // false = 重装:42mm、没有性能体系、不能开能量机关(规则手册 5.5.2、5.6.3)。
         bool infantry = true;
-        std::optional<std::uint32_t> stage;    // 0 未开始 1 准备 2 自检 3 倒计时 4 比赛中 5 结算
+        std::optional<std::uint32_t> stage; // 0 未开始 1 准备 2 自检 3 倒计时 4 比赛中 5 结算
         std::optional<std::int32_t> remaining; // 比赛中:本局剩余秒数
         std::optional<std::uint32_t> economy;
-        std::optional<std::uint32_t> ammo;  // 剩余允许发弹量
+        std::optional<std::uint32_t> ammo; // 剩余允许发弹量
         std::optional<std::uint32_t> fired; // 累计已发弹量:判断兑换到没到账时,把等待期间打出去的补回来
         std::optional<std::uint32_t> hp, max_hp, level;
         std::optional<bool> out_of_combat, can_remote_heal, can_remote_ammo;

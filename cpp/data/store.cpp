@@ -37,21 +37,13 @@ namespace rm_terminal
 
     namespace
     {
-        template <class T>
-        void age_field(Field<T>& field, MonotonicMs now, MonotonicMs threshold)
+        template <class T> void age_field(Field<T>& field, MonotonicMs now, MonotonicMs threshold) { field.freshness = !field.last_valid ? Freshness::NeverReceived : now - *field.last_valid >= threshold ? Freshness::Stale : Freshness::Fresh; }
+        template <class Group> void age(Group& group, MonotonicMs now, MonotonicMs threshold)
         {
-            field.freshness = !field.last_valid                      ? Freshness::NeverReceived
-                              : now - *field.last_valid >= threshold ? Freshness::Stale
-                                                                     : Freshness::Fresh;
+            std::apply([=](auto&... field) { (age_field(field, now, threshold), ...);
+            }, group.fields());
         }
-        template <class Group>
-        void age(Group& group, MonotonicMs now, MonotonicMs threshold)
-        {
-            std::apply([=](auto&... field)
-                       { (age_field(field, now, threshold), ...); }, group.fields());
-        }
-        template <class T>
-        void set_valid(Field<T>& field, T value, MonotonicMs now)
+        template <class T> void set_valid(Field<T>& field, T value, MonotonicMs now)
         {
             field.value = value;
             field.last_valid = now;
@@ -76,8 +68,7 @@ namespace rm_terminal
         }
     } // namespace
 
-    Store::Store(MonotonicMs stale_after_ms, std::size_t event_capacity)
-        : threshold_(stale_after_ms), event_capacity_(event_capacity)
+    Store::Store(MonotonicMs stale_after_ms, std::size_t event_capacity) : threshold_(stale_after_ms), event_capacity_(event_capacity)
     {
         if (threshold_ <= 0)
             throw std::invalid_argument("freshness threshold must be positive");
@@ -182,9 +173,8 @@ namespace rm_terminal
             set_valid(robot.max_hp, max_hp, now);
             health.push_back(std::move(robot));
         }
-        std::stable_sort(health.begin(), health.end(),
-                         [](const RobotHealth& left, const RobotHealth& right)
-                         { return left.id < right.id; });
+        std::stable_sort(health.begin(), health.end(), [](const RobotHealth& left, const RobotHealth& right) { return left.id < right.id;
+        });
         state_.robot_health = std::move(health);
         return true;
     }
@@ -219,9 +209,7 @@ namespace rm_terminal
             const bool r_outpost = *event.outpost_index == 0;
             Field<std::uint32_t>& zone = r_outpost ? state_.game.red_outpost_zone : state_.game.blue_outpost_zone;
             Field<std::uint32_t>& hp = r_outpost ? state_.game.red_outpost_hp : state_.game.blue_outpost_hp;
-            const auto valid = [](const Field<std::uint32_t>& field)
-            {
-                return field.quality == Quality::Valid ? field.value : std::nullopt;
+            const auto valid = [](const Field<std::uint32_t>& field) { return field.quality == Quality::Valid ? field.value : std::nullopt;
             };
             const std::uint32_t owner = outpost_owner(valid(zone), valid(hp), r_outpost ? kRed : kBlue);
             event.faction = owner;
@@ -243,8 +231,7 @@ namespace rm_terminal
         // 阵地易手比 1Hz 的 GlobalUnitStatus 先到,先更新,下一帧全局状态会再确认一次。
         if (event.zone_index)
         {
-            Field<std::uint32_t>* zones[4] = {&state_.game.red_outpost_zone, &state_.game.blue_outpost_zone,
-                                              &state_.game.red_base_zone, &state_.game.blue_base_zone};
+            Field<std::uint32_t>* zones[4] = {&state_.game.red_outpost_zone, &state_.game.blue_outpost_zone, &state_.game.red_base_zone, &state_.game.blue_base_zone};
             set_valid(*zones[*event.zone_index], event.zone_code, now);
         }
 
@@ -303,13 +290,8 @@ namespace rm_terminal
         if (patch.robot_id == 0 || !advance(now))
             return false;
         std::vector<BuffRecord>& list = state_.buffs[patch.robot_id];
-        list.erase(std::remove_if(list.begin(), list.end(),
-                                  [&](const BuffRecord& old)
-                                  {
-                                      return now - old.received_at >= threshold_ ||
-                                             (old.type == patch.record.type && old.max_time == patch.record.max_time);
-                                  }),
-                   list.end());
+        list.erase(std::remove_if(list.begin(), list.end(), [&](const BuffRecord& old) { return now - old.received_at >= threshold_ || (old.type == patch.record.type && old.max_time == patch.record.max_time);
+                   }), list.end());
         BuffRecord record = patch.record;
         record.received_at = now;
         list.push_back(record);
@@ -324,8 +306,7 @@ namespace rm_terminal
         const RadarIntel& in = patch.body;
         intel.seq = in.seq;
         // 车会以 50Hz 反复转发同一包:算出来的时刻不比手里的新,这一段就不动。
-        const auto take = [now](std::optional<MonotonicMs>& at, const std::optional<std::uint32_t>& age_ms)
-        {
+        const auto take = [now](std::optional<MonotonicMs>& at, const std::optional<std::uint32_t>& age_ms) {
             if (!age_ms)
                 return false;
             const MonotonicMs candidate = now - static_cast<MonotonicMs>(*age_ms);
@@ -388,9 +369,8 @@ namespace rm_terminal
             robot.highlight = entry.highlight;
             // 雷达这一帧没看到这台(0,0)时保留上一次的位置,让它在地图上按时效变旧,
             // 而不是凭空消失。自机坐标只认 RobotPosition,这里一律不写。
-            const auto previous = std::find_if(state_.map_robots.begin(), state_.map_robots.end(),
-                                               [&](const MapRobot& old)
-                                               { return old.id.value == entry.robot_id; });
+            const auto previous = std::find_if(state_.map_robots.begin(), state_.map_robots.end(), [&](const MapRobot& old) { return old.id.value == entry.robot_id;
+            });
             if (previous != state_.map_robots.end())
                 robot.position = previous->position;
             if (!robot.is_self && entry.x && entry.y)
@@ -406,9 +386,8 @@ namespace rm_terminal
             }
             robots.push_back(std::move(robot));
         }
-        std::stable_sort(robots.begin(), robots.end(),
-                         [](const MapRobot& left, const MapRobot& right)
-                         { return left.id < right.id; });
+        std::stable_sort(robots.begin(), robots.end(), [](const MapRobot& left, const MapRobot& right) { return left.id < right.id;
+        });
         state_.map_robots = std::move(robots);
         return ok;
     }
@@ -468,9 +447,8 @@ namespace rm_terminal
         {
             if (!robot.position.x.last_valid && !robot.position.y.last_valid)
                 continue;
-            auto found = std::find_if(copy.map_robots.begin(), copy.map_robots.end(),
-                                      [&](const MapRobot& candidate)
-                                      { return candidate.id.value == id.value; });
+            auto found = std::find_if(copy.map_robots.begin(), copy.map_robots.end(), [&](const MapRobot& candidate) { return candidate.id.value == id.value;
+            });
             if (found == copy.map_robots.end())
             {
                 MapRobot added;
@@ -483,9 +461,8 @@ namespace rm_terminal
             found->from_radar = false;
             found->position = robot.position;
         }
-        std::stable_sort(copy.map_robots.begin(), copy.map_robots.end(),
-                         [](const MapRobot& left, const MapRobot& right)
-                         { return left.id < right.id; });
+        std::stable_sort(copy.map_robots.begin(), copy.map_robots.end(), [](const MapRobot& left, const MapRobot& right) { return left.id < right.id;
+        });
 
         age(copy.game, now, threshold_);
         for (auto& robot : copy.map_robots)
@@ -513,18 +490,15 @@ namespace rm_terminal
         for (auto it = copy.buffs.begin(); it != copy.buffs.end();)
         {
             std::vector<BuffRecord>& list = it->second;
-            list.erase(std::remove_if(list.begin(), list.end(),
-                                      [&](const BuffRecord& record)
-                                      { return now - record.received_at >= threshold_; }),
-                       list.end());
+            list.erase(std::remove_if(list.begin(), list.end(), [&](const BuffRecord& record) { return now - record.received_at >= threshold_;
+                       }), list.end());
             it = list.empty() ? copy.buffs.erase(it) : std::next(it);
         }
         if (copy.radar_intel)
         {
             RadarIntel& intel = *copy.radar_intel;
             std::optional<MonotonicMs> newest;
-            const auto fresh = [&](const std::optional<MonotonicMs>& at)
-            {
+            const auto fresh = [&](const std::optional<MonotonicMs>& at) {
                 if (!at)
                     return false;
                 newest = newest ? std::max(*newest, *at) : *at;
@@ -546,16 +520,14 @@ namespace rm_terminal
         {
             const MonotonicMs as_of = blinded ? now : *stage.last_valid;
             const Freshness freshness = blinded ? Freshness::Fresh : stage.freshness;
-            const auto stamp = [&](auto& field, auto value)
-            {
+            const auto stamp = [&](auto& field, auto value) {
                 field.value = value;
                 field.quality = Quality::Valid;
                 field.last_valid = as_of;
                 field.freshness = freshness;
             };
             stamp(blind.self_base_blinded, blinded);
-            stamp(blind.blind_remaining_ms,
-                  blinded ? static_cast<std::int32_t>(*blind_until_ - now) : std::int32_t{0});
+            stamp(blind.blind_remaining_ms, blinded ? static_cast<std::int32_t>(*blind_until_ - now) : std::int32_t{0});
             if (blind_target_ != 0)
                 stamp(blind.target, blind_target_);
         }

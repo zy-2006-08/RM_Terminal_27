@@ -1,7 +1,5 @@
 ---
 # 项目 C++ 统一格式：Allman 大括号 + 4 空格缩进 + 不自动折行。
-# 之前没有这个文件，clangd / clang-format 会用内置默认样式（80 列折行、挂括号），
-# 导致“格式化文档”后和习惯的写法不一致。
 Language: Cpp
 BasedOnStyle: LLVM
 
@@ -10,8 +8,8 @@ IndentWidth: 4
 TabWidth: 4
 UseTab: Never
 
-# 0 = 不按列宽自动换行，长行保持一行（格式化器不会把长行拆开）
-ColumnLimit: 0
+# 32 位无符号数的最大值，实际等于不限制列宽；已有的折行也会重新合并
+ColumnLimit: 4294967295
 
 # 大括号：换行（Allman），namespace 内容缩进一层
 BreakBeforeBraces: Allman
@@ -22,6 +20,7 @@ AccessModifierOffset: -4      # public: / private: 顶格
 PointerAlignment: Left        # QLabel* p
 DerivePointerAlignment: false
 AllowShortFunctionsOnASingleLine: All
+AllowShortLambdasOnASingleLine: None  # lambda 保持多行，不要挤成一行
 AllowShortCaseLabelsOnASingleLine: true
 # 连续多行的行尾注释（//）对齐到同一列：以这段代码里最长的一行为基准
 AlignTrailingComments: true

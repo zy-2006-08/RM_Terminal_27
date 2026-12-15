@@ -46,14 +46,7 @@ namespace rm_terminal
             if (!window || window->size().isEmpty() || host->size().isEmpty())
                 return QString();
             const QPoint at = host->mapTo(window, QPoint(0, 0));
-            return QStringLiteral("image://backdrop/%1/%2/%3/%4/%5/%6/%7")
-                .arg(window->width())
-                .arg(window->height())
-                .arg(at.x())
-                .arg(at.y())
-                .arg(host->width())
-                .arg(host->height())
-                .arg(qRound(host->devicePixelRatioF() * 100));
+            return QStringLiteral("image://backdrop/%1/%2/%3/%4/%5/%6/%7").arg(window->width()).arg(window->height()).arg(at.x()).arg(at.y()).arg(host->width()).arg(host->height()).arg(qRound(host->devicePixelRatioF() * 100));
         }
 
         // 宿主自己挪动、改大小,或者窗口改大小时重算背景切片的地址。
@@ -82,8 +75,7 @@ namespace rm_terminal
                     watchWindow();
                     refresh();
                     break;
-                default:
-                    break;
+                default: break;
                 }
                 return false;
             }
@@ -122,8 +114,8 @@ namespace rm_terminal
     GlassShape::GlassShape(QQuickItem* parent) : QQuickPaintedItem(parent)
     {
         setAntialiasing(true);
-        connect(this, &GlassShape::changed, this, [this]
-                { update(); });
+        connect(this, &GlassShape::changed, this, [this] { update();
+        });
     }
 
     void GlassShape::paint(QPainter* painter)
@@ -204,8 +196,8 @@ namespace rm_terminal
     SoftGlow::SoftGlow(QQuickItem* parent) : QQuickPaintedItem(parent)
     {
         setAntialiasing(true);
-        connect(this, &SoftGlow::changed, this, [this]
-                { update(); });
+        connect(this, &SoftGlow::changed, this, [this] { update();
+        });
     }
 
     void SoftGlow::paint(QPainter* painter)
@@ -236,8 +228,8 @@ namespace rm_terminal
     GlassImage::GlassImage(QQuickItem* parent) : QQuickPaintedItem(parent)
     {
         setAntialiasing(true);
-        connect(this, &GlassImage::changed, this, [this]
-                { update(); });
+        connect(this, &GlassImage::changed, this, [this] { update();
+        });
     }
 
     void GlassImage::paint(QPainter* painter)
@@ -272,9 +264,7 @@ namespace rm_terminal
             return;
         const QSizeF fitted = QSizeF(it->size()).scaled(width(), height(), Qt::KeepAspectRatio);
         painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
-        painter->drawImage(QRectF((width() - fitted.width()) / 2, (height() - fitted.height()) / 2, fitted.width(),
-                                  fitted.height()),
-                           *it);
+        painter->drawImage(QRectF((width() - fitted.width()) / 2, (height() - fitted.height()) / 2, fitted.width(), fitted.height()), *it);
     }
 
     void GlassImage::setSource(const QString& source)
@@ -296,10 +286,10 @@ namespace rm_terminal
     MetalText::MetalText(QQuickItem* parent) : QQuickPaintedItem(parent)
     {
         setAntialiasing(true);
-        connect(this, &MetalText::changed, this, [this]
-                {
-        updateImplicitSize();
-        update(); });
+        connect(this, &MetalText::changed, this, [this] {
+                    updateImplicitSize();
+                    update();
+        });
         updateImplicitSize();
     }
 
@@ -310,11 +300,7 @@ namespace rm_terminal
         setImplicitSize(metrics.horizontalAdvance(text_) + slant + 2, metrics.height());
     }
 
-    void MetalText::paint(QPainter* painter)
-    {
-        theme::paintMetalText(*painter, QRectF(0, 0, width(), height()), text_, pixel_size_,
-                              static_cast<Qt::Alignment>(alignment_) | Qt::AlignVCenter, italic_);
-    }
+    void MetalText::paint(QPainter* painter) { theme::paintMetalText(*painter, QRectF(0, 0, width(), height()), text_, pixel_size_, static_cast<Qt::Alignment>(alignment_) | Qt::AlignVCenter, italic_); }
 
     void MetalText::setText(const QString& text)
     {
@@ -367,8 +353,7 @@ namespace rm_terminal
         const QImage whole = theme::backdrop(QSize(values[0], values[1]), dpr);
         if (whole.isNull())
             return QImage();
-        const QRect slice(qRound(values[2] * dpr), qRound(values[3] * dpr), qRound(values[4] * dpr),
-                          qRound(values[5] * dpr));
+        const QRect slice(qRound(values[2] * dpr), qRound(values[3] * dpr), qRound(values[4] * dpr), qRound(values[5] * dpr));
         QImage out = whole.copy(slice);
         out.setDevicePixelRatio(dpr);
         if (size)

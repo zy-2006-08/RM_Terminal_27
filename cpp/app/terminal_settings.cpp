@@ -18,11 +18,7 @@ namespace rm_terminal
         constexpr int kVersion = 1;
     }
 
-    bool operator==(const TerminalSettings& left, const TerminalSettings& right)
-    {
-        return left.sensitivity == right.sensitivity && left.volume == right.volume &&
-               left.video_reversed == right.video_reversed;
-    }
+    bool operator==(const TerminalSettings& left, const TerminalSettings& right) { return left.sensitivity == right.sensitivity && left.volume == right.volume && left.video_reversed == right.video_reversed; }
 
     bool operator!=(const TerminalSettings& left, const TerminalSettings& right) { return !(left == right); }
 
@@ -35,11 +31,7 @@ namespace rm_terminal
         return settings;
     }
 
-    QString terminal_settings_path()
-    {
-        return QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation))
-            .filePath(QStringLiteral("terminal_settings.json"));
-    }
+    QString terminal_settings_path() { return QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)).filePath(QStringLiteral("terminal_settings.json")); }
 
     TerminalSettings load_terminal_settings(const QString& path, QString* error)
     {
@@ -78,8 +70,7 @@ namespace rm_terminal
         root.insert(QStringLiteral("volume"), clean.volume);
         root.insert(QStringLiteral("video_reversed"), clean.video_reversed);
         QSaveFile file(path);
-        if (!file.open(QIODevice::WriteOnly) ||
-            file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
+        if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
         {
             if (error)
                 *error = QStringLiteral("存不了 %1").arg(path);

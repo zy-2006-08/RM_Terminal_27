@@ -36,8 +36,7 @@ namespace rm_terminal
         // 血条的斜角和战场数据分析、复活框的条一致(-24),同一套界面只有一个角度。
         constexpr qreal kBarSkewDeg = -24;
 
-        template <class T>
-        std::optional<T> present(const Field<T>& field)
+        template <class T> std::optional<T> present(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || !field.value)
                 return std::nullopt;
@@ -46,13 +45,10 @@ namespace rm_terminal
 
         // 小灰标签在上、大亮数值在下,照 BattleAnalysisPane 的格子。note 画在格子右上角。
         // 数值字号是格子高度的 45%,标签 20%:格子长高,字跟着长大。
-        void paint_tile(QPainter& painter, const QRect& box, const QString& label, const QString& value,
-                        const QColor& ink, bool numeric, const QString& note = QString(),
-                        const QColor& note_ink = theme::kTextMuted)
+        void paint_tile(QPainter& painter, const QRect& box, const QString& label, const QString& value, const QColor& ink, bool numeric, const QString& note = QString(), const QColor& note_ink = theme::kTextMuted)
         {
             theme::paintGlass(painter, box, 6, false, theme::kTile, theme::kRowBorder);
-            const int label_px = std::max(theme::kMinLabelPx,
-                                          static_cast<int>(std::lround(box.height() * 0.20)));
+            const int label_px = std::max(theme::kMinLabelPx, static_cast<int>(std::lround(box.height() * 0.20)));
             const int pad = std::max(4, static_cast<int>(std::lround(box.height() * 0.12)));
             const QRect head(box.left() + pad, box.top() + pad / 2, box.width() - pad * 2, label_px + 3);
             painter.setFont(theme::labelPx(label_px));
@@ -64,13 +60,10 @@ namespace rm_terminal
                 painter.drawText(head, Qt::AlignRight | Qt::AlignVCenter, note);
             }
 
-            const QRect body(box.left() + pad, head.bottom(), box.width() - pad * 2,
-                             box.bottom() - head.bottom() - pad / 2);
+            const QRect body(box.left() + pad, head.bottom(), box.width() - pad * 2, box.bottom() - head.bottom() - pad / 2);
             const int floor_px = numeric ? theme::kMinNumberPx : theme::kMinLabelPx;
             const int wanted = std::max(floor_px, static_cast<int>(std::lround(box.height() * 0.45)));
-            const auto make = [numeric](int px)
-            {
-                return numeric ? theme::numericPx(px, QFont::Bold) : theme::labelPx(px, QFont::Bold);
+            const auto make = [numeric](int px) { return numeric ? theme::numericPx(px, QFont::Bold) : theme::labelPx(px, QFont::Bold);
             };
             const int px = theme::fitFontPx(value, wanted, floor_px, body.width(), make);
             painter.setFont(make(px));
@@ -176,12 +169,11 @@ namespace rm_terminal
         for (std::size_t i = 0; i < postures_.size(); ++i)
         {
             const std::uint32_t id = kPostureFirst + static_cast<std::uint32_t>(i);
-            postures_[i] = make_button(this, sentry_command_text(id),
-                                       QStringLiteral("sentryPosture%1").arg(id));
+            postures_[i] = make_button(this, sentry_command_text(id), QStringLiteral("sentryPosture%1").arg(id));
             postures_[i]->setCheckable(true);
             grid->addWidget(postures_[i], static_cast<int>(i / 3), static_cast<int>(i % 3));
-            QObject::connect(postures_[i], &QPushButton::clicked, this, [this, id]
-                             { arm(id); });
+            QObject::connect(postures_[i], &QPushButton::clicked, this, [this, id] { arm(id);
+            });
         }
         column->addLayout(grid, 32);
 
@@ -198,8 +190,8 @@ namespace rm_terminal
         column->addLayout(actions, 32);
 
         for (const std::uint32_t id : {kCmdRemoteAmmo, kCmdRemoteHeal, kCmdRevive, kCmdGoldRevive})
-            QObject::connect(buttonFor(id), &QPushButton::clicked, this, [this, id]
-                             { arm(id); });
+            QObject::connect(buttonFor(id), &QPushButton::clicked, this, [this, id] { arm(id);
+            });
 
         // 不钉最小高度:按钮在下面排好,上面画的信息放不下就少画几行。钉死的话格子矮时
         // 面板会比卡片高,最下面一排按钮被裁掉(1280x760 的指挥手、重装实测)。
@@ -230,11 +222,7 @@ namespace rm_terminal
         update();
     }
 
-    void SentryPane::setSender(
-        std::function<bool(const char* topic, const std::string& payload)> sender)
-    {
-        sender_ = std::move(sender);
-    }
+    void SentryPane::setSender(std::function<bool(const char* topic, const std::string& payload)> sender) { sender_ = std::move(sender); }
 
     std::uint32_t SentryPane::lastPostureCommand() const
     {
@@ -249,9 +237,7 @@ namespace rm_terminal
         now_ = now;
         // SentryCtrlResult 是显式回执,按 command_id 核对。同一条结果只处理一次:
         // received_at 不变就是同一条,重复处理会把 5 秒冷却一直往后推。
-        if (view_.result &&
-            (view_.result->command_id != last_seen_result_id_ ||
-             last_seen_result_at_ != std::optional<MonotonicMs>(view_.result->received_at)))
+        if (view_.result && (view_.result->command_id != last_seen_result_id_ || last_seen_result_at_ != std::optional<MonotonicMs>(view_.result->received_at)))
         {
             last_seen_result_id_ = view_.result->command_id;
             last_seen_result_at_ = view_.result->received_at;
@@ -279,10 +265,7 @@ namespace rm_terminal
         return postures_[command_id - kPostureFirst];
     }
 
-    std::optional<std::uint32_t> SentryPane::priceOf(std::uint32_t command_id) const
-    {
-        return sentry_cost(command_id, view_.remaining_sec, view_.automatic);
-    }
+    std::optional<std::uint32_t> SentryPane::priceOf(std::uint32_t command_id) const { return sentry_cost(command_id, view_.remaining_sec, view_.automatic); }
 
     void SentryPane::arm(std::uint32_t command_id)
     {
@@ -341,12 +324,10 @@ namespace rm_terminal
         const bool cooling = postureCoolingDown();
         // 武装过期、或者那颗按钮已经不能点了,都要自己解除:操作手不会再点它,
         // 留着高亮会让人以为还能确认。
-        if (armed_ && (now_ - armed_at_ >= kArmedMs || !live ||
-                       (*armed_ >= kPostureFirst && *armed_ <= kPostureLast && cooling)))
+        if (armed_ && (now_ - armed_at_ >= kArmedMs || !live || (*armed_ >= kPostureFirst && *armed_ <= kPostureLast && cooling)))
             armed_.reset();
 
-        const std::uint32_t shown =
-            view_.posture ? *view_.posture + (view_.powered.value_or(false) ? 9u : 6u) : 0u;
+        const std::uint32_t shown = view_.posture ? *view_.posture + (view_.powered.value_or(false) ? 9u : 6u) : 0u;
         for (std::size_t i = 0; i < postures_.size(); ++i)
         {
             const std::uint32_t id = kPostureFirst + static_cast<std::uint32_t>(i);
@@ -358,10 +339,7 @@ namespace rm_terminal
                 postures_[i]->setChecked(chosen);
             dress(postures_[i], id, sentry_command_text(id));
         }
-        for (const auto& [id, name] : {std::pair{kCmdRemoteAmmo, QStringLiteral("远程补弹")},
-                                       std::pair{kCmdRemoteHeal, QStringLiteral("远程回血")},
-                                       std::pair{kCmdRevive, QStringLiteral("确认复活")},
-                                       std::pair{kCmdGoldRevive, QStringLiteral("花金币复活")}})
+        for (const auto& [id, name] : {std::pair{kCmdRemoteAmmo, QStringLiteral("远程补弹")}, std::pair{kCmdRemoteHeal, QStringLiteral("远程回血")}, std::pair{kCmdRevive, QStringLiteral("确认复活")}, std::pair{kCmdGoldRevive, QStringLiteral("花金币复活")}})
         {
             buttonFor(id)->setEnabled(live);
             dress(buttonFor(id), id, name);
@@ -375,26 +353,18 @@ namespace rm_terminal
         const bool armed = armed_ == command_id;
         // 回血和金币复活按比赛时间涨价,只能算出估价,用 ≈ 说明,不另占一行字。
         const bool estimated = command_id == kCmdRemoteHeal || command_id == kCmdGoldRevive;
-        const QString money = price ? (estimated ? QStringLiteral("≈%1金").arg(*price)
-                                                 : QStringLiteral("%1金").arg(*price))
-                                    : QString();
+        const QString money = price ? (estimated ? QStringLiteral("≈%1金").arg(*price) : QStringLiteral("%1金").arg(*price)) : QString();
         // 六颗姿态按钮的价钱都一样,写六遍是白占地方(也把三列挤宽),单价改到卡片标题右侧
         // 说一次(headerText)。花钱不一样的那四颗才各自标价。
         const bool posture = command_id >= kPostureFirst && command_id <= kPostureLast;
         const QString tail = posture ? QString() : (money.isEmpty() ? QString() : QStringLiteral(" ") + money);
-        button->setText(armed ? (money.isEmpty() ? QStringLiteral("再点确认")
-                                                 : QStringLiteral("再点确认 ") + money)
-                              : name + tail);
+        button->setText(armed ? (money.isEmpty() ? QStringLiteral("再点确认") : QStringLiteral("再点确认 ") + money) : name + tail);
         glass->setKind(armed ? GlassButton::Kind::Accent : GlassButton::Kind::Command);
         glass->setGlow(armed);
         glass->setDimTail(!armed && !tail.isEmpty());
         // 字号是这颗按钮高度的 38%:按钮跟着格子长高,字跟着按钮长大。
-        glass->setTextPx(std::max(theme::kMinLabelPx,
-                                  static_cast<int>(std::lround(button->height() * 0.38))));
-        button->setToolTip(armed ? QStringLiteral("再点一次发送，%1 秒后自动取消")
-                                       .arg((kArmedMs - (now_ - armed_at_) + 999) / 1000)
-                                 : (estimated && price ? QStringLiteral("按当前比赛时间估算的总价")
-                                                       : QString()));
+        glass->setTextPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround(button->height() * 0.38))));
+        button->setToolTip(armed ? QStringLiteral("再点一次发送，%1 秒后自动取消").arg((kArmedMs - (now_ - armed_at_) + 999) / 1000) : (estimated && price ? QStringLiteral("按当前比赛时间估算的总价") : QString()));
     }
 
     bool SentryPane::buttonsEnabled() const { return ammo_->isEnabled() && revive_->isEnabled(); }
@@ -406,27 +376,20 @@ namespace rm_terminal
         if (!sender_)
             return QStringLiteral("未接入发送链路");
         if (echo_result_.status != EchoStatus::Idle && echo_.tag() != 0)
-            return sentry_command_text(echo_.tag()) + QStringLiteral(" · ") +
-                   echo_status_text(echo_result_);
+            return sentry_command_text(echo_.tag()) + QStringLiteral(" · ") + echo_status_text(echo_result_);
         if (!view_.posture)
             return QStringLiteral("等待哨兵数据");
         // 一切正常时不留字:状态槽只在真有事(断线、未确认、失败、冷却)时才占地方。
         return QString();
     }
 
-    QString SentryPane::headerText() const
-    {
-        return view_.automatic ? QStringLiteral("干预 50 金/次") : QStringLiteral("半自动 · 不花金币");
-    }
+    QString SentryPane::headerText() const { return view_.automatic ? QStringLiteral("干预 50 金/次") : QStringLiteral("半自动 · 不花金币"); }
 
     QString SentryPane::lastResultText() const
     {
         if (!view_.result)
             return QString();
-        return sentry_command_text(view_.result->command_id) +
-               (view_.result->result_code == 0
-                    ? QStringLiteral(" 成功")
-                    : QStringLiteral(" 失败（码 %1）").arg(view_.result->result_code));
+        return sentry_command_text(view_.result->command_id) + (view_.result->result_code == 0 ? QStringLiteral(" 成功") : QStringLiteral(" 失败（码 %1）").arg(view_.result->result_code));
     }
 
     QSize SentryPane::sizeHint() const { return QSize(380, 310); }
@@ -440,20 +403,16 @@ namespace rm_terminal
         if (!sender_)
             return {QStringLiteral("未接入发送链路"), theme::kDangerText};
         if (echo_result_.status == EchoStatus::Failed || echo_result_.status == EchoStatus::Unconfirmed)
-            return {statusText(), echo_result_.status == EchoStatus::Failed ? theme::kDangerText
-                                                                            : theme::kWarn};
+            return {statusText(), echo_result_.status == EchoStatus::Failed ? theme::kDangerText : theme::kWarn};
         if (echo_result_.status == EchoStatus::Pending)
             return {statusText(), theme::kAccentText};
         // 成功只亮一下(kResultFlashMs)就收起来:常驻一行「成功」没人会再看。
-        if (view_.result && view_.result->result_code == 0 &&
-            now_ >= view_.result->received_at && now_ - view_.result->received_at < kResultFlashMs)
+        if (view_.result && view_.result->result_code == 0 && now_ >= view_.result->received_at && now_ - view_.result->received_at < kResultFlashMs)
             return {lastResultText(), theme::kOkText};
         if (view_.result && view_.result->result_code != 0)
             return {lastResultText(), theme::kDangerText};
         if (postureCoolingDown())
-            return {QStringLiteral("姿态冷却 %1 秒")
-                        .arg((kPostureCooldownMs - (now_ - *posture_cooldown_from_) + 999) / 1000),
-                    theme::kWarn};
+            return {QStringLiteral("姿态冷却 %1 秒").arg((kPostureCooldownMs - (now_ - *posture_cooldown_from_) + 999) / 1000), theme::kWarn};
         if (!view_.posture)
             return {QStringLiteral("等待 SentryStatusSync"), theme::kTextMuted};
         // 没别的事时,这一行写当前姿态的实际效果(表 5-28)。
@@ -477,29 +436,22 @@ namespace rm_terminal
         const Banner banner = bannerNow();
         const int gap = std::max(canvas_h / 24, 3);
         // 状态槽按自绘区高度的 18% 给,字是槽高的 52%。
-        const int status_h = banner.text.isEmpty()
-                                 ? 0
-                                 : std::clamp(static_cast<int>(std::lround(canvas_h * 0.18)), 16, 46);
+        const int status_h = banner.text.isEmpty() ? 0 : std::clamp(static_cast<int>(std::lround(canvas_h * 0.18)), 16, 46);
 
         int bottom = canvas_h;
         if (!banner.text.isEmpty())
         {
             const QRect slot(0, bottom - status_h, w, status_h);
             theme::paintGlass(painter, slot, 4, false, theme::kChip, theme::kRowBorder);
-            const int px = std::max(theme::kMinLabelPx,
-                                    static_cast<int>(std::lround(status_h * 0.52)));
+            const int px = std::max(theme::kMinLabelPx, static_cast<int>(std::lround(status_h * 0.52)));
             painter.setFont(theme::labelPx(px, QFont::DemiBold));
             painter.setPen(banner.ink);
             const QRect text_box = slot.adjusted(px / 2, 0, -px / 2, 0);
-            painter.drawText(text_box, Qt::AlignLeft | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(banner.text, Qt::ElideRight,
-                                                              text_box.width()));
+            painter.drawText(text_box, Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(banner.text, Qt::ElideRight, text_box.width()));
             bottom -= status_h + gap;
         }
 
-        const double ratio = view_.hp && view_.max_hp && *view_.max_hp > 0
-                                 ? static_cast<double>(*view_.hp) / *view_.max_hp
-                                 : 0.0;
+        const double ratio = view_.hp && view_.max_hp && *view_.max_hp > 0 ? static_cast<double>(*view_.hp) / *view_.max_hp : 0.0;
         const QColor hp_ink = view_.hp ? theme::healthColor(ratio) : theme::kTextMuted;
         // 整块面板的高度里三格占 20%、血量占 16%(按钮那 64% 由布局管)。这里按剩下的
         // 自绘高度把这两段按 20:16 分,格子拖大两段一起长,字号再按各自段高算。
@@ -523,8 +475,7 @@ namespace rm_terminal
             }
             else if (view_.powered.value_or(false))
             {
-                note = view_.powered_left_sec ? QStringLiteral("强化 %1秒").arg(*view_.powered_left_sec)
-                                              : QStringLiteral("强化");
+                note = view_.powered_left_sec ? QStringLiteral("强化 %1秒").arg(*view_.powered_left_sec) : QStringLiteral("强化");
                 note_ink = theme::kOkText;
             }
             else if (view_.posture_held_sec)
@@ -534,16 +485,9 @@ namespace rm_terminal
                 if (held >= 150)
                     note_ink = theme::kWarn;
             }
-            paint_tile(painter, QRect(0, y, unit, tiles_h), QStringLiteral("姿态"),
-                       view_.posture ? sentry_posture_text(*view_.posture) : kDash,
-                       view_.posture ? theme::kAccentText : theme::kTextMuted, false, note, note_ink);
-            paint_tile(painter, QRect(unit + gap, y, unit, tiles_h), QStringLiteral("发弹"),
-                       view_.bullets ? QString::number(*view_.bullets) : kDash,
-                       view_.bullets ? theme::kTextPrimary : theme::kTextMuted, true);
-            paint_tile(painter, QRect((unit + gap) * 2, y, w - (unit + gap) * 2, tiles_h),
-                       QStringLiteral("经济"),
-                       view_.economy ? QString::number(*view_.economy) : kDash,
-                       view_.economy ? theme::kTextPrimary : theme::kTextMuted, true);
+            paint_tile(painter, QRect(0, y, unit, tiles_h), QStringLiteral("姿态"), view_.posture ? sentry_posture_text(*view_.posture) : kDash, view_.posture ? theme::kAccentText : theme::kTextMuted, false, note, note_ink);
+            paint_tile(painter, QRect(unit + gap, y, unit, tiles_h), QStringLiteral("发弹"), view_.bullets ? QString::number(*view_.bullets) : kDash, view_.bullets ? theme::kTextPrimary : theme::kTextMuted, true);
+            paint_tile(painter, QRect((unit + gap) * 2, y, w - (unit + gap) * 2, tiles_h), QStringLiteral("经济"), view_.economy ? QString::number(*view_.economy) : kDash, view_.economy ? theme::kTextPrimary : theme::kTextMuted, true);
             y += tiles_h + gap;
         }
 
@@ -551,10 +495,8 @@ namespace rm_terminal
         if (band <= 0)
             return;
         // 血量数字是这一条带的 60%,标签 26%。
-        const int hp_value_px = std::max(theme::kMinNumberPx,
-                                         static_cast<int>(std::lround(band * 0.60)));
-        const int hp_label_px = std::max(theme::kMinLabelPx,
-                                         static_cast<int>(std::lround(band * 0.26)));
+        const int hp_value_px = std::max(theme::kMinNumberPx, static_cast<int>(std::lround(band * 0.60)));
+        const int hp_label_px = std::max(theme::kMinLabelPx, static_cast<int>(std::lround(band * 0.26)));
         const QRect head(0, y, w, band - bar_h - std::max(1, band / 20));
         painter.setFont(theme::labelPx(hp_label_px));
         painter.setPen(theme::kTextSecondary);
@@ -570,8 +512,7 @@ namespace rm_terminal
             painter.drawText(head, Qt::AlignRight | Qt::AlignVCenter, total);
             painter.setFont(big);
             painter.setPen(hp_ink);
-            painter.drawText(head.adjusted(0, 0, -static_cast<int>(tail), 0),
-                             Qt::AlignRight | Qt::AlignVCenter, QString::number(*view_.hp));
+            painter.drawText(head.adjusted(0, 0, -static_cast<int>(tail), 0), Qt::AlignRight | Qt::AlignVCenter, QString::number(*view_.hp));
         }
         else
         {
@@ -587,10 +528,7 @@ namespace rm_terminal
         if (view_.hp && view_.max_hp && *view_.max_hp > 0)
         {
             painter.setBrush(hp_ink);
-            painter.drawPath(theme::skewBar(
-                QRectF(track.left(), track.top(), track.width() * std::clamp(ratio, 0.0, 1.0),
-                       track.height()),
-                kBarSkewDeg));
+            painter.drawPath(theme::skewBar(QRectF(track.left(), track.top(), track.width() * std::clamp(ratio, 0.0, 1.0), track.height()), kBarSkewDeg));
         }
     }
 

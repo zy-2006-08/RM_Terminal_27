@@ -57,8 +57,7 @@ namespace rm_terminal
         // 官方选手端的键帽:绿色表示这一项现在能按,灰色表示不能。
         void paint_keycap(QPainter& painter, const QRectF& box, const QString& text, bool lit)
         {
-            theme::paintGlass(painter, box, 3, false, lit ? QColor(28, 64, 50, 200) : QColor(255, 255, 255, 8),
-                              lit ? theme::kOk : theme::kRowBorder);
+            theme::paintGlass(painter, box, 3, false, lit ? QColor(28, 64, 50, 200) : QColor(255, 255, 255, 8), lit ? theme::kOk : theme::kRowBorder);
             painter.setFont(theme::numericPx(13, QFont::DemiBold));
             painter.setPen(lit ? theme::kOkText : theme::kTextMuted);
             painter.drawText(box, Qt::AlignCenter, text);
@@ -90,12 +89,14 @@ namespace rm_terminal
         row->addWidget(no_);
         row->addStretch(1);
         column->addLayout(row);
-        QObject::connect(yes_, &QPushButton::clicked, this, [this]
-                         {
-        if (yes_action_) yes_action_(); });
-        QObject::connect(no_, &QPushButton::clicked, this, [this]
-                         {
-        if (no_action_) no_action_(); });
+        QObject::connect(yes_, &QPushButton::clicked, this, [this] {
+                             if (yes_action_)
+                                 yes_action_();
+        });
+        QObject::connect(no_, &QPushButton::clicked, this, [this] {
+                             if (no_action_)
+                                 no_action_();
+        });
         setVisible(false);
         setOffer(offer_);
     }
@@ -116,10 +117,7 @@ namespace rm_terminal
         no_action_ = std::move(no);
     }
 
-    QString PurchaseConfirm::questionText() const
-    {
-        return offer_.available ? offer_.question : QStringLiteral("现在买不了：%1").arg(offer_.reason);
-    }
+    QString PurchaseConfirm::questionText() const { return offer_.available ? offer_.question : QStringLiteral("现在买不了：%1").arg(offer_.reason); }
 
     QSize PurchaseConfirm::sizeHint() const { return QSize(kConfirmWidth, kConfirmHeight); }
 
@@ -127,8 +125,7 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         const QRect text_box(kPad, kPad, width() - kPad * 2, std::max(0, yes_->geometry().top() - kPad - 8));
         painter.setFont(theme::labelPx(16, QFont::DemiBold));
         painter.setPen(offer_.available ? theme::kTextPrimary : theme::kDangerText);
@@ -178,8 +175,7 @@ namespace rm_terminal
         update();
     }
 
-    void RemoteExchangePopup::setAssemblyActions(std::function<void(std::uint32_t level)> choose,
-                                                 std::function<void()> start)
+    void RemoteExchangePopup::setAssemblyActions(std::function<void(std::uint32_t level)> choose, std::function<void()> start)
     {
         choose_level_ = std::move(choose);
         start_assembly_ = std::move(start);
@@ -224,8 +220,8 @@ namespace rm_terminal
             return status_;
         if (!open_)
             return QString();
-        if (std::any_of(offers_.begin(), offers_.end(), [](const PurchaseOffer& offer)
-                        { return offer.available; }))
+        if (std::any_of(offers_.begin(), offers_.end(), [](const PurchaseOffer& offer) { return offer.available;
+            }))
             return assembly_.shown ? QStringLiteral("按 H 关闭") : QStringLiteral("按 H 关闭远程兑换面板");
         // 都买不了:先说本车这种弹丸为什么买不了,再说回血。
         const Caliber own = offers_[0].caliber;
@@ -239,8 +235,7 @@ namespace rm_terminal
         if (!offer.available)
             return offer.reason;
         if (offer.kind == PurchaseKind::RemoteHeal)
-            return offer.heal > 0 ? QStringLiteral("+%1 血 · %2 金").arg(offer.heal).arg(offer.cost)
-                                  : QStringLiteral("60% 血量 · %1 金").arg(offer.cost);
+            return offer.heal > 0 ? QStringLiteral("+%1 血 · %2 金").arg(offer.heal).arg(offer.cost) : QStringLiteral("60% 血量 · %1 金").arg(offer.cost);
         return QStringLiteral("%1 发 · %2 金").arg(offer.rounds).arg(offer.cost);
     }
 
@@ -253,8 +248,7 @@ namespace rm_terminal
             // 重装:回血、42mm 两格,放在装配那一排下面。
             const int tile_width = (width() - kPad * 2 - kTileGap) / 2;
             const int column = index == 0 ? 0 : 1;
-            return QRect(kPad + column * (tile_width + kTileGap), kPad + kAssemblyHeight + kTileGap, tile_width,
-                         kTileHeight);
+            return QRect(kPad + column * (tile_width + kTileGap), kPad + kAssemblyHeight + kTileGap, tile_width, kTileHeight);
         }
         const int tile_width = (width() - kPad * 2 - kTileGap * 2) / 3;
         return QRect(kPad + index * (tile_width + kTileGap), kPad, tile_width, kTileHeight);
@@ -272,14 +266,12 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         if (open_)
         {
             if (assembly_.shown)
                 paintAssembly(painter);
-            const std::array<QString, 3> titles{QStringLiteral("回血"), QStringLiteral("17mm 弹丸"),
-                                                QStringLiteral("42mm 弹丸")};
+            const std::array<QString, 3> titles{QStringLiteral("回血"), QStringLiteral("17mm 弹丸"), QStringLiteral("42mm 弹丸")};
             const std::array<QString, 3> marks{QStringLiteral("+"), QStringLiteral("17"), QStringLiteral("42")};
             const std::array<QColor, 3> inks{theme::kOkText, theme::kCyan, theme::kWarn};
             for (int index = 0; index < 3; ++index)
@@ -302,36 +294,28 @@ namespace rm_terminal
                 painter.setFont(theme::labelPx(12));
                 painter.setPen(lit ? theme::kTextSecondary : theme::kTextMuted);
                 const QRectF detail(tile.left() + 6, tile.top() + 60, tile.width() - 12, 18);
-                painter.drawText(detail, Qt::AlignCenter,
-                                 painter.fontMetrics().elidedText(tileText(index), Qt::ElideRight,
-                                                                  static_cast<int>(detail.width())));
-                paint_keycap(painter, QRectF(tile.center().x() - 34, tile.bottom() - 30, 68, 22),
-                             QStringLiteral("Ctrl+%1").arg(index + 1), lit);
+                painter.drawText(detail, Qt::AlignCenter, painter.fontMetrics().elidedText(tileText(index), Qt::ElideRight, static_cast<int>(detail.width())));
+                paint_keycap(painter, QRectF(tile.center().x() - 34, tile.bottom() - 30, 68, 22), QStringLiteral("Ctrl+%1").arg(index + 1), lit);
             }
         }
-        const QRectF bar = open_ ? QRectF(kPad, height() - kPad - kBarHeight, width() - kPad * 2, kBarHeight)
-                                 : QRectF(8, 8, width() - 16, height() - 16);
+        const QRectF bar = open_ ? QRectF(kPad, height() - kPad - kBarHeight, width() - kPad * 2, kBarHeight) : QRectF(8, 8, width() - 16, height() - 16);
         theme::paintGlass(painter, bar, 6, false, theme::kChip, theme::kRowBorder);
         painter.setFont(theme::labelPx(14, QFont::DemiBold));
         painter.setPen(problem_ ? theme::kWarn : theme::kTextPrimary);
-        painter.drawText(bar, Qt::AlignCenter,
-                         painter.fontMetrics().elidedText(barText(), Qt::ElideRight, static_cast<int>(bar.width()) - 16));
+        painter.drawText(bar, Qt::AlignCenter, painter.fontMetrics().elidedText(barText(), Qt::ElideRight, static_cast<int>(bar.width()) - 16));
     }
 
     void RemoteExchangePopup::paintAssembly(QPainter& painter)
     {
         painter.setFont(theme::labelPx(13, QFont::DemiBold));
         painter.setPen(assembly_.blocked ? theme::kTextMuted : theme::kTextPrimary);
-        painter.drawText(QRectF(kPad, kPad, kAssemblyLabelWidth, kLevelRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("装配难度"));
+        painter.drawText(QRectF(kPad, kPad, kAssemblyLabelWidth, kLevelRowHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("装配难度"));
         for (std::uint32_t level = 1; level <= 4; ++level)
         {
             const QRectF box = levelRect(level);
             const bool can = assembly_.selectable[level - 1];
             const bool picked = assembly_.selected == level;
-            theme::paintGlass(painter, box, 3, false,
-                              picked ? theme::kAccentBg : (can ? theme::kChip : QColor(255, 255, 255, 8)),
-                              picked ? theme::kCyan : (can ? theme::kBorder : theme::kRowBorder));
+            theme::paintGlass(painter, box, 3, false, picked ? theme::kAccentBg : (can ? theme::kChip : QColor(255, 255, 255, 8)), picked ? theme::kCyan : (can ? theme::kBorder : theme::kRowBorder));
             painter.setFont(theme::labelPx(13, picked ? QFont::Bold : QFont::DemiBold));
             painter.setPen(picked ? theme::kAccentText : (can ? theme::kTextPrimary : theme::kTextMuted));
             painter.drawText(box, Qt::AlignCenter, QStringLiteral("%1 %2").arg(level).arg(assembly_level_name(level)));
@@ -397,8 +381,8 @@ namespace rm_terminal
             }
             auto* button = make_button(this, QString(), QStringLiteral("supplyStep%1").arg(index));
             button->setFixedWidth(kStepWidth);
-            QObject::connect(button, &QPushButton::clicked, this, [this, index]
-                             { step(index); });
+            QObject::connect(button, &QPushButton::clicked, this, [this, index] { step(index);
+            });
             steps_[index] = button;
             row->addWidget(button);
         }
@@ -411,9 +395,10 @@ namespace rm_terminal
         bottom->addWidget(confirm_);
         bottom->addStretch(1);
         column->addLayout(bottom);
-        QObject::connect(confirm_, &QPushButton::clicked, this, [this]
-                         {
-        if (confirm_action_) confirm_action_(); });
+        QObject::connect(confirm_, &QPushButton::clicked, this, [this] {
+                             if (confirm_action_)
+                                 confirm_action_();
+        });
         setVisible(false);
         setCaliber(Caliber::Small);
     }
@@ -423,8 +408,7 @@ namespace rm_terminal
         caliber_ = caliber;
         quantity_ = 0;
         for (std::size_t index = 0; index < steps_.size(); ++index)
-            steps_[index]->setText(
-                (index < 4 ? QStringLiteral("−%1") : QStringLiteral("+%1")).arg(step_size(caliber, index)));
+            steps_[index]->setText((index < 4 ? QStringLiteral("−%1") : QStringLiteral("+%1")).arg(step_size(caliber, index)));
         refresh();
     }
 
@@ -448,19 +432,14 @@ namespace rm_terminal
 
     PurchaseOffer SupplyPanel::offer() const { return supply_offer(view_, link_up_, caliber_, quantity_); }
 
-    bool SupplyPanel::blocked() const
-    {
-        return !supply_offer(view_, link_up_, caliber_, supply_unit(caliber_)).available;
-    }
+    bool SupplyPanel::blocked() const { return !supply_offer(view_, link_up_, caliber_, supply_unit(caliber_)).available; }
 
     QString SupplyPanel::infoText() const
     {
         const PurchaseOffer least = supply_offer(view_, link_up_, caliber_, supply_unit(caliber_));
         if (!least.available)
             return least.reason;
-        return QStringLiteral("%1/%2")
-            .arg(view_.ammo ? QString::number(*view_.ammo) : QStringLiteral("--"))
-            .arg(supply_max_rounds(view_, caliber_));
+        return QStringLiteral("%1/%2").arg(view_.ammo ? QString::number(*view_.ammo) : QStringLiteral("--")).arg(supply_max_rounds(view_, caliber_));
     }
 
     QSize SupplyPanel::sizeHint() const { return QSize(kSupplyWidth, kSupplyHeight); }
@@ -489,17 +468,14 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         const QRectF title(20, 0, width() - 40, kTitleHeight);
         painter.setFont(theme::labelPx(17, QFont::Bold));
         painter.setPen(theme::kTextPrimary);
-        painter.drawText(title, Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("%1 弹丸补给面板").arg(caliber_text(caliber_)));
+        painter.drawText(title, Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("%1 弹丸补给面板").arg(caliber_text(caliber_)));
         painter.setFont(theme::labelPx(12));
         painter.setPen(theme::kTextMuted);
-        painter.drawText(title, Qt::AlignRight | Qt::AlignVCenter,
-                         caliber_ == Caliber::Small ? QStringLiteral("按 O 关闭") : QStringLiteral("按 I 关闭"));
+        painter.drawText(title, Qt::AlignRight | Qt::AlignVCenter, caliber_ == Caliber::Small ? QStringLiteral("按 O 关闭") : QStringLiteral("按 I 关闭"));
 
         const QRect quantity = quantity_box_->geometry();
         const QRectF inner(12, kTitleHeight, width() - 24, quantity.bottom() + 8 - kTitleHeight);
@@ -539,27 +515,22 @@ namespace rm_terminal
             const QRectF status(20, height() - kStatusHeight - 6, width() - 40, kStatusHeight);
             painter.setFont(theme::labelPx(13, QFont::DemiBold));
             painter.setPen(problem_ ? theme::kWarn : theme::kTextSecondary);
-            painter.drawText(status, Qt::AlignCenter,
-                             painter.fontMetrics().elidedText(status_, Qt::ElideRight, static_cast<int>(status.width())));
+            painter.drawText(status, Qt::AlignCenter, painter.fontMetrics().elidedText(status_, Qt::ElideRight, static_cast<int>(status.width())));
         }
     }
 
-    PurchaseFlow::PurchaseFlow(QWidget* host)
-        : QObject(host),
-          host_(host),
-          confirm_(new PurchaseConfirm(host)),
-          remote_(new RemoteExchangePopup(host)),
-          supply_(new SupplyPanel(host))
+    PurchaseFlow::PurchaseFlow(QWidget* host) : QObject(host), host_(host), confirm_(new PurchaseConfirm(host)), remote_(new RemoteExchangePopup(host)), supply_(new SupplyPanel(host))
     {
-        remote_->setChoose([this](int index)
-                           { chooseRemote(index); });
-        supply_->setConfirm([this]
-                            {
-        const PurchaseOffer offer = supply_->offer();
-        if (offer.available) open(offer, Source::Supply); });
-        confirm_->setActions([this]
-                             { yes(); }, [this]
-                             { no(); });
+        remote_->setChoose([this](int index) { chooseRemote(index);
+        });
+        supply_->setConfirm([this] {
+                const PurchaseOffer offer = supply_->offer();
+                if (offer.available)
+                    open(offer, Source::Supply);
+        });
+        confirm_->setActions([this] { yes();
+        }, [this] { no();
+        });
         host->installEventFilter(this);
         refresh();
     }
@@ -604,10 +575,7 @@ namespace rm_terminal
         place();
     }
 
-    void PurchaseFlow::setAssemblyActions(std::function<void(std::uint32_t level)> choose, std::function<void()> start)
-    {
-        remote_->setAssemblyActions(std::move(choose), std::move(start));
-    }
+    void PurchaseFlow::setAssemblyActions(std::function<void(std::uint32_t level)> choose, std::function<void()> start) { remote_->setAssemblyActions(std::move(choose), std::move(start)); }
 
     void PurchaseFlow::toggleSupply(Caliber caliber)
     {
@@ -745,8 +713,7 @@ namespace rm_terminal
 
     void PurchaseFlow::refresh()
     {
-        remote_->setOffers({remote_heal_offer(view_, link_up_), remote_ammo_offer(view_, link_up_, Caliber::Small),
-                            remote_ammo_offer(view_, link_up_, Caliber::Large)});
+        remote_->setOffers({remote_heal_offer(view_, link_up_), remote_ammo_offer(view_, link_up_, Caliber::Small), remote_ammo_offer(view_, link_up_, Caliber::Large)});
         supply_->setView(view_, link_up_);
         if (confirmOpen())
         {
@@ -772,15 +739,10 @@ namespace rm_terminal
     {
         const QRect area = host_->rect();
         const QSize remote = remote_->sizeHint();
-        remote_->setGeometry((area.width() - remote.width()) / 2,
-                             std::max(0, area.height() - remote.height() - kBottomMargin), remote.width(),
-                             remote.height());
+        remote_->setGeometry((area.width() - remote.width()) / 2, std::max(0, area.height() - remote.height() - kBottomMargin), remote.width(), remote.height());
         const QSize supply = supply_->sizeHint();
-        supply_->setGeometry((area.width() - supply.width()) / 2, std::max(0, (area.height() - supply.height()) / 2),
-                             supply.width(), supply.height());
-        const QRect anchor = source_ == Source::Remote   ? remote_->geometry()
-                             : source_ == Source::Supply ? supply_->geometry()
-                                                         : area;
+        supply_->setGeometry((area.width() - supply.width()) / 2, std::max(0, (area.height() - supply.height()) / 2), supply.width(), supply.height());
+        const QRect anchor = source_ == Source::Remote ? remote_->geometry() : source_ == Source::Supply ? supply_->geometry() : area;
         QRect box(QPoint(), confirm_->sizeHint());
         box.moveCenter(anchor.center());
         box.moveLeft(std::clamp(box.left(), 0, std::max(0, area.width() - box.width())));

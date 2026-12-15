@@ -25,9 +25,9 @@ namespace rm_terminal
     struct AssemblyView
     {
         std::optional<std::uint32_t> maximum_difficulty; // TechCoreMotionStateSync 1:当前可选的最高难度
-        std::optional<std::uint32_t> tech_level;         // GlobalLogisticsStatus:己方已经装成的最高一级
-        std::optional<bool> modular_42mm;                // RobotModuleStatus 11:42mm 安装权限
-        std::optional<std::uint32_t> basic_state;        // 1 初始位置 2 运动中 3 已到达
+        std::optional<std::uint32_t> tech_level; // GlobalLogisticsStatus:己方已经装成的最高一级
+        std::optional<bool> modular_42mm; // RobotModuleStatus 11:42mm 安装权限
+        std::optional<std::uint32_t> basic_state; // 1 初始位置 2 运动中 3 已到达
         std::optional<bool> putin, move, rotate;
         std::optional<std::uint32_t> remain_time_step, remain_time_all;
         std::optional<std::uint32_t> enemy_core_status; // 0 无 1 对方装非四级 2 对方装四级(己方四级可选时才有效)
@@ -54,7 +54,7 @@ namespace rm_terminal
         std::array<bool, 4> selectable{};
         std::optional<std::uint32_t> selected;
         bool blocked = false; // 整排都选不了,note 写原因
-        QString note;         // 选中那一级的收益,或者为什么选不了
+        QString note; // 选中那一级的收益,或者为什么选不了
     };
     bool operator==(const AssemblyRow& a, const AssemblyRow& b);
     inline bool operator!=(const AssemblyRow& a, const AssemblyRow& b) { return !(a == b); }
@@ -64,17 +64,14 @@ namespace rm_terminal
     {
         enum class Tone
         {
-            Normal,
-            Good,
-            Bad
-        };
+            Normal, Good, Bad };
         bool visible = false;
-        QString timer;                               // 「装配倒计时 43s · 本步还剩 4s」「缓冲还剩 12s」
-        QString title;                               // 「运动中…」「请装配」「确认装配前请移出装配机构」「二级科技核心装配成功」
-        QString detail;                              // 「前往装配点」「还差：平移」「要站在装配区上…」
+        QString timer; // 「装配倒计时 43s · 本步还剩 4s」「缓冲还剩 12s」
+        QString title; // 「运动中…」「请装配」「确认装配前请移出装配机构」「二级科技核心装配成功」
+        QString detail; // 「前往装配点」「还差：平移」「要站在装配区上…」
         std::vector<std::pair<QString, bool>> steps; // 放入 / 平移 / 旋转,做完的为 true
-        bool keys = false;                           // 画「Y 确认」「L 退出装配」
-        bool confirm_key = true;                     // 临时激活时只能退出,不画 Y
+        bool keys = false; // 画「Y 确认」「L 退出装配」
+        bool confirm_key = true; // 临时激活时只能退出,不画 Y
         bool confirm_lit = false;
         QString footer; // 「二级难度」
         Tone tone = Tone::Normal;

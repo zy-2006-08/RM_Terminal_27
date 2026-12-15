@@ -14,26 +14,21 @@ namespace rm_terminal
     // 服务器还会再查一遍,终端先挡住明知买不了的,并写明原因。
     enum class PurchaseKind
     {
-        Supply,
-        RemoteAmmo,
-        RemoteHeal
-    };
+        Supply, RemoteAmmo, RemoteHeal };
     // 步兵用 17mm,重装用 42mm。官方选手端 O 键是 17mm 补给面板,I 键是 42mm。
     enum class Caliber
     {
-        Small,
-        Large
-    };
+        Small, Large };
 
     struct PurchaseOffer
     {
         PurchaseKind kind = PurchaseKind::Supply;
         Caliber caliber = Caliber::Small;
         bool available = false;
-        QString reason;             // 买不了时给操作手看的原因;能买时为空
-        std::uint32_t rounds = 0;   // 补给区兑换、远程补弹:发数
-        std::uint32_t cost = 0;     // 金币;远程回血不知道比赛剩余时间时为 0
-        std::uint32_t heal = 0;     // 远程回血:预计回多少血,算不出时为 0
+        QString reason; // 买不了时给操作手看的原因;能买时为空
+        std::uint32_t rounds = 0; // 补给区兑换、远程补弹:发数
+        std::uint32_t cost = 0; // 金币;远程回血不知道比赛剩余时间时为 0
+        std::uint32_t heal = 0; // 远程回血:预计回多少血,算不出时为 0
         std::uint32_t cmd_type = 0; // CommonCommand(2.2.25)
         std::uint32_t param = 0;
         QString question; // 确认框里的那句话
@@ -56,8 +51,7 @@ namespace rm_terminal
     PurchaseOffer remote_ammo_offer(const SelfCommandView& view, bool link_up, Caliber caliber);
     PurchaseOffer remote_heal_offer(const SelfCommandView& view, bool link_up);
     // 按种类重新算一遍(确认框开着时每帧刷新价钱和条件)。rounds 只对补给区兑换有用。
-    PurchaseOffer purchase_offer(PurchaseKind kind, Caliber caliber, std::uint32_t rounds,
-                                 const SelfCommandView& view, bool link_up);
+    PurchaseOffer purchase_offer(PurchaseKind kind, Caliber caliber, std::uint32_t rounds, const SelfCommandView& view, bool link_up);
     QString purchase_name(PurchaseKind kind);
 
     // 兑换到没到账。协议不回「买成了没有」:补给区兑换看允许发弹量当场涨没涨,远程兑换 6 秒后
@@ -67,12 +61,7 @@ namespace rm_terminal
     public:
         enum class State
         {
-            Idle,
-            Waiting,
-            Arrived,
-            Missing,
-            Voided
-        };
+            Idle, Waiting, Arrived, Missing, Voided };
 
         void sent(const PurchaseOffer& offer, const SelfCommandView& view, MonotonicMs now);
         void update(const SelfCommandView& view, MonotonicMs now);

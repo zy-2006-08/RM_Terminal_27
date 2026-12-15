@@ -17,11 +17,7 @@ namespace rm_terminal
     // 都能在单元测试里逐条钉住。
     enum class LinkLevel
     {
-        Ok,
-        Warn,
-        Down,
-        Off
-    };
+        Ok, Warn, Down, Off };
 
     struct LinkStatus
     {
@@ -35,7 +31,7 @@ namespace rm_terminal
     };
 
     // 判「没数据」的门槛。
-    constexpr MonotonicMs kRefereeSilentMs = 2000;   // GameStatus 5Hz,连丢 10 个周期
+    constexpr MonotonicMs kRefereeSilentMs = 2000; // GameStatus 5Hz,连丢 10 个周期
     constexpr MonotonicMs kControllerSilentMs = 200; // 控制器固件 25Hz,连丢 5 帧
 
     struct RefereeSample
@@ -100,8 +96,7 @@ namespace rm_terminal
 
     // 距离最近一次事件过了多久。`since` 是本轮计时的起点(例如刚连上的时刻):重连之后
     // 第一条消息到达前,不能拿断线前的旧时间戳把它算成「已经沉默 12 秒」。
-    std::optional<MonotonicMs> silence(std::optional<MonotonicMs> last_event,
-                                       std::optional<MonotonicMs> since, MonotonicMs now);
+    std::optional<MonotonicMs> silence(std::optional<MonotonicMs> last_event, std::optional<MonotonicMs> since, MonotonicMs now);
 
     // 每满一秒刷新一次速率。按 250ms 的 tick 直接算,25Hz 的控制器会在 24/28 之间来回跳。
     class RateMeter
@@ -128,11 +123,7 @@ namespace rm_terminal
 
     enum class CheckLevel
     {
-        Ok,
-        Warn,
-        Fail,
-        Off
-    };
+        Ok, Warn, Fail, Off };
 
     struct CheckRow
     {

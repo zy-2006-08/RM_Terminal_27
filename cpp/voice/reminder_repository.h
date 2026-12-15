@@ -12,10 +12,7 @@ namespace rm_terminal
     // 操作手赛前填的一整套战术不该因为一次解析失败而被清空。
     enum class ReminderLoadResult
     {
-        Loaded,
-        Missing,
-        Invalid
-    };
+        Loaded, Missing, Invalid };
 
     struct ReminderLoad
     {

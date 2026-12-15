@@ -56,10 +56,7 @@ namespace rm_terminal
         class WrappedLabel final : public QLabel
         {
         public:
-            WrappedLabel(const QString& text, QWidget* parent) : QLabel(text, parent)
-            {
-                setWordWrap(true);
-            }
+            WrappedLabel(const QString& text, QWidget* parent) : QLabel(text, parent) { setWordWrap(true); }
 
             QSize minimumSizeHint() const override
             {
@@ -145,8 +142,7 @@ namespace rm_terminal
 
         // A field that is present but stale must not read as current, so every value
         // carries its own freshness marker instead of one banner for the whole panel.
-        template <class T>
-        QString mark(const Field<T>& field)
+        template <class T> QString mark(const Field<T>& field)
         {
             if (!field.value)
                 return QString();
@@ -174,18 +170,14 @@ namespace rm_terminal
             if (!field.value)
                 return QStringLiteral("--:--");
             const int total = *field.value;
-            return QStringLiteral("%1:%2")
-                       .arg(total / 60, 2, 10, QLatin1Char('0'))
-                       .arg(total % 60, 2, 10, QLatin1Char('0')) +
-                   mark(field);
+            return QStringLiteral("%1:%2").arg(total / 60, 2, 10, QLatin1Char('0')).arg(total % 60, 2, 10, QLatin1Char('0')) + mark(field);
         }
 
         // 赛前卡片上一个大按钮的透明替身:样子由 QML 画,它只接点击、换手形指针、告诉 QML 亮起来。
         class HitButton final : public QAbstractButton
         {
         public:
-            HitButton(QWidget* parent, std::function<void(bool)> hover)
-                : QAbstractButton(parent), hover_(std::move(hover))
+            HitButton(QWidget* parent, std::function<void(bool)> hover) : QAbstractButton(parent), hover_(std::move(hover))
             {
                 setCursor(Qt::PointingHandCursor);
                 setFocusPolicy(Qt::NoFocus);
@@ -222,11 +214,10 @@ namespace rm_terminal
         {
             PreMatchCard out;
             out.scale = std::clamp(std::min(window.width() / 1600.0, window.height() / 900.0), 1.0, 1.6);
-            const auto px = [&out](double value)
-            { return static_cast<int>(std::lround(value * out.scale)); };
+            const auto px = [&out](double value) { return static_cast<int>(std::lround(value * out.scale));
+            };
             // 左右留得比上下多:边框切图两侧各有一道发光竖条,占宽度的 5% 左右,按钮不能压上去。
-            const int side = px(46), top = px(26), bottom = px(26), gap = px(12), heading = px(146), row = px(64),
-                      above = px(12);
+            const int side = px(46), top = px(26), bottom = px(26), gap = px(12), heading = px(146), row = px(64), above = px(12);
             const int width = std::max(px(400), std::min(window.width() - 80, px(740)));
             const int inner = width - 2 * side;
             const int per_row = count <= 0 ? 1 : ((inner - (count - 1) * gap) / count >= px(140) ? count : (count + 1) / 2);
@@ -240,8 +231,7 @@ namespace rm_terminal
                 const int r = i / per_row;
                 const int in_row = std::min(per_row, count - r * per_row);
                 const int left = out.card.left() + side + (inner - in_row * button - (in_row - 1) * gap) / 2;
-                out.buttons.emplace_back(left + (i % per_row) * (button + gap),
-                                         out.card.top() + top + heading + above + r * (row + gap), button, row);
+                out.buttons.emplace_back(left + (i % per_row) * (button + gap), out.card.top() + top + heading + above + r * (row + gap), button, row);
             }
             return out;
         }
@@ -259,10 +249,7 @@ namespace rm_terminal
         if (snapshot.blind.self_base_blinded.value.value_or(false))
         {
             const auto remaining = snapshot.blind.blind_remaining_ms.value;
-            alerts << (remaining && *remaining > 0
-                           ? QStringLiteral("我方被飞镖遮挡 · 预计剩余 %1s")
-                                 .arg((*remaining + 999) / 1000)
-                           : QStringLiteral("我方被飞镖遮挡"));
+            alerts << (remaining && *remaining > 0 ? QStringLiteral("我方被飞镖遮挡 · 预计剩余 %1s").arg((*remaining + 999) / 1000) : QStringLiteral("我方被飞镖遮挡"));
         }
 
         if (snapshot.game.stage_countdown_sec.freshness == Freshness::Stale)
@@ -277,18 +264,14 @@ namespace rm_terminal
                 continue;
             if (robot.current_hp.value && *robot.current_hp.value == 0)
             {
-                alerts << QStringLiteral("我方 %1 号阵亡")
-                              .arg(display_robot_number(robot.id.value));
+                alerts << QStringLiteral("我方 %1 号阵亡").arg(display_robot_number(robot.id.value));
             }
         }
 
         return alerts.join(QStringLiteral("      "));
     }
 
-    QString video_overlay_countdown_text(const Snapshot& snapshot)
-    {
-        return QStringLiteral("倒计时 %1").arg(clock_text(snapshot.game.stage_countdown_sec));
-    }
+    QString video_overlay_countdown_text(const Snapshot& snapshot) { return QStringLiteral("倒计时 %1").arg(clock_text(snapshot.game.stage_countdown_sec)); }
 
     PopupInputs popup_inputs(const Snapshot& snapshot)
     {
@@ -313,22 +296,13 @@ namespace rm_terminal
     {
         switch (popup)
         {
-        case Popup::None:
-            return QString();
-        case Popup::LinkLost:
-            return QStringLiteral("信号中断\n画面已冻结,数值非当前战况");
-        case Popup::WaitingForData:
-            return QStringLiteral("等待连接赛场");
-        case Popup::Settlement:
-            return QStringLiteral("本局结束");
-        case Popup::Eliminated:
-            return QStringLiteral("已阵亡\n等待复活");
-        case Popup::Paused:
-            return QStringLiteral("比赛暂停");
-        case Popup::PreMatch:
-            return countdown_sec && *countdown_sec > 0
-                       ? QStringLiteral("比赛即将开始\n%1").arg(*countdown_sec)
-                       : QStringLiteral("比赛即将开始");
+        case Popup::None: return QString();
+        case Popup::LinkLost: return QStringLiteral("信号中断\n画面已冻结,数值非当前战况");
+        case Popup::WaitingForData: return QStringLiteral("等待连接赛场");
+        case Popup::Settlement: return QStringLiteral("本局结束");
+        case Popup::Eliminated: return QStringLiteral("已阵亡\n等待复活");
+        case Popup::Paused: return QStringLiteral("比赛暂停");
+        case Popup::PreMatch: return countdown_sec && *countdown_sec > 0 ? QStringLiteral("比赛即将开始\n%1").arg(*countdown_sec) : QStringLiteral("比赛即将开始");
         }
         return QString();
     }
@@ -358,8 +332,7 @@ namespace rm_terminal
         case Popup::WaitingForData:
         case Popup::Settlement:
         case Popup::Paused:
-        case Popup::PreMatch:
-            return QString();
+        case Popup::PreMatch: return QString();
         }
         return QString();
     }
@@ -386,8 +359,7 @@ namespace rm_terminal
         const auto found = snapshot.robots.find(*snapshot.self);
         if (found == snapshot.robots.end())
             return QStringLiteral("血量 --");
-        return QStringLiteral("血量 %1")
-            .arg(ratio(found->second.dynamic.current_hp, found->second.statics.max_hp));
+        return QStringLiteral("血量 %1").arg(ratio(found->second.dynamic.current_hp, found->second.statics.max_hp));
     }
 
     // 只在异常时浮现。计数器全零时它们不带信息量,却占掉图传格一半宽度;
@@ -398,9 +370,7 @@ namespace rm_terminal
         if (!video)
             return counts;
         const auto stats = video->snapshot();
-        const auto count = [&stats](const char* key)
-        {
-            return stats.value(QLatin1String(key)).toInteger();
+        const auto count = [&stats](const char* key) { return stats.value(QLatin1String(key)).toInteger();
         };
         counts.missing = count("missing_packets");
         counts.out_of_order = count("out_of_order");
@@ -421,8 +391,7 @@ namespace rm_terminal
         }
 
         QStringList faults;
-        const auto delta = [&faults](qint64 current, qint64 base, const char* label)
-        {
+        const auto delta = [&faults](qint64 current, qint64 base, const char* label) {
             const qint64 added = current - base;
             if (added > 0)
                 faults << QString::fromUtf8(label) + QStringLiteral(" %1").arg(added);
@@ -450,8 +419,7 @@ namespace rm_terminal
         return QString();
     }
 
-    QString video_panel_text(const VideoReceiver* video, VideoFaultTracker* tracker,
-                             MonotonicMs now)
+    QString video_panel_text(const VideoReceiver* video, VideoFaultTracker* tracker, MonotonicMs now)
     {
         if (!video)
             return QStringLiteral("图传未启用");
@@ -474,8 +442,7 @@ namespace rm_terminal
         const qsizetype expected = qsizetype(width) * height * 3;
         if (frame.size() != expected)
             return QImage();
-        return QImage(reinterpret_cast<const uchar*>(frame.constData()), width, height,
-                      width * 3, QImage::Format_BGR888);
+        return QImage(reinterpret_cast<const uchar*>(frame.constData()), width, height, width * 3, QImage::Format_BGR888);
     }
 
     VideoPane::VideoPane(QWidget* parent) : QWidget(parent)
@@ -574,8 +541,7 @@ namespace rm_terminal
             if (!pre_match_performance_.isEmpty())
                 entries.push_back({0, QStringLiteral("性能体系 · P"), pre_match_performance_, pre_match_performance_warn_});
             if (!keyboard_mouse_entry_->isHidden())
-                entries.push_back({1, QStringLiteral("键鼠控制 · F9"),
-                                   keyboard_mouse_status_.isEmpty() ? QStringLiteral("关") : QStringLiteral("开"), false});
+                entries.push_back({1, QStringLiteral("键鼠控制 · F9"), keyboard_mouse_status_.isEmpty() ? QStringLiteral("关") : QStringLiteral("开"), false});
             if (reminder_entry_->isEnabled())
                 entries.push_back({2, QStringLiteral("战术提醒"), reminder_summary_, false});
             if (!ui_settings_entry_->isHidden() && ui_settings_entry_->isEnabled())
@@ -589,14 +555,7 @@ namespace rm_terminal
         {
             const Entry& entry = entries[i];
             const QRect box = layout.buttons[i];
-            model.append(QVariantMap{{QStringLiteral("key"), entry.key},
-                                     {QStringLiteral("x"), box.x()},
-                                     {QStringLiteral("y"), box.y()},
-                                     {QStringLiteral("w"), box.width()},
-                                     {QStringLiteral("h"), box.height()},
-                                     {QStringLiteral("title"), entry.title},
-                                     {QStringLiteral("value"), entry.value},
-                                     {QStringLiteral("warn"), entry.warn}});
+            model.append(QVariantMap{{QStringLiteral("key"), entry.key}, {QStringLiteral("x"), box.x()}, {QStringLiteral("y"), box.y()}, {QStringLiteral("w"), box.width()}, {QStringLiteral("h"), box.height()}, {QStringLiteral("title"), entry.title}, {QStringLiteral("value"), entry.value}, {QStringLiteral("warn"), entry.warn}});
             titles.append(entry.title);
             QAbstractButton* hit = pre_match_hits_[static_cast<std::size_t>(entry.key)];
             if (hit->geometry() != box)
@@ -665,10 +624,10 @@ namespace rm_terminal
         QObject::disconnect(rune_entry_, &QPushButton::released, this, nullptr);
         if (!hold)
             return;
-        QObject::connect(rune_entry_, &QPushButton::pressed, this, [hold]
-                         { hold(true); });
-        QObject::connect(rune_entry_, &QPushButton::released, this, [hold]
-                         { hold(false); });
+        QObject::connect(rune_entry_, &QPushButton::pressed, this, [hold] { hold(true);
+        });
+        QObject::connect(rune_entry_, &QPushButton::released, this, [hold] { hold(false);
+        });
     }
 
     void VideoPane::mousePressEvent(QMouseEvent* event)
@@ -696,9 +655,7 @@ namespace rm_terminal
         {
             // Cover 用 KeepAspectRatioByExpanding 铺满,再靠 clip 裁掉溢出画面的部分,
             // 溢出量左右/上下均分,所以画面中心仍是格子中心。
-            const Qt::AspectRatioMode mode = scaling_ == Scaling::Cover
-                                                 ? Qt::KeepAspectRatioByExpanding
-                                                 : Qt::KeepAspectRatio;
+            const Qt::AspectRatioMode mode = scaling_ == Scaling::Cover ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio;
             const QImage scaled = image_.scaled(size(), mode, Qt::SmoothTransformation);
             const QPoint origin((width() - scaled.width()) / 2, (height() - scaled.height()) / 2);
             if (rotated_)
@@ -743,9 +700,7 @@ namespace rm_terminal
         full->setFrame(frame);
     }
 
-    Dashboard::Dashboard(const Config& config, QWidget* parent)
-        : QWidget(parent),
-          machine_(config.mode_exit_hysteresis_ms, config.blind_stale_fallback_ms)
+    Dashboard::Dashboard(const Config& config, QWidget* parent) : QWidget(parent), machine_(config.mode_exit_hysteresis_ms, config.blind_stale_fallback_ms)
     {
         setObjectName(QStringLiteral("dashboardRoot"));
         theme::ensureFonts();
@@ -788,8 +743,7 @@ namespace rm_terminal
         alert_strip_->setFixedHeight(kStatusHeight);
         alert_strip_->setVisible(false);
 
-        const auto chip_button = [this](const QString& text, const char* name)
-        {
+        const auto chip_button = [this](const QString& text, const char* name) {
             auto* button = new GlassButton(text, this, GlassButton::Kind::Chip);
             button->setObjectName(QString::fromLatin1(name));
             button->setFixedHeight(kStatusHeight);
@@ -819,9 +773,8 @@ namespace rm_terminal
 
         self_check_entry_ = chip_button(QStringLiteral("自检"), "selfCheckEntry");
         self_check_entry_->setVisible(false);
-        QObject::connect(self_check_entry_, &QPushButton::clicked, this,
-                         [this]
-                         { setSelfCheckVisible(!selfCheckVisible()); });
+        QObject::connect(self_check_entry_, &QPushButton::clicked, this, [this] { setSelfCheckVisible(!selfCheckVisible());
+        });
 
         // 键鼠控制开关放在状态条而不是本车面板:它在信息页和图传全屏页都点得到。
         // 只有重装、步兵席位会挂上开关,其他席位一直隐藏。
@@ -834,9 +787,8 @@ namespace rm_terminal
 
         rune_entry_ = chip_button(QString(), "runeEntry");
         rune_entry_->setVisible(false);
-        QObject::connect(ui_settings_entry_, &QPushButton::clicked, this,
-                         [this]
-                         { setUiSettingsVisible(!uiSettingsVisible()); });
+        QObject::connect(ui_settings_entry_, &QPushButton::clicked, this, [this] { setUiSettingsVisible(!uiSettingsVisible());
+        });
 
         auto* banner_row = new QHBoxLayout();
         banner_row->setContentsMargins(0, 0, 0, 0);
@@ -877,10 +829,9 @@ namespace rm_terminal
         map_box->setObjectName(QStringLiteral("mapCard"));
         // 地图紧贴标题栏,左右下各留 8(效果图)。
         map_box->body()->setContentsMargins(8, GlassCard::kHeaderHeight, 8, 8);
-        map_box->setHeaderRight(QStringLiteral(
-            "<span style='color:#d64a4a'>●</span>&nbsp;红方&nbsp;&nbsp;&nbsp;"
-            "<span style='color:#2f7fd8'>●</span>&nbsp;蓝方&nbsp;&nbsp;&nbsp;"
-            "<span style='color:#12b76a'>●</span>&nbsp;本机"));
+        map_box->setHeaderRight(QStringLiteral("<span style='color:#d64a4a'>●</span>&nbsp;红方&nbsp;&nbsp;&nbsp;"
+                                               "<span style='color:#2f7fd8'>●</span>&nbsp;蓝方&nbsp;&nbsp;&nbsp;"
+                                               "<span style='color:#12b76a'>●</span>&nbsp;本机"));
         map_ = new MapPane();
         map_->setObjectName(QStringLiteral("mapPane"));
         const FieldExtent field = default_field_extent();
@@ -892,12 +843,8 @@ namespace rm_terminal
         {
             mark_toolbar_ = new MarkToolbar(map_box);
             map_frame->setFooter(mark_toolbar_);
-            map_->setClickHandler(
-                [this](double x_m, double y_m, std::optional<std::uint32_t> enemy_id)
-                {
-                    sendMark(x_m, y_m, enemy_id);
-                },
-                own_faction_);
+            map_->setClickHandler([this](double x_m, double y_m, std::optional<std::uint32_t> enemy_id) { sendMark(x_m, y_m, enemy_id);
+            }, own_faction_);
         }
 
         // 图传小窗和它下面的故障行直接放进同一张卡片:多套一层盒子,故障行变成两行时卡片要
@@ -987,8 +934,7 @@ namespace rm_terminal
 
         // 角色面板的卡片。面板本身由主程序放进来(placePane()),这里只给卡片和标题,
         // 让三种布局在没有数据时也是完整的骨架。
-        const auto role_card = [this](const QString& heading, const char* name)
-        {
+        const auto role_card = [this](const QString& heading, const char* name) {
             auto* box = new GlassCard(heading, info_page_);
             box->setObjectName(QString::fromLatin1(name));
             return box;
@@ -1004,19 +950,7 @@ namespace rm_terminal
         timeline_ = new TimelinePane(timeline_box);
         timeline_box->body()->addWidget(timeline_, 1);
 
-        pane_cards_ = {{PaneId::AllyRoster, ally_roster_},
-                       {PaneId::EnemyRoster, enemy_roster_},
-                       {PaneId::Map, map_box},
-                       {PaneId::Events, event_box},
-                       {PaneId::Analysis, analysis_box},
-                       {PaneId::Video, video_card},
-                       {PaneId::Assembly, role_card(QStringLiteral("装配"), "assemblyCard")},
-                       {PaneId::Dart, role_card(QStringLiteral("飞镖"), "dartCard")},
-                       {PaneId::Sentry, role_card(QStringLiteral("哨兵"), "sentryCard")},
-                       {PaneId::SelfCommands, role_card(QStringLiteral("本车"), "selfCommandsCard")},
-                       {PaneId::NextStep, next_box},
-                       {PaneId::SelfStatus, self_status_box},
-                       {PaneId::Timeline, timeline_box}};
+        pane_cards_ = {{PaneId::AllyRoster, ally_roster_}, {PaneId::EnemyRoster, enemy_roster_}, {PaneId::Map, map_box}, {PaneId::Events, event_box}, {PaneId::Analysis, analysis_box}, {PaneId::Video, video_card}, {PaneId::Assembly, role_card(QStringLiteral("装配"), "assemblyCard")}, {PaneId::Dart, role_card(QStringLiteral("飞镖"), "dartCard")}, {PaneId::Sentry, role_card(QStringLiteral("哨兵"), "sentryCard")}, {PaneId::SelfCommands, role_card(QStringLiteral("本车"), "selfCommandsCard")}, {PaneId::NextStep, next_box}, {PaneId::SelfStatus, self_status_box}, {PaneId::Timeline, timeline_box}};
 
         pane_cards_.at(PaneId::SelfCommands)->installEventFilter(this);
         // 没挂界面设置(测试、回放截图)时按标准方案排:「下一步」不开。
@@ -1027,8 +961,7 @@ namespace rm_terminal
         video_layout->setSpacing(6);
         auto* overlay = new QWidget(video_page_);
         overlay->setObjectName(QStringLiteral("videoOverlay"));
-        overlay->setStyleSheet(QStringLiteral("QWidget#videoOverlay{background:%1; border:1px solid %2;}")
-                                   .arg(theme::css(theme::kChip), theme::css(theme::kRowBorder)));
+        overlay->setStyleSheet(QStringLiteral("QWidget#videoOverlay{background:%1; border:1px solid %2;}").arg(theme::css(theme::kChip), theme::css(theme::kRowBorder)));
         auto* overlay_row = new QHBoxLayout(overlay);
         overlay_row->setContentsMargins(10, 3, 10, 3);
         // Countdown and HP stay on screen in video mode: during blinding they are the
@@ -1072,15 +1005,12 @@ namespace rm_terminal
         // 播放器式控制条。只存在于回放,实况下隐藏,不占布局高度。
         replay_bar_ = new QWidget(this);
         replay_bar_->setObjectName(QStringLiteral("replayBar"));
-        replay_bar_->setStyleSheet(
-            QStringLiteral("QWidget#replayBar{background:%1;border-top:1px solid %2;}"
-                           "QWidget#replayBar QLabel{color:%3;}"
-                           "QWidget#replayBar QPushButton{background:%4;color:%5;"
-                           "border:1px solid %2;padding:2px 10px;font-weight:bold;}"
-                           "QWidget#replayBar QComboBox{background:%4;color:%5;"
-                           "border:1px solid %2;padding:2px 6px;}")
-                .arg(theme::css(theme::kChip), theme::css(theme::kBorder), theme::css(theme::kTextBright),
-                     theme::css(theme::kSurfaceRaised), theme::css(theme::kTextPrimary)));
+        replay_bar_->setStyleSheet(QStringLiteral("QWidget#replayBar{background:%1;border-top:1px solid %2;}"
+                                                  "QWidget#replayBar QLabel{color:%3;}"
+                                                  "QWidget#replayBar QPushButton{background:%4;color:%5;"
+                                                  "border:1px solid %2;padding:2px 10px;font-weight:bold;}"
+                                                  "QWidget#replayBar QComboBox{background:%4;color:%5;"
+                                                  "border:1px solid %2;padding:2px 6px;}").arg(theme::css(theme::kChip), theme::css(theme::kBorder), theme::css(theme::kTextBright), theme::css(theme::kSurfaceRaised), theme::css(theme::kTextPrimary)));
         replay_bar_->setMinimumHeight(40);
         auto* replay_row = new QHBoxLayout(replay_bar_);
         replay_row->setContentsMargins(8, 4, 8, 4);
@@ -1096,11 +1026,9 @@ namespace rm_terminal
         replay_slider_->setRange(0, 0);
         replay_slider_->setSingleStep(1000);
         replay_slider_->setPageStep(10000);
-        replay_slider_->setStyleSheet(
-            QStringLiteral("QSlider::groove:horizontal{height:4px;background:%1;}"
-                           "QSlider::sub-page:horizontal{background:%2;}"
-                           "QSlider::handle:horizontal{width:12px;margin:-5px 0;background:%3;}")
-                .arg(theme::css(QColor(255, 255, 255, 31)), theme::css(theme::kCyan), theme::css(theme::kTextPrimary)));
+        replay_slider_->setStyleSheet(QStringLiteral("QSlider::groove:horizontal{height:4px;background:%1;}"
+                                                     "QSlider::sub-page:horizontal{background:%2;}"
+                                                     "QSlider::handle:horizontal{width:12px;margin:-5px 0;background:%3;}").arg(theme::css(QColor(255, 255, 255, 31)), theme::css(theme::kCyan), theme::css(theme::kTextPrimary)));
         replay_row->addWidget(replay_slider_, 1);
 
         replay_time_ = new QLabel(QStringLiteral("00:00 / 00:00"), replay_bar_);
@@ -1120,22 +1048,24 @@ namespace rm_terminal
         replay_speed_->setToolTip(QStringLiteral("播放速度：0.5x / 1x / 2x / 4x"));
         replay_row->addWidget(replay_speed_);
 
-        QObject::connect(replay_play_, &QPushButton::clicked, this, [this]
-                         {
-        if (replay_pause_) replay_pause_(); });
-        QObject::connect(replay_slider_, &QSlider::sliderReleased, this, [this]
-                         {
-        if (replay_seek_) replay_seek_(replay_slider_->value()); });
-        QObject::connect(replay_slider_, &QSlider::valueChanged, this, [this](int value)
-                         {
-        if (replay_slider_->isSliderDown()) return;
-        if (replay_seek_) replay_seek_(value); });
-        QObject::connect(replay_speed_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-                         [this](int index)
-                         {
+        QObject::connect(replay_play_, &QPushButton::clicked, this, [this] {
+                             if (replay_pause_)
+                                 replay_pause_();
+        });
+        QObject::connect(replay_slider_, &QSlider::sliderReleased, this, [this] {
+                             if (replay_seek_)
+                                 replay_seek_(replay_slider_->value());
+        });
+        QObject::connect(replay_slider_, &QSlider::valueChanged, this, [this](int value) {
+                             if (replay_slider_->isSliderDown())
+                                 return;
+                             if (replay_seek_)
+                                 replay_seek_(value);
+        });
+        QObject::connect(replay_speed_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
                              if (replay_speed_handler_)
                                  replay_speed_handler_(replay_speed_->itemData(index).toDouble());
-                         });
+        });
 
         replay_bar_->setVisible(false);
         root->addWidget(replay_bar_);
@@ -1156,23 +1086,24 @@ namespace rm_terminal
         popup_->setVisible(false);
 
         // 赛前卡片上四个大按钮的透明替身,点了和点状态条上对应的小按钮一样。
-        const auto hit = [this](const char* name, int key, std::function<void()> action)
-        {
-            auto* button = new HitButton(this, [this, key](bool inside)
-                                         { setPreMatchHover(inside ? key : -1); });
+        const auto hit = [this](const char* name, int key, std::function<void()> action) {
+            auto* button = new HitButton(this,
+                                         [this, key](bool inside)
+                                         {
+                                             setPreMatchHover(inside ? key : -1);
+                                         });
             button->setObjectName(QString::fromLatin1(name));
             button->setVisible(false);
             QObject::connect(button, &QAbstractButton::clicked, this, std::move(action));
             return button;
         };
-        pre_match_hits_ = {hit("preMatchPerformance", 0, [this]
-                               { if (performance_handler_) performance_handler_(); }),
-                           hit("preMatchKeyboardMouse", 1, [this]
-                               { keyboard_mouse_entry_->click(); }),
-                           hit("preMatchReminders", 2, [this]
-                               { reminder_entry_->click(); }),
-                           hit("preMatchUiSettings", 3, [this]
-                               { ui_settings_entry_->click(); })};
+        pre_match_hits_ = {hit("preMatchPerformance", 0, [this] {
+                                   if (performance_handler_)
+                                       performance_handler_();
+                           }), hit("preMatchKeyboardMouse", 1, [this] { keyboard_mouse_entry_->click();
+                           }), hit("preMatchReminders", 2, [this] { reminder_entry_->click();
+                           }), hit("preMatchUiSettings", 3, [this] { ui_settings_entry_->click();
+                           })};
 
         victory_ = new QQuickWidget(this);
         victory_->setObjectName(QStringLiteral("victoryOverlay"));
@@ -1194,13 +1125,14 @@ namespace rm_terminal
         // 第一次 Esc(退出键鼠控制),那时第二次 Esc 才关面板 —— 这是可接受的。
         auto* dismiss = new QShortcut(QKeySequence(Qt::Key_Escape), this);
         dismiss->setContext(Qt::ApplicationShortcut);
-        QObject::connect(dismiss, &QShortcut::activated, this, [this]
-                         {
-        if (shown_result_ == GameResult::None || !victory_->isVisible()) return;
-        // 记下被关掉的是哪一次结算,而不是单一个 bool:同一局结算里面板不再弹回来,
-        // 但下一局(或换一种结果)照旧显示。
-        dismissed_result_ = shown_result_;
-        victory_->setVisible(false); });
+        QObject::connect(dismiss, &QShortcut::activated, this, [this] {
+                             if (shown_result_ == GameResult::None || !victory_->isVisible())
+                                 return;
+                             // 记下被关掉的是哪一次结算,而不是单一个 bool:同一局结算里面板不再弹回来,
+                             // 但下一局(或换一种结果)照旧显示。
+                             dismissed_result_ = shown_result_;
+                             victory_->setVisible(false);
+        });
 
         // 我方基地在地图哪一侧。场地图红方在左。
         our_base_left_ = config.self_robot_id <= 100;
@@ -1208,13 +1140,15 @@ namespace rm_terminal
         // 提醒横幅盖在地图上方(效果图),不进 layout:出现和消失都不能推动别的控件。
         alert_banner_ = new GlowBanner(this);
         alert_banner_->setObjectName(QStringLiteral("alertBanner"));
+        // 严重告警的整屏边缘红光:不进布局,不接鼠标,由告警自己定时渐隐。
+        critical_edge_ = new CriticalEdgeGlow(this);
+        critical_edge_->setObjectName(QStringLiteral("criticalEdgeGlow"));
 
         // 和弹窗一样不进 layout:它出现时不能把整屏控件推位。
         self_check_ = new SelfCheckPanel(this);
         self_check_->setVisible(false);
-        QObject::connect(self_check_, &SelfCheckPanel::closeRequested, this,
-                         [this]
-                         { setSelfCheckVisible(false); });
+        QObject::connect(self_check_, &SelfCheckPanel::closeRequested, this, [this] { setSelfCheckVisible(false);
+        });
     }
 
     void Dashboard::layoutCells(const LayoutProfile& profile)
@@ -1302,8 +1236,7 @@ namespace rm_terminal
             return;
         // 按卡片自己的高度算:布局刚失效时它记的区域是空的。
         const QMargins margins = card->body()->contentsMargins();
-        const int room = card->height() - margins.top() - margins.bottom() - commands->sizeHint().height() -
-                         video_stats_->sizeHint().height() - 2 * card->body()->spacing();
+        const int room = card->height() - margins.top() - margins.bottom() - commands->sizeHint().height() - video_stats_->sizeHint().height() - 2 * card->body()->spacing();
         const bool fits = room >= 72;
         if (info_video_pane_->isVisibleTo(card) != fits)
         {
@@ -1323,9 +1256,8 @@ namespace rm_terminal
     {
         const UiOptions& options = scheme.options;
         LayoutProfile profile = scheme_layout(role_, scheme);
-        const bool next_placed = std::any_of(profile.cells.begin(), profile.cells.end(),
-                                             [](const PaneSlot& slot)
-                                             { return slot.pane == PaneId::NextStep; });
+        const bool next_placed = std::any_of(profile.cells.begin(), profile.cells.end(), [](const PaneSlot& slot) { return slot.pane == PaneId::NextStep;
+        });
         next_enabled_ = next_placed;
         next_popup_mode_ = next_enabled_ && options.next_mode == 1;
         next_options_ = options;
@@ -1354,8 +1286,7 @@ namespace rm_terminal
             enemy_roster_->setRanks({});
             next_popup_->setVisible(false);
         }
-        map_->setDisplayOptions(options.map_background_percent / 100.0, options.map_show_enemies,
-                                options.map_show_marks, own_faction_);
+        map_->setDisplayOptions(options.map_background_percent / 100.0, options.map_show_enemies, options.map_show_marks, own_faction_);
         analysis_->setControlOnly(options.analysis_control_only);
         setPaneHeader(PaneId::Analysis, overview_ ? overview_->overview().rates : analysis_->headerText());
         ally_roster_->setLowHealthPulse(options.enemy_low_hp_pulse);
@@ -1370,12 +1301,10 @@ namespace rm_terminal
         next_buffs.self_weak = buffs_.self_weak;
         next_buffs.self_attack = buffs_.self_attack;
         if (snapshot.self)
-            next_buffs.enemy_structure_defense =
-                buffs_.side(opponent_of(faction_of(snapshot.self->value))).structure_defense;
-        next_cards_ = next_board_.update(snapshot, now, static_cast<std::size_t>(next_options_.next_count),
-                                         static_cast<MonotonicMs>(next_options_.next_dwell_sec) * 1000, next_buffs);
-        const bool urgent = std::any_of(next_cards_.begin(), next_cards_.end(), [](const NextCard& c)
-                                        { return c.urgent; });
+            next_buffs.enemy_structure_defense = buffs_.side(opponent_of(faction_of(snapshot.self->value))).structure_defense;
+        next_cards_ = next_board_.update(snapshot, now, static_cast<std::size_t>(next_options_.next_count), static_cast<MonotonicMs>(next_options_.next_dwell_sec) * 1000, next_buffs);
+        const bool urgent = std::any_of(next_cards_.begin(), next_cards_.end(), [](const NextCard& c) { return c.urgent;
+        });
         const bool showing = next_popup_mode_ ? urgent : true;
         if (next_popup_mode_)
         {
@@ -1405,8 +1334,7 @@ namespace rm_terminal
         rune_entry_->setGlow(!rune_badge_.isEmpty());
         enemy_roster_->setRanks(ranks);
         // 第 1 件换成了另一件事才念,同一件事数字变了不念。
-        const std::optional<NextRule> top =
-            showing && !next_cards_.empty() ? std::optional<NextRule>(next_cards_.front().rule) : std::nullopt;
+        const std::optional<NextRule> top = showing && !next_cards_.empty() ? std::optional<NextRule>(next_cards_.front().rule) : std::nullopt;
         if (top != spoken_rule_)
         {
             spoken_rule_ = top;
@@ -1441,8 +1369,8 @@ namespace rm_terminal
             return;
         layout_editor_ = new LayoutEditor(controller, this);
         layout_editor_->setVisible(false);
-        layout_editor_->setPaneImageSource([this](PaneId pane, QSize size)
-                                           { return paneImage(pane, size); });
+        layout_editor_->setPaneImageSource([this](PaneId pane, QSize size) { return paneImage(pane, size);
+        });
         // 主界面按设置页正在改的那一份排,排完截图给设置页当真画面。拖缝时一秒要排很多次,截图攒一下再截;
         // 平时每秒截一次,画面里的数据是活的。
         preview_grab_ = new QTimer(this);
@@ -1452,18 +1380,21 @@ namespace rm_terminal
         preview_timer_ = new QTimer(this);
         preview_timer_->setInterval(1000);
         QObject::connect(preview_timer_, &QTimer::timeout, this, &Dashboard::refreshEditorPreview);
-        QObject::connect(layout_editor_, &LayoutEditor::previewRequested, this, [this]
-                         {
-        if (!uiSettingsVisible()) return;
-        applyUiScheme(layout_editor_->working(), true);
-        // 拖缝时一直在要:最多每 120ms 截一次,不是等停下来才截。
-        if (!preview_grab_->isActive()) preview_grab_->start(); });
-        QObject::connect(layout_editor_, &LayoutEditor::doneRequested, this, [this]
-                         { setUiSettingsVisible(false); });
-        QObject::connect(controller, &UiProfileController::changed, this, [this]
-                         {
-        // 设置页开着时主界面跟着设置页排(previewRequested),关着时按存盘的方案排。
-        if (!uiSettingsVisible()) applyUiScheme(ui_profiles_->activeScheme()); });
+        QObject::connect(layout_editor_, &LayoutEditor::previewRequested, this, [this] {
+                             if (!uiSettingsVisible())
+                                 return;
+                             applyUiScheme(layout_editor_->working(), true);
+                             // 拖缝时一直在要:最多每 120ms 截一次,不是等停下来才截。
+                             if (!preview_grab_->isActive())
+                                 preview_grab_->start();
+        });
+        QObject::connect(layout_editor_, &LayoutEditor::doneRequested, this, [this] { setUiSettingsVisible(false);
+        });
+        QObject::connect(controller, &UiProfileController::changed, this, [this] {
+                             // 设置页开着时主界面跟着设置页排(previewRequested),关着时按存盘的方案排。
+                             if (!uiSettingsVisible())
+                                 applyUiScheme(ui_profiles_->activeScheme());
+        });
         ui_settings_entry_->setVisible(true);
         applyUiScheme(controller->activeScheme());
     }
@@ -1624,8 +1555,7 @@ namespace rm_terminal
     {
         const qreal dpr = devicePixelRatioF();
         // 赛前没有数据、画出来是空的几块,用示例内容画(组件库是看「长什么样」的)。
-        const auto sample = [&](const QString& title, QWidget* content)
-        {
+        const auto sample = [&](const QString& title, QWidget* content) {
             GlassCard card(title);
             content->setParent(&card);
             card.body()->addWidget(content, 1);
@@ -1644,12 +1574,7 @@ namespace rm_terminal
         case PaneId::Events:
         {
             auto* feed = new EventFeedPane;
-            feed->setRows({{QStringLiteral("03:56"), QStringLiteral("敌方4号步兵残血 46/200"), EventBanner::Neutral},
-                           {QStringLiteral("04:00"), QStringLiteral("大能量机关可以激活了"), EventBanner::Positive},
-                           {QStringLiteral("04:09"), QStringLiteral("蓝方4号步兵 击毁 红方4号步兵"), EventBanner::Blue},
-                           {QStringLiteral("04:33"), QStringLiteral("我方基地遭到攻击"), EventBanner::Red},
-                           {QStringLiteral("05:12"), QStringLiteral("红方3号步兵 击毁 蓝方4号步兵"), EventBanner::Red},
-                           {QStringLiteral("05:30"), QStringLiteral("小能量机关可以激活了"), EventBanner::Positive}});
+            feed->setRows({{QStringLiteral("03:56"), QStringLiteral("敌方4号步兵残血 46/200"), EventBanner::Neutral}, {QStringLiteral("04:00"), QStringLiteral("大能量机关可以激活了"), EventBanner::Positive}, {QStringLiteral("04:09"), QStringLiteral("蓝方4号步兵 击毁 红方4号步兵"), EventBanner::Blue}, {QStringLiteral("04:33"), QStringLiteral("我方基地遭到攻击"), EventBanner::Red}, {QStringLiteral("05:12"), QStringLiteral("红方3号步兵 击毁 蓝方4号步兵"), EventBanner::Red}, {QStringLiteral("05:30"), QStringLiteral("小能量机关可以激活了"), EventBanner::Positive}});
             return sample(QStringLiteral("战场事件"), feed);
         }
         case PaneId::Timeline:
@@ -1689,8 +1614,7 @@ namespace rm_terminal
                 if (!frame.isNull())
                 {
                     const QSizeF cover = QSizeF(frame.size()).scaled(QSizeF(body.size()), Qt::KeepAspectRatioByExpanding);
-                    const QRectF target(body.left() + (body.width() - cover.width()) / 2,
-                                        body.top() + (body.height() - cover.height()) / 2, cover.width(), cover.height());
+                    const QRectF target(body.left() + (body.width() - cover.width()) / 2, body.top() + (body.height() - cover.height()) / 2, cover.width(), cover.height());
                     painter.drawImage(target, frame);
                 }
                 else
@@ -1732,8 +1656,7 @@ namespace rm_terminal
         if (!self_check_)
             return;
         const int width = std::min(780, this->width() - 40);
-        const int height = self_check_->hasHeightForWidth() ? self_check_->heightForWidth(width)
-                                                            : self_check_->sizeHint().height();
+        const int height = self_check_->hasHeightForWidth() ? self_check_->heightForWidth(width) : self_check_->sizeHint().height();
         const int top = top_bar_ ? top_bar_->geometry().bottom() + 16 : 80;
         self_check_->setGeometry((this->width() - width) / 2, top, width, height);
         self_check_->raise();
@@ -1765,6 +1688,12 @@ namespace rm_terminal
             victory_->setGeometry(rect());
             victory_->raise();
         }
+        if (critical_edge_)
+        {
+            critical_edge_->setGeometry(rect());
+            if (critical_edge_->active())
+                critical_edge_->raise();
+        }
     }
 
     void Dashboard::refreshVideo(const VideoReceiver* video)
@@ -1785,12 +1714,10 @@ namespace rm_terminal
             // frame_to_image only borrows; QImage is copy-on-write, so handing the same
             // copy to both panes costs no second deep copy.
             const QByteArray frame = video->latestFrame();
-            const QImage owned = frame_to_image(frame, video->frameWidth(), video->frameHeight())
-                                     .copy();
+            const QImage owned = frame_to_image(frame, video->frameWidth(), video->frameHeight()).copy();
             apply_frame(info_video_pane_, video_full_pane_, owned);
         }
-        setVideoStatus(video->online() ? QStringLiteral("等待画面")
-                                       : QStringLiteral("图传 %1").arg(video->state()));
+        setVideoStatus(video->online() ? QStringLiteral("等待画面") : QStringLiteral("图传 %1").arg(video->state()));
     }
 
     void Dashboard::setVideoStatus(const QString& status)
@@ -1804,8 +1731,7 @@ namespace rm_terminal
 
     void Dashboard::update(const Snapshot& snapshot, const VideoReceiver* video, MonotonicMs now)
     {
-        const bool blind_asserted =
-            snapshot.blind.self_base_blinded.value.value_or(false);
+        const bool blind_asserted = snapshot.blind.self_base_blinded.value.value_or(false);
         machine_.step(blind_asserted, snapshot.blind.self_base_blinded.freshness, now);
         const ModeDecision decision{mode(), reason()};
 
@@ -1813,13 +1739,7 @@ namespace rm_terminal
         // 240 lines a minute and bury the switches the operator needs to find.
         if (decision.mode != logged_mode_)
         {
-            StructuredLog::write(
-                LogLevel::info, QStringLiteral("ui_mode_switch"),
-                {QStringLiteral("from=%1").arg(mode_name(logged_mode_)),
-                 QStringLiteral("to=%1").arg(mode_name(decision.mode)),
-                 QStringLiteral("reason=%1").arg(reason_name(decision.reason)),
-                 QStringLiteral("blind_freshness=%1")
-                     .arg(freshness_name(snapshot.blind.self_base_blinded.freshness))});
+            StructuredLog::write(LogLevel::info, QStringLiteral("ui_mode_switch"), {QStringLiteral("from=%1").arg(mode_name(logged_mode_)), QStringLiteral("to=%1").arg(mode_name(decision.mode)), QStringLiteral("reason=%1").arg(reason_name(decision.reason)), QStringLiteral("blind_freshness=%1").arg(freshness_name(snapshot.blind.self_base_blinded.freshness))});
             logged_mode_ = decision.mode;
         }
 
@@ -1832,8 +1752,7 @@ namespace rm_terminal
         const std::uint32_t enemy_faction = ally_faction == 2 ? 1 : 2;
         ally_roster_->setFactionKnown(mine.has_value(), ally_faction == 2);
         enemy_roster_->setFactionKnown(mine.has_value(), enemy_faction == 2);
-        const auto with_buffs = [this](std::vector<RosterEntry> entries)
-        {
+        const auto with_buffs = [this](std::vector<RosterEntry> entries) {
             for (RosterEntry& entry : entries)
                 if (const auto found = buffs_.chips.find(entry.id.value); found != buffs_.chips.end())
                     entry.buffs = found->second;
@@ -1851,8 +1770,7 @@ namespace rm_terminal
         std::vector<std::uint32_t> low_health;
         if (mine)
             for (const RosterEntry& enemy : enemies)
-                if (enemy.live == LiveState::Alive && enemy.hp && enemy.max_hp && *enemy.max_hp > 0 && *enemy.hp > 0 &&
-                    *enemy.hp * 4 <= *enemy.max_hp)
+                if (enemy.live == LiveState::Alive && enemy.hp && enemy.max_hp && *enemy.max_hp > 0 && *enemy.hp > 0 && *enemy.hp * 4 <= *enemy.max_hp)
                     low_health.push_back(enemy.id.value);
         map_->setLowHealth(low_health);
         updateNextStep(snapshot, now);
@@ -1863,33 +1781,26 @@ namespace rm_terminal
         {
             const auto elapsed = snapshot.game.stage_elapsed_sec;
             const bool playing = snapshot.game.current_stage.value == std::optional<std::uint32_t>(4);
-            timeline_->setClock(playing && elapsed.value ? elapsed.value : std::nullopt,
-                                playing ? snapshot.game.stage_countdown_sec.value : std::nullopt);
+            timeline_->setClock(playing && elapsed.value ? elapsed.value : std::nullopt, playing ? snapshot.game.stage_countdown_sec.value : std::nullopt);
         }
         analysis_->setFortress(fortress_status(snapshot));
         analysis_->setZoneBoard(zone_board(snapshot));
         // 标记转发给哨兵的单价要看哨兵是自动还是半自动(规则 5.7.2)。协议没发时按规则默认「自动」。
         if (mark_toolbar_)
-            mark_toolbar_->setSentryAutomatic(snapshot.game.sentry_control.value !=
-                                              std::optional<std::uint32_t>(1));
+            mark_toolbar_->setSentryAutomatic(snapshot.game.sentry_control.value != std::optional<std::uint32_t>(1));
 
         // 指挥手没有自己的图传,本机那一路永远收不到,不能常挂「图传离线」。墙上缺几路看状态灯。
         alert_text_ = alert_strip_text(snapshot, wall_compact_ ? nullptr : video);
         if (!pre_match_reminder_.isEmpty() && !(pre_match_card_shown_ && !pre_match_performance_.isEmpty()))
-            alert_text_ = alert_text_.isEmpty() ? pre_match_reminder_
-                                                : pre_match_reminder_ + QStringLiteral("      ") + alert_text_;
+            alert_text_ = alert_text_.isEmpty() ? pre_match_reminder_ : pre_match_reminder_ + QStringLiteral("      ") + alert_text_;
         alert_strip_->setVisible(!alert_text_.isEmpty());
         placeAlertStrip();
 
         const std::vector<EventFeedRow> event_rows = build_event_rows(snapshot, kEventPanelRows, &buffs_.rune_event_sides);
         event_->setRows(event_rows);
         event_->setDroppedCount(snapshot.events.droppedCount());
-        setPaneHeader(PaneId::Events,
-                      event_rows.empty() ? QString()
-                                         : QStringLiteral("<span style='font-family:\"%1\"; font-weight:600; font-size:14px; "
-                                                          "color:%2'>%3</span>&nbsp;条")
-                                               .arg(theme::numericFamily(), theme::kTextBright.name())
-                                               .arg(event_rows.size()));
+        setPaneHeader(PaneId::Events, event_rows.empty() ? QString() : QStringLiteral("<span style='font-family:\"%1\"; font-weight:600; font-size:14px; "
+                                                                                      "color:%2'>%3</span>&nbsp;条").arg(theme::numericFamily(), theme::kTextBright.name()).arg(event_rows.size()));
         setPaneHeader(PaneId::Analysis, overview_ ? overview_->overview().rates : analysis_->headerText());
         video_stats_->setText(video_panel_text(video, &video_faults_, now));
         map_->setRobots(snapshot.map_robots);
@@ -1905,9 +1816,7 @@ namespace rm_terminal
                 ring.faction = faction;
                 ring.label = rune_buff_text(*side.rune, now);
                 if (side.rune->timed && side.rune->until > side.rune->started)
-                    ring.fraction = std::clamp(static_cast<double>(side.rune->until - now) /
-                                                   static_cast<double>(side.rune->until - side.rune->started),
-                                               0.0, 1.0);
+                    ring.fraction = std::clamp(static_cast<double>(side.rune->until - now) / static_cast<double>(side.rune->until - side.rune->started), 0.0, 1.0);
                 ring.paused = now < side.rune->paused_until;
                 ring.estimated = side.rune->estimated;
                 if (!ring.label.isEmpty())
@@ -1916,16 +1825,12 @@ namespace rm_terminal
             map_->setRuneRings(rings);
         }
         last_now_ = now;
-        sent_marks_.erase(std::remove_if(sent_marks_.begin(), sent_marks_.end(),
-                                         [&](const auto& sent)
-                                         { return now - sent.second >= mark_lifetime_ms_; }),
-                          sent_marks_.end());
+        sent_marks_.erase(std::remove_if(sent_marks_.begin(), sent_marks_.end(), [&](const auto& sent) { return now - sent.second >= mark_lifetime_ms_;
+                          }), sent_marks_.end());
         map_->setMarks(visible_marks(snapshot.map_marks, sent_marks_, now, mark_lifetime_ms_));
         // 哨兵规划路径(只有指挥手收得到):10 秒没有新路径就不再画,旧意图比没有更误导。
         constexpr MonotonicMs kPathLifetimeMs = 10000;
-        map_->setSentryPath(snapshot.sentry_path && now - snapshot.sentry_path->received_at < kPathLifetimeMs
-                                ? snapshot.sentry_path->points
-                                : std::vector<std::pair<double, double>>{});
+        map_->setSentryPath(snapshot.sentry_path && now - snapshot.sentry_path->received_at < kPathLifetimeMs ? snapshot.sentry_path->points : std::vector<std::pair<double, double>>{});
         video_countdown_->setText(video_overlay_countdown_text(snapshot));
         video_hp_->setText(video_overlay_hp_text(snapshot));
 
@@ -1934,12 +1839,7 @@ namespace rm_terminal
         const PopupDecision popup = popups_.step(popup_inputs(snapshot), now);
         if (popup.popup != logged_popup_)
         {
-            StructuredLog::write(
-                LogLevel::info, QStringLiteral("popup_switch"),
-                {QStringLiteral("from=%1").arg(popup_name(logged_popup_)),
-                 QStringLiteral("to=%1").arg(popup_name(popup.popup)),
-                 QStringLiteral("match_freshness=%1")
-                     .arg(freshness_name(snapshot.game.current_stage.freshness))});
+            StructuredLog::write(LogLevel::info, QStringLiteral("popup_switch"), {QStringLiteral("from=%1").arg(popup_name(logged_popup_)), QStringLiteral("to=%1").arg(popup_name(popup.popup)), QStringLiteral("match_freshness=%1").arg(freshness_name(snapshot.game.current_stage.freshness))});
             logged_popup_ = popup.popup;
         }
         // 结算动画一旦接管屏幕就压住普通弹窗:两者都会画在最上层,同时出现会互相遮挡,
@@ -1947,8 +1847,7 @@ namespace rm_terminal
         const GameResult result = resolve_game_result(game_result_inputs(snapshot));
         if (result != shown_result_)
         {
-            StructuredLog::write(LogLevel::info, QStringLiteral("game_result"),
-                                 {QStringLiteral("result=%1").arg(game_result_name(result))});
+            StructuredLog::write(LogLevel::info, QStringLiteral("game_result"), {QStringLiteral("result=%1").arg(game_result_name(result))});
             shown_result_ = result;
             // 结果变了就是新的一次结算,上一次的 Esc 不该把这一次也关掉。
             dismissed_result_ = GameResult::None;
@@ -1979,8 +1878,7 @@ namespace rm_terminal
             victory_->raise();
 
         // 界面设置比赛中锁定。只认新鲜可信的阶段:断线时保持原状,比赛中断线不会解锁。
-        if (const Field<std::uint32_t>& stage = snapshot.game.current_stage;
-            stage.value && stage.quality == Quality::Valid && stage.freshness == Freshness::Fresh)
+        if (const Field<std::uint32_t>& stage = snapshot.game.current_stage; stage.value && stage.quality == Quality::Valid && stage.freshness == Freshness::Fresh)
         {
             const bool locked = *stage.value == 4;
             if (locked != ui_locked_)
@@ -2012,9 +1910,7 @@ namespace rm_terminal
         // 战术提醒窗口开着时赛前卡片先让开,和 P 面板一样:不让开的话窗口压在卡片正中,
         // 四周还露着卡片和另外两个按钮,一不小心就点到窗口后面去。
         const bool reminders_open = reminder_dialog_ && reminder_dialog_->isVisible();
-        const bool popup_shown =
-            popup.popup != Popup::None && !replaced && result == GameResult::None && !selfCheckVisible() &&
-            !uiSettingsVisible() && !settings_panel_open_ && !(popup.popup == Popup::PreMatch && reminders_open);
+        const bool popup_shown = popup.popup != Popup::None && !replaced && result == GameResult::None && !selfCheckVisible() && !uiSettingsVisible() && !settings_panel_open_ && !(popup.popup == Popup::PreMatch && reminders_open);
         popup_->setVisible(popup_shown);
         syncPreMatchCard(popup_shown && popup.popup == Popup::PreMatch);
         if (QQuickItem* overlay = popup_->rootObject())
@@ -2023,10 +1919,7 @@ namespace rm_terminal
             overlay->setProperty("title", popup_title(popup.popup));
             overlay->setProperty("detail", popup_detail(popup.popup));
             // 倒计时只在备战阶段有意义,其余状态传 -1 让 QML 整块隐藏而不是显示 00:00。
-            overlay->setProperty("countdownSec",
-                                 popup.popup == Popup::PreMatch && popup.countdown_sec
-                                     ? *popup.countdown_sec
-                                     : -1);
+            overlay->setProperty("countdownSec", popup.popup == Popup::PreMatch && popup.countdown_sec ? *popup.countdown_sec : -1);
             overlay->setProperty("shown", popup_shown);
         }
         if (popup_shown)
@@ -2036,15 +1929,15 @@ namespace rm_terminal
         alert_banner_->setVisible(banner.has_value() && !uiSettingsVisible());
         if (banner)
         {
-            const GlowBanner::Tone tone = banner->level == AlertLevel::Critical  ? GlowBanner::Tone::Critical
-                                          : banner->level == AlertLevel::Warning ? GlowBanner::Tone::Warning
-                                                                                 : GlowBanner::Tone::Info;
+            const GlowBanner::Tone tone = banner->level == AlertLevel::Critical ? GlowBanner::Tone::Critical : banner->level == AlertLevel::Warning ? GlowBanner::Tone::Warning : GlowBanner::Tone::Info;
             const double shown_for = static_cast<double>(now - banners_.shownAt());
             alert_banner_->show(banner->text, tone, 1.0 - shown_for / kBannerShowMs);
             placeBanner();
             alert_banner_->raise();
         }
         map_->setBaseAlert(now < base_flash_until_, our_base_left_, (now / 300) % 2 == 0);
+        if (critical_edge_ && critical_edge_->active())
+            critical_edge_->raise();
     }
 
     // 告警带(我方 X 号阵亡、图传离线……)摆在比分正上方的正中。夹在状态条两边的牌子中间排会偏:
@@ -2057,8 +1950,7 @@ namespace rm_terminal
         constexpr int kSpacing = 6;
         constexpr int kGap = 12;
         // 状态条两边的牌子都是 Fixed,宽度就是 sizeHint;用它算,不用等布局排完。
-        const auto span = [](std::initializer_list<QWidget*> widgets)
-        {
+        const auto span = [](std::initializer_list<QWidget*> widgets) {
             int total = 0;
             int shown = 0;
             for (QWidget* widget : widgets)
@@ -2072,8 +1964,7 @@ namespace rm_terminal
         };
         const QMargins margins = layout()->contentsMargins();
         const int left = margins.left() + span({mode_banner_, link_lights_, recording_status_, rune_entry_}) + kGap;
-        const int right = width() - margins.right() -
-                          span({self_check_entry_, keyboard_mouse_entry_, reminder_entry_, ui_settings_entry_}) - kGap;
+        const int right = width() - margins.right() - span({self_check_entry_, keyboard_mouse_entry_, reminder_entry_, ui_settings_entry_}) - kGap;
         const int centre = margins.left() + (width() - margins.left() - margins.right()) / 2;
         const QMargins text_margins = alert_strip_->contentsMargins();
         const int padding = text_margins.left() + text_margins.right() + 4;
@@ -2108,14 +1999,17 @@ namespace rm_terminal
     void Dashboard::showAlert(const QString& text, AlertLevel level, MonotonicMs now)
     {
         banners_.push(text, level, now);
+        // 只有 Critical(基地被攻击、我方前哨被完全控制)才亮整屏边缘红光;提示/警告不亮。
+        if (level == AlertLevel::Critical && critical_edge_)
+        {
+            critical_edge_->setGeometry(rect());
+            critical_edge_->trigger();
+        }
     }
 
     void Dashboard::flashBase(MonotonicMs now) { base_flash_until_ = now + 3000; }
 
-    QString Dashboard::alertBannerText() const
-    {
-        return alert_banner_->isVisible() ? alert_banner_->text() : QString();
-    }
+    QString Dashboard::alertBannerText() const { return alert_banner_->isVisible() ? alert_banner_->text() : QString(); }
 
     void Dashboard::showVideoPage()
     {
@@ -2139,8 +2033,7 @@ namespace rm_terminal
 
     ModeReason Dashboard::reason() const
     {
-        if (video_expanded_ && machine_.mode() == UiMode::Info &&
-            machine_.reason() != ModeReason::ForcedByCli)
+        if (video_expanded_ && machine_.mode() == UiMode::Info && machine_.reason() != ModeReason::ForcedByCli)
             return ModeReason::ManualVideo;
         return machine_.reason();
     }
@@ -2158,12 +2051,8 @@ namespace rm_terminal
         stack_->setCurrentWidget(mode() == UiMode::Video ? video_page_ : info_page_);
         // 状态条最左边固定显示席位;模式和原因照写日志、照进 layoutDump,悬停可看。
         // 键鼠控制中时跟在席位后面:它在信息页和图传全屏页都看得见,而光标此时是藏起来的。
-        mode_banner_->setText(keyboard_mouse_status_.isEmpty()
-                                  ? seat_label_
-                                  : seat_label_ + QStringLiteral(" · ") + keyboard_mouse_status_);
-        mode_banner_->setToolTip(QStringLiteral("界面 %1 · 原因 %2")
-                                     .arg(mode_name(mode()))
-                                     .arg(reason_name(reason())));
+        mode_banner_->setText(keyboard_mouse_status_.isEmpty() ? seat_label_ : seat_label_ + QStringLiteral(" · ") + keyboard_mouse_status_);
+        mode_banner_->setToolTip(QStringLiteral("界面 %1 · 原因 %2").arg(mode_name(mode())).arg(reason_name(reason())));
     }
 
     void Dashboard::setCommandSender(CommandSender sender) { command_sender_ = std::move(sender); }
@@ -2175,9 +2064,8 @@ namespace rm_terminal
         keyboard_mouse_entry_->setVisible(static_cast<bool>(toggle));
         QObject::disconnect(keyboard_mouse_entry_, &QPushButton::clicked, this, nullptr);
         if (toggle)
-            QObject::connect(keyboard_mouse_entry_, &QPushButton::clicked, this,
-                             [toggle = std::move(toggle)]
-                             { toggle(); });
+            QObject::connect(keyboard_mouse_entry_, &QPushButton::clicked, this, [toggle = std::move(toggle)] { toggle();
+            });
     }
 
     void Dashboard::setKeyboardMouseStatus(const QString& text)
@@ -2185,8 +2073,7 @@ namespace rm_terminal
         if (keyboard_mouse_status_ == text)
             return;
         keyboard_mouse_status_ = text;
-        keyboard_mouse_entry_->setText(text.isEmpty() ? QStringLiteral("键鼠控制 F9")
-                                                      : QStringLiteral("键鼠控制 · 开"));
+        keyboard_mouse_entry_->setText(text.isEmpty() ? QStringLiteral("键鼠控制 F9") : QStringLiteral("键鼠控制 · 开"));
         keyboard_mouse_entry_->setDot(text.isEmpty() ? QColor(Qt::transparent) : theme::kCyan);
         keyboard_mouse_entry_->setTextColour(text.isEmpty() ? QColor(Qt::transparent) : theme::kAccentText);
         refreshPage();
@@ -2234,15 +2121,8 @@ namespace rm_terminal
             return;
         }
         sent_marks_.emplace_back(draft, last_now_);
-        StructuredLog::write(LogLevel::info, QStringLiteral("map_mark"),
-                             {QStringLiteral("kind=%1").arg(static_cast<int>(draft.kind)),
-                              QStringLiteral("target=%1").arg(enemy_id ? QString::number(*enemy_id) : QStringLiteral("map")),
-                              QStringLiteral("x=%1").arg(x_m, 0, 'f', 2),
-                              QStringLiteral("y=%1").arg(y_m, 0, 'f', 2)});
-        mark_toolbar_->setStatus(
-            enemy_id ? QStringLiteral("已标记敌方 %1 号").arg(display_robot_number(*enemy_id))
-                     : QStringLiteral("已标记 (%1, %2) m").arg(x_m, 0, 'f', 1).arg(y_m, 0, 'f', 1),
-            false);
+        StructuredLog::write(LogLevel::info, QStringLiteral("map_mark"), {QStringLiteral("kind=%1").arg(static_cast<int>(draft.kind)), QStringLiteral("target=%1").arg(enemy_id ? QString::number(*enemy_id) : QStringLiteral("map")), QStringLiteral("x=%1").arg(x_m, 0, 'f', 2), QStringLiteral("y=%1").arg(y_m, 0, 'f', 2)});
+        mark_toolbar_->setStatus(enemy_id ? QStringLiteral("已标记敌方 %1 号").arg(display_robot_number(*enemy_id)) : QStringLiteral("已标记 (%1, %2) m").arg(x_m, 0, 'f', 1).arg(y_m, 0, 'f', 1), false);
     }
 
     void Dashboard::placePane(PaneId pane, QWidget* widget)
@@ -2301,22 +2181,18 @@ namespace rm_terminal
             }
             html = QStringLiteral("<span style='color:#ff5c5c; font-size:10px'>●</span>&nbsp;"
                                   "<span style='font-family:\"%1\"; font-weight:600; font-size:14px; color:%2'>%3</span>"
-                                  "<span style='color:%4'>%5</span>")
-                       .arg(theme::numericFamily(), theme::kDangerText.name(), body.toHtmlEscaped(),
-                            theme::kTextSecondary.name(), tail.toHtmlEscaped());
+                                  "<span style='color:%4'>%5</span>").arg(theme::numericFamily(), theme::kDangerText.name(), body.toHtmlEscaped(), theme::kTextSecondary.name(), tail.toHtmlEscaped());
         }
         else
         {
-            html = QStringLiteral("<span style='color:%1'>%2</span>")
-                       .arg((failed ? theme::kDangerText : theme::kAccentText).name(), text.toHtmlEscaped());
+            html = QStringLiteral("<span style='color:%1'>%2</span>").arg((failed ? theme::kDangerText : theme::kAccentText).name(), text.toHtmlEscaped());
         }
         recording_status_->setText(html);
     }
 
     QString link_lights_html(const LinkReport& report)
     {
-        const auto light = [](const QString& name, const LinkStatus& status)
-        {
+        const auto light = [](const QString& name, const LinkStatus& status) {
             QString color = QStringLiteral("#3ecf8e");
             if (status.level == LinkLevel::Warn)
                 color = QStringLiteral("#e0a43a");
@@ -2330,15 +2206,11 @@ namespace rm_terminal
                                           "<span style='color:%2'>&nbsp;%3</span>")
                                .arg(color, name_color, name);
             if (!status.summary.isEmpty())
-                html += QStringLiteral("<span style='color:%1'>&nbsp;%2</span>")
-                            .arg(color, status.summary.toHtmlEscaped());
+                html +=
+                    QStringLiteral("<span style='color:%1'>&nbsp;%2</span>").arg(color, status.summary.toHtmlEscaped());
             return html;
         };
-        return QStringList{light(QStringLiteral("裁判"), report.referee),
-                           light(QStringLiteral("车端"), report.car),
-                           light(QStringLiteral("图传"), report.video),
-                           light(QStringLiteral("控制器"), report.controller)}
-            .join(QStringLiteral("&nbsp;&nbsp;"));
+        return QStringList{light(QStringLiteral("裁判"), report.referee), light(QStringLiteral("车端"), report.car), light(QStringLiteral("图传"), report.video), light(QStringLiteral("控制器"), report.controller)}.join(QStringLiteral("&nbsp;&nbsp;"));
     }
 
     void Dashboard::setLinkReport(const LinkReport& report)
@@ -2346,18 +2218,13 @@ namespace rm_terminal
         const QString html = link_lights_html(report);
         if (link_lights_->text() != html)
             link_lights_->setText(html);
-        const auto line = [](const QString& name, const LinkStatus& status)
-        {
+        const auto line = [](const QString& name, const LinkStatus& status) {
             QString text = name + QStringLiteral("：") + status.detail;
             if (!status.hint.isEmpty())
                 text += QStringLiteral(" → ") + status.hint;
             return text;
         };
-        link_lights_->setToolTip(QStringList{line(QStringLiteral("裁判数据"), report.referee),
-                                             line(QStringLiteral("车端数据"), report.car),
-                                             line(QStringLiteral("图传"), report.video),
-                                             line(QStringLiteral("控制器"), report.controller)}
-                                     .join(QLatin1Char('\n')));
+        link_lights_->setToolTip(QStringList{line(QStringLiteral("裁判数据"), report.referee), line(QStringLiteral("车端数据"), report.car), line(QStringLiteral("图传"), report.video), line(QStringLiteral("控制器"), report.controller)}.join(QLatin1Char('\n')));
         link_lights_->setVisible(true);
     }
 
@@ -2365,9 +2232,7 @@ namespace rm_terminal
     {
         self_check_enabled_ = true;
         self_check_->setCheck(check);
-        const QString text = check.failures == 0
-                                 ? QStringLiteral("自检 · 正常")
-                                 : QStringLiteral("自检 · %1 项异常").arg(check.failures);
+        const QString text = check.failures == 0 ? QStringLiteral("自检 · 正常") : QStringLiteral("自检 · %1 项异常").arg(check.failures);
         if (self_check_entry_->text() != text)
             self_check_entry_->setText(text);
         self_check_entry_->setDot(check.failures == 0 ? theme::kOk : theme::kDanger);
@@ -2393,10 +2258,7 @@ namespace rm_terminal
             popup_->setVisible(false);
     }
 
-    void Dashboard::showReplayControls(bool visible)
-    {
-        replay_bar_->setVisible(visible);
-    }
+    void Dashboard::showReplayControls(bool visible) { replay_bar_->setVisible(visible); }
 
     void Dashboard::setReplayProgress(qint64 position_ms, qint64 duration_ms)
     {
@@ -2408,15 +2270,13 @@ namespace rm_terminal
         if (!replay_slider_->isSliderDown())
             replay_slider_->setValue(static_cast<int>(std::clamp<qint64>(position_ms, 0, maximum)));
 
-        const auto clock = [](qint64 milliseconds)
-        {
+        const auto clock = [](qint64 milliseconds) {
             const qint64 seconds = std::max<qint64>(0, milliseconds) / 1000;
             return QStringLiteral("%1:%2")
                 .arg(seconds / 60, 2, 10, QLatin1Char('0'))
                 .arg(seconds % 60, 2, 10, QLatin1Char('0'));
         };
-        replay_time_->setText(
-            QStringLiteral("%1 / %2").arg(clock(position_ms), clock(duration_ms)));
+        replay_time_->setText(QStringLiteral("%1 / %2").arg(clock(position_ms), clock(duration_ms)));
     }
 
     void Dashboard::setReplayPaused(bool paused)
@@ -2425,20 +2285,11 @@ namespace rm_terminal
         replay_play_->setToolTip(paused ? QStringLiteral("继续播放") : QStringLiteral("暂停"));
     }
 
-    void Dashboard::setReplaySeekHandler(std::function<void(qint64)> handler)
-    {
-        replay_seek_ = std::move(handler);
-    }
+    void Dashboard::setReplaySeekHandler(std::function<void(qint64)> handler) { replay_seek_ = std::move(handler); }
 
-    void Dashboard::setReplayPauseHandler(std::function<void()> handler)
-    {
-        replay_pause_ = std::move(handler);
-    }
+    void Dashboard::setReplayPauseHandler(std::function<void()> handler) { replay_pause_ = std::move(handler); }
 
-    void Dashboard::setReplaySpeedHandler(std::function<void(double)> handler)
-    {
-        replay_speed_handler_ = std::move(handler);
-    }
+    void Dashboard::setReplaySpeedHandler(std::function<void(double)> handler) { replay_speed_handler_ = std::move(handler); }
 
     void Dashboard::attachReminders(ReminderController* controller)
     {
@@ -2447,20 +2298,21 @@ namespace rm_terminal
         if (!controller)
             return;
 
-        QObject::connect(reminder_entry_, &QPushButton::clicked, this, [this]
-                         {
-        // 复用同一个对话框实例。每次新建会让「取消」和「再次打开」之间丢掉控制器
-        // 连接,也会在反复开关时堆积隐藏窗口。
-        if (!reminder_dialog_) reminder_dialog_ = new ReminderDialog(reminders_, this);
-        reminder_dialog_->loadDraft(reminders_->config());
-        reminder_dialog_->show();
-        reminder_dialog_->raise();
-        reminder_dialog_->activateWindow(); });
+        QObject::connect(reminder_entry_, &QPushButton::clicked, this, [this] {
+                             // 复用同一个对话框实例。每次新建会让「取消」和「再次打开」之间丢掉控制器
+                             // 连接,也会在反复开关时堆积隐藏窗口。
+                             if (!reminder_dialog_)
+                                 reminder_dialog_ = new ReminderDialog(reminders_, this);
+                             reminder_dialog_->loadDraft(reminders_->config());
+                             reminder_dialog_->show();
+                             reminder_dialog_->raise();
+                             reminder_dialog_->activateWindow();
+        });
 
-        const auto sync = [this]
-        {
+        const auto sync = [this] {
             const auto state = reminders_->uiState();
-            reminder_summary_ = state.master_enabled ? QStringLiteral("%1 条").arg(state.enabled_count) : QStringLiteral("关");
+            reminder_summary_ =
+                state.master_enabled ? QStringLiteral("%1 条").arg(state.enabled_count) : QStringLiteral("关");
             reminder_entry_->setText(QStringLiteral("战术提醒 · ") + reminder_summary_);
         };
         QObject::connect(controller, &ReminderController::stateChanged, this, sync);
@@ -2469,8 +2321,7 @@ namespace rm_terminal
 
     std::string Dashboard::layoutDump() const
     {
-        const auto pane_entry = [](const QString& name, const QWidget* widget)
-        {
+        const auto pane_entry = [](const QString& name, const QWidget* widget) {
             const bool shown = widget->isVisible();
             // A pane the stacked layout never showed was never laid out, so its geometry()
             // is default/leftover junk that varies between identical runs.
@@ -2488,14 +2339,9 @@ namespace rm_terminal
         // Fixed order, integers only: the whole point is that identical input yields a
         // byte-identical file, so a diff means the layout really changed.
         QStringList panes;
-        panes << pane_entry(QStringLiteral("map_pane"), map_)
-              << pane_entry(QStringLiteral("info_video_pane"), info_video_pane_)
-              << pane_entry(QStringLiteral("video_full_pane"), video_full_pane_)
-              << pane_entry(QStringLiteral("event_panel"), event_)
-              << pane_entry(QStringLiteral("mode_banner"), mode_banner_);
+        panes << pane_entry(QStringLiteral("map_pane"), map_) << pane_entry(QStringLiteral("info_video_pane"), info_video_pane_) << pane_entry(QStringLiteral("video_full_pane"), video_full_pane_) << pane_entry(QStringLiteral("event_panel"), event_) << pane_entry(QStringLiteral("mode_banner"), mode_banner_);
         if (wall_compact_)
-            panes << pane_entry(QStringLiteral("video_wall_compact"), wall_compact_)
-                  << pane_entry(QStringLiteral("video_wall_full"), wall_full_);
+            panes << pane_entry(QStringLiteral("video_wall_compact"), wall_compact_) << pane_entry(QStringLiteral("video_wall_full"), wall_full_);
         // 布局档案里的每一格,按 PaneId 的固定顺序。
         for (const auto& [pane, card] : pane_cards_)
             panes << pane_entry(QStringLiteral("card_") + pane_name(pane), card);
@@ -2509,15 +2355,7 @@ namespace rm_terminal
                               "  \"stacked_index\": %3,\n"
                               "  \"window\": {\"width\": %4, \"height\": %5},\n"
                               "  \"panes\": [\n%6\n  ]\n"
-                              "}\n")
-            .arg(mode_name(mode()))
-            .arg(reason_name(reason()))
-            .arg(stack_->currentIndex())
-            .arg(width())
-            .arg(height())
-            .arg(panes.join(QStringLiteral(",\n")))
-            .arg(role_name(role_))
-            .toStdString();
+                              "}\n").arg(mode_name(mode())).arg(reason_name(reason())).arg(stack_->currentIndex()).arg(width()).arg(height()).arg(panes.join(QStringLiteral(",\n"))).arg(role_name(role_)).toStdString();
     }
 
 } // namespace rm_terminal

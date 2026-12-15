@@ -53,10 +53,7 @@ namespace rm_terminal
             return value;
         }
 
-        std::string side(std::uint32_t faction, std::uint32_t self)
-        {
-            return faction == self ? "我方" : "敌方";
-        }
+        std::string side(std::uint32_t faction, std::uint32_t self) { return faction == self ? "我方" : "敌方"; }
 
         std::string unit_class(std::uint32_t number)
         {
@@ -121,15 +118,13 @@ namespace rm_terminal
         }
 
         // 阵地易手。owner 是这块阵地开局时的归属方,controller/full 是事件给出的新状态。
-        MatchEvent zone_change(std::size_t index, std::uint32_t owner, std::uint32_t controller,
-                               bool full, bool outpost, std::uint32_t self)
+        MatchEvent zone_change(std::size_t index, std::uint32_t owner, std::uint32_t controller, bool full, bool outpost, std::uint32_t self)
         {
             MatchEvent event;
             event.zone_index = index;
             event.zone_code = controller == kRed ? (full ? 2u : 1u) : (full ? 4u : 3u);
             event.faction = controller;
-            event.text = side(owner, self) + (outpost ? "前哨阵地" : "基地阵地") + "被" +
-                         side(controller, self) + (full ? "完全控制" : "临时控制");
+            event.text = side(owner, self) + (outpost ? "前哨阵地" : "基地阵地") + "被" + side(controller, self) + (full ? "完全控制" : "临时控制");
             const bool lost = owner == self && controller != self;
             event.level = lost ? (full || !outpost ? 3u : 2u) : 1u;
             return event;
@@ -137,8 +132,7 @@ namespace rm_terminal
 
     } // namespace
 
-    std::uint32_t outpost_owner(std::optional<std::uint32_t> zone, std::optional<std::uint32_t> hp,
-                                std::uint32_t home)
+    std::uint32_t outpost_owner(std::optional<std::uint32_t> zone, std::optional<std::uint32_t> hp, std::uint32_t home)
     {
         if (!zone)
             return home;
@@ -167,15 +161,13 @@ namespace rm_terminal
         return text;
     }
 
-    MatchEvent describe_event(std::int32_t event_id, const std::string& param,
-                              std::uint32_t self_faction)
+    MatchEvent describe_event(std::int32_t event_id, const std::string& param, std::uint32_t self_faction)
     {
         const std::uint32_t self = self_faction == kBlue ? kBlue : kRed;
         const std::uint32_t enemy = opponent_of(self);
         const std::vector<std::string> args = split(param);
         const auto arg = [&args](std::size_t index) -> std::optional<long>
-        {
-            return index < args.size() ? parse_int(args[index]) : std::nullopt;
+        { return index < args.size() ? parse_int(args[index]) : std::nullopt;
         };
 
         MatchEvent event;
@@ -263,8 +255,7 @@ namespace rm_terminal
                 return raw(event_id, param, "事件参数无法解析");
             const std::uint32_t owner = event_id == 7 ? kRed : kBlue;
             const bool full = *state == 1;
-            return zone_change(event_id == 7 ? 2 : 3, owner, full ? owner : opponent_of(owner), full,
-                               false, self);
+            return zone_change(event_id == 7 ? 2 : 3, owner, full ? owner : opponent_of(owner), full, false, self);
         }
         case 9:
         {
@@ -277,8 +268,7 @@ namespace rm_terminal
             event.dart_target = static_cast<std::uint32_t>(*target);
             event.faction = hitter_faction;
             event.level = hitter_faction == self ? 1u : 3u;
-            event.text = side(hitter_faction, self) + "飞镖命中" + side(opponent_of(hitter_faction), self) +
-                         dart_target_name(event.dart_target);
+            event.text = side(hitter_faction, self) + "飞镖命中" + side(opponent_of(hitter_faction), self) + dart_target_name(event.dart_target);
             return event;
         }
         case 10:
@@ -312,8 +302,7 @@ namespace rm_terminal
             if (!code)
                 return raw(event_id, param, "事件参数无法解析");
             // 0 成功是好事,6 是操作手自己按 L 退出,不算失败;其余都是装配失败。
-            event.level = *code == 0 ? 1u : *code == 6 ? 0u
-                                                       : 2u;
+            event.level = *code == 0 ? 1u : *code == 6 ? 0u : 2u;
             event.faction = self;
             event.text = assembly_result(*code);
             return event;
@@ -324,8 +313,7 @@ namespace rm_terminal
             event.text = "我方重装装上了模块化 42mm 发射机构";
             event.launcher_installed = true;
             return event;
-        default:
-            return raw(event_id, param, "未知事件");
+        default: return raw(event_id, param, "未知事件");
         }
     }
 

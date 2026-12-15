@@ -54,8 +54,7 @@ namespace rm_terminal
 
     // Field metres -> viewport pixels, flipping Y because screen Y grows downward
     // while field Y grows upward.
-    Projected project(const FieldExtent& field, const MapViewport& view,
-                      double field_x_m, double field_y_m);
+    Projected project(const FieldExtent& field, const MapViewport& view, double field_x_m, double field_y_m);
 
     // Protocol yaw (degrees) -> screen drawing angle, normalised to [0, 360).
     // Convention: 0 degrees points along +x (field east, screen right) and the angle

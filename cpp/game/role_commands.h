@@ -38,8 +38,7 @@ namespace rm_terminal
     // 指挥手发一条哨兵指令一共花多少金币(规则 5.7.2、表 5-7):自动哨兵每次另加 50 干预费,半自动不加。
     // remaining_sec 是比赛剩余秒数,远程回血和金币复活按它涨价,没有时这两项返回空;协议里补血点补弹
     // 不带数量,也返回空。金币复活的「机器人等级」哨兵没有(不适用经验体系),按 1 级估。
-    std::optional<std::uint32_t> sentry_cost(std::uint32_t command_id, std::optional<std::int32_t> remaining_sec,
-                                             bool automatic);
+    std::optional<std::uint32_t> sentry_cost(std::uint32_t command_id, std::optional<std::int32_t> remaining_sec, bool automatic);
     std::uint32_t sentry_mark_cost(bool automatic);
 
     // rm::CommonCommand(2.2.25)。cmd_type:1 兑换 17mm 发弹量(param 为发数,10 的倍数)
@@ -101,11 +100,11 @@ namespace rm_terminal
 
     enum class EchoStatus
     {
-        Idle,        // 还没发过
-        Pending,     // 已发出,等服务器回显
-        Confirmed,   // 状态变了(或显式结果成功)
+        Idle, // 还没发过
+        Pending, // 已发出,等服务器回显
+        Confirmed, // 状态变了(或显式结果成功)
         Unconfirmed, // 超时仍无变化
-        Failed,      // 显式结果报了失败码
+        Failed, // 显式结果报了失败码
     };
 
     struct EchoResult
@@ -157,13 +156,10 @@ namespace rm_terminal
     namespace role_paint
     {
 
-        void tile(QPainter& painter, const QRect& box, const QString& label, const QString& value,
-                  const QColor& ink);
-        void row(QPainter& painter, const QRect& box, const QString& label, const QString& value,
-                 const QColor& ink);
+        void tile(QPainter& painter, const QRect& box, const QString& label, const QString& value, const QColor& ink);
+        void row(QPainter& painter, const QRect& box, const QString& label, const QString& value, const QColor& ink);
         // done 为真时用 accent 填底,否则只留描边 —— 三步进度就靠这个区分已完成和待完成。
-        void chip(QPainter& painter, const QRect& box, const QString& text, bool done,
-                  const QColor& accent);
+        void chip(QPainter& painter, const QRect& box, const QString& text, bool done, const QColor& accent);
 
     } // namespace role_paint
 

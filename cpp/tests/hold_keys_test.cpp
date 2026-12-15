@@ -27,8 +27,7 @@ namespace
         std::cout << "PASS " << name << '\n';
     }
 
-    template <class T>
-    Field<T> valid(T value)
+    template <class T> Field<T> valid(T value)
     {
         Field<T> field;
         field.value = value;
@@ -54,8 +53,7 @@ namespace
         key.update(infantry_at(10, 1), 1000);
         check(key.chances() == 1 && key.canOpen(), "the match starts with one small-rune chance (rule 5.6.3)");
         RuneKey::Display shown = key.display(1000);
-        check(shown.visible && shown.lit && shown.text == QStringLiteral("F · 长按开启小能量机关 (1)"),
-              "the official wording: 长按开启小能量机关 (1)");
+        check(shown.visible && shown.lit && shown.text == QStringLiteral("F · 长按开启小能量机关 (1)"), "the official wording: 长按开启小能量机关 (1)");
         key.press(1000);
         check(key.holding() && !key.due(1900), "not yet at 0.9 s");
         check(key.display(1500).progress > 0.49 && key.display(1500).progress < 0.51, "half way shows half a bar");
@@ -71,27 +69,23 @@ namespace
         check(key.display(12500).text == QStringLiteral("F · 已开启，10s后结束"), "10 s later: 10 s left");
         key.update(infantry_at(31, 1), 22000);
         shown = key.display(22000);
-        check(!shown.lit && shown.text == QStringLiteral("F · 长按开启小能量机关 (0)"),
-              "not hit in time: back to idle with no chance left");
+        check(!shown.lit && shown.text == QStringLiteral("F · 长按开启小能量机关 (0)"), "not hit in time: back to idle with no chance left");
         key.press(22000);
         check(!key.holding(), "with no chance a press does nothing");
 
         key.update(infantry_at(95, 1), 30000);
         check(key.chances() == 1, "1:30 gives the next small chance");
         key.update(infantry_at(185, 1), 40000);
-        check(key.chances() == 1 && key.display(40000).text == QStringLiteral("F · 长按开启大能量机关 (1)  已激活(0)"),
-              "after 3:00 the big rune: unused small chances are gone, one big chance");
+        check(key.chances() == 1 && key.display(40000).text == QStringLiteral("F · 长按开启大能量机关 (1)  已激活(0)"), "after 3:00 the big rune: unused small chances are gone, one big chance");
         key.update(infantry_at(186, 2), 41000);
         key.update(infantry_at(187, 2), 42000);
         SelfCommandView rings = infantry_at(188, 2);
         rings.rune_rings = 8.0;
         rings.rune_arms = 2;
         key.update(rings, 43000);
-        check(key.display(43000).text == QStringLiteral("F · 已开启，18s后结束  平均环数/总臂数 8.0 / 2  已激活(0)"),
-              "big rune activating shows average rings and lit arms");
+        check(key.display(43000).text == QStringLiteral("F · 已开启，18s后结束  平均环数/总臂数 8.0 / 2  已激活(0)"), "big rune activating shows average rings and lit arms");
         key.update(infantry_at(190, 3), 45000);
-        check(key.display(45000).text == QStringLiteral("F · 大能量机关已激活，增益生效中  已激活(1)"),
-              "activated: the count goes up");
+        check(key.display(45000).text == QStringLiteral("F · 大能量机关已激活，增益生效中  已激活(1)"), "activated: the count goes up");
         key.update(infantry_at(340, 1), 60000);
         check(key.chances() == 2, "4:15 and 5:30 each add a big chance, they pile up");
 
@@ -147,27 +141,18 @@ namespace
     {
         const Snapshot snapshot = infantry_snapshot();
         const TeamView team = team_view(snapshot);
-        check(team.red_damage == std::optional<std::uint32_t>(1200) && team.blue_damage == std::optional<std::uint32_t>(800),
-              "Tab: total damage of both sides");
-        check(team.own_hp_total == std::optional<std::uint32_t>(450) && team.own_dart_hits == 2,
-              "Tab: own robots' total HP and own dart hits");
+        check(team.red_damage == std::optional<std::uint32_t>(1200) && team.blue_damage == std::optional<std::uint32_t>(800), "Tab: total damage of both sides");
+        check(team.own_hp_total == std::optional<std::uint32_t>(450) && team.own_dart_hits == 2, "Tab: own robots' total HP and own dart hits");
         check(team.red.size() == 4 && team.blue.size() == 4, "Tab: four field robots a side");
-        const auto self = std::find_if(team.red.begin(), team.red.end(), [](const TeamView::Row& row)
-                                       { return row.self; });
-        check(self != team.red.end() && self->id == 3 && self->power == std::optional<std::uint32_t>(45) &&
-                  self->max_heat == std::optional<std::uint32_t>(40) && self->cooling == std::optional<double>(12.0),
-              "Tab: own robot shows chassis power, heat limit and cooling");
-        check(!team.red[0].power && team.blue[1].hp == std::optional<std::uint32_t>(150),
-              "Tab: other robots only have HP (the protocol sends nothing else)");
+        const auto self = std::find_if(team.red.begin(), team.red.end(), [](const TeamView::Row& row) { return row.self;
+        });
+        check(self != team.red.end() && self->id == 3 && self->power == std::optional<std::uint32_t>(45) && self->max_heat == std::optional<std::uint32_t>(40) && self->cooling == std::optional<double>(12.0), "Tab: own robot shows chassis power, heat limit and cooling");
+        check(!team.red[0].power && team.blue[1].hp == std::optional<std::uint32_t>(150), "Tab: other robots only have HP (the protocol sends nothing else)");
 
         const InjuryView injury = injury_view(snapshot);
-        check(injury.total == std::optional<std::uint32_t>(200) && injury.rows[0].name == QStringLiteral("17mm 弹丸") &&
-                  injury.rows[0].value == std::optional<std::uint32_t>(150),
-              "~: damage by cause for this life");
-        check(injury.modules[0].name == QStringLiteral("装甲") && injury.modules[0].state == std::optional<std::uint32_t>(1),
-              "~: armor online");
-        check(injury.modules[1].name == QStringLiteral("17mm 测速") && injury.modules[1].state == std::optional<std::uint32_t>(0),
-              "~: an infantry robot shows its 17mm speed module");
+        check(injury.total == std::optional<std::uint32_t>(200) && injury.rows[0].name == QStringLiteral("17mm 弹丸") && injury.rows[0].value == std::optional<std::uint32_t>(150), "~: damage by cause for this life");
+        check(injury.modules[0].name == QStringLiteral("装甲") && injury.modules[0].state == std::optional<std::uint32_t>(1), "~: armor online");
+        check(injury.modules[1].name == QStringLiteral("17mm 测速") && injury.modules[1].state == std::optional<std::uint32_t>(0), "~: an infantry robot shows its 17mm speed module");
         check(injury.modules[2].state == std::optional<std::uint32_t>(2), "~: installed wrongly is kept apart");
         Snapshot hero = snapshot;
         hero.self = RobotId{1};
@@ -184,11 +169,8 @@ namespace
         team_panel.setHeld(true);
         injury_panel.setHeld(true);
         QApplication::processEvents();
-        check(team_panel.isVisible() && std::abs(team_panel.geometry().center().x() - 720) <= 1,
-              "Tab panel in the middle of the screen");
-        check(injury_panel.isVisible() && injury_panel.geometry().left() == 24 &&
-                  host.rect().contains(injury_panel.geometry()),
-              "~ panel on the left, inside the window");
+        check(team_panel.isVisible() && std::abs(team_panel.geometry().center().x() - 720) <= 1, "Tab panel in the middle of the screen");
+        check(injury_panel.isVisible() && injury_panel.geometry().left() == 24 && host.rect().contains(injury_panel.geometry()), "~ panel on the left, inside the window");
         QDir().mkpath(QStringLiteral(RM_TERMINAL_ARTIFACT_DIR "/hold"));
         check(host.grab().save(QStringLiteral(RM_TERMINAL_ARTIFACT_DIR "/hold/tab-and-tilde.png")), "review PNG saved");
         team_panel.setHeld(false);
@@ -217,12 +199,12 @@ namespace
         QApplication::processEvents();
         HoldKeyFilter filter;
         std::vector<std::pair<char, bool>> seen;
-        QObject::connect(&filter, &HoldKeyFilter::tabChanged, [&seen](bool down)
-                         { seen.emplace_back('T', down); });
-        QObject::connect(&filter, &HoldKeyFilter::tildeChanged, [&seen](bool down)
-                         { seen.emplace_back('~', down); });
-        QObject::connect(&filter, &HoldKeyFilter::runeKeyChanged, [&seen](bool down)
-                         { seen.emplace_back('F', down); });
+        QObject::connect(&filter, &HoldKeyFilter::tabChanged, [&seen](bool down) { seen.emplace_back('T', down);
+        });
+        QObject::connect(&filter, &HoldKeyFilter::tildeChanged, [&seen](bool down) { seen.emplace_back('~', down);
+        });
+        QObject::connect(&filter, &HoldKeyFilter::runeKeyChanged, [&seen](bool down) { seen.emplace_back('F', down);
+        });
         qApp->installEventFilter(&filter);
         key(*other, QEvent::KeyPress, Qt::Key_Tab);
         key(*other, QEvent::KeyRelease, Qt::Key_Tab, true);
@@ -236,8 +218,7 @@ namespace
         check(seen.size() == 5 && seen[2].first == '~' && seen[4] == std::make_pair('F', true), "~ and F are seen too");
         QEvent deactivate(QEvent::WindowDeactivate);
         QApplication::sendEvent(&window, &deactivate);
-        check(seen.size() == 6 && seen[5] == std::make_pair('F', false),
-              "the window going to the back counts as letting go: the rune is never opened unattended");
+        check(seen.size() == 6 && seen[5] == std::make_pair('F', false), "the window going to the back counts as letting go: the rune is never opened unattended");
         typing->setFocus();
         QApplication::processEvents();
         key(*typing, QEvent::KeyPress, Qt::Key_F);

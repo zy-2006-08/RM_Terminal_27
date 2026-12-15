@@ -32,8 +32,7 @@ namespace
 
         AssemblyFlow::Sender sender()
         {
-            return [this](const char* topic, const std::string& payload)
-            {
+            return [this](const char* topic, const std::string& payload) {
                 if (std::string(topic) != "AssemblyCommand")
                     throw std::runtime_error("assembly uses the message-name topic");
                 rm::AssemblyCommand command;
@@ -45,8 +44,7 @@ namespace
         }
     };
 
-    template <class T>
-    Field<T> present(T value)
+    template <class T> Field<T> present(T value)
     {
         Field<T> field;
         field.value = value;
@@ -108,8 +106,7 @@ namespace
         in = ready(4, 3);
         in.view.enemy_core_status = 2;
         state.update(in, 1400);
-        check(state.row().blocked && state.row().note.contains(QStringLiteral("对方正在装配四级难度")),
-              "the other side assembling level 4 blocks everyone (rule 5.4.3)");
+        check(state.row().blocked && state.row().note.contains(QStringLiteral("对方正在装配四级难度")), "the other side assembling level 4 blocks everyone (rule 5.4.3)");
         check(!state.start(), "a blocked row starts nothing");
     }
 
@@ -120,17 +117,13 @@ namespace
         state.boxOpened();
         AssemblyRow row = state.row();
         check(row.shown && !row.blocked, "the row is live in the match");
-        check(row.selectable == (std::array<bool, 4>{true, true, false, false}),
-              "levels done and the next one are selectable, not beyond");
+        check(row.selectable == (std::array<bool, 4>{true, true, false, false}), "levels done and the next one are selectable, not beyond");
         check(row.selected == std::optional<std::uint32_t>(2), "the next level not done yet is picked");
-        check(row.note == QStringLiteral("二级 · 首次：升 7 级，等级上限提到 7，每 10 秒再 +20 金"),
-              "the note shows the first-time reward from table 5-12");
+        check(row.note == QStringLiteral("二级 · 首次：升 7 级，等级上限提到 7，每 10 秒再 +20 金"), "the note shows the first-time reward from table 5-12");
         state.choose(1);
         check(state.row().note == QStringLiteral("一级 · 再装：每 10 秒再 +4 金"), "a level done before shows the repeat reward");
         state.choose(4);
-        check(state.row().selected == std::optional<std::uint32_t>(1) &&
-                  state.row().note == QStringLiteral("先装成三级才能选四级"),
-              "an out-of-reach level keeps the old pick and says why");
+        check(state.row().selected == std::optional<std::uint32_t>(1) && state.row().note == QStringLiteral("先装成三级才能选四级"), "an out-of-reach level keeps the old pick and says why");
 
         AssemblyState early;
         early.update(ready(1, 1), 1000);
@@ -139,28 +132,23 @@ namespace
 
         AssemblyState skipped;
         skipped.update(ready(4, 1), 1000);
-        check(skipped.row().selectable == (std::array<bool, 4>{true, true, false, false}),
-              "levels above the next one stay grey even when time allows them (rule 5.4.3)");
+        check(skipped.row().selectable == (std::array<bool, 4>{true, true, false, false}), "levels above the next one stay grey even when time allows them (rule 5.4.3)");
         AssemblyState::Inputs unknown = ready(4, 1);
         unknown.view.tech_level.reset();
         skipped.update(unknown, 1100);
-        check(skipped.row().selectable == (std::array<bool, 4>{true, true, true, true}),
-              "without the tech level the terminal leaves it to the server");
+        check(skipped.row().selectable == (std::array<bool, 4>{true, true, true, true}), "without the tech level the terminal leaves it to the server");
 
         AssemblyState done;
         done.update(ready(4, 4), 1000);
         done.choose(4);
-        check(!done.row().selectable[3] && done.row().note == QStringLiteral("四级只能装成一次"),
-              "level 4 can only be completed once");
+        check(!done.row().selectable[3] && done.row().note == QStringLiteral("四级只能装成一次"), "level 4 can only be completed once");
 
         AssemblyState busy_enemy;
         AssemblyState::Inputs in = ready(4, 3);
         in.view.enemy_core_status = 1;
         busy_enemy.update(in, 1000);
         busy_enemy.choose(4);
-        check(!busy_enemy.row().selectable[3] && busy_enemy.row().selectable[2] &&
-                  busy_enemy.row().note == QStringLiteral("对方正在装配，等它装完才能选四级"),
-              "the other side assembling blocks only level 4");
+        check(!busy_enemy.row().selectable[3] && busy_enemy.row().selectable[2] && busy_enemy.row().note == QStringLiteral("对方正在装配，等它装完才能选四级"), "the other side assembling blocks only level 4");
     }
 
     void enter_then_nothing_moves_means_not_started()
@@ -172,17 +160,13 @@ namespace
         check(command && command->operation == 0 && command->difficulty == 2, "Enter starts the picked level");
         state.sent(*command);
         check(state.waiting() && !state.active(), "after Enter it waits for the tech core");
-        check(state.progress().title == QStringLiteral("开始装配…") && state.progress().footer == QStringLiteral("二级难度"),
-              "the strip says it is starting");
+        check(state.progress().title == QStringLiteral("开始装配…") && state.progress().footer == QStringLiteral("二级难度"), "the strip says it is starting");
         state.update(ready(3, 1), 3000);
         check(state.waiting(), "still waiting two seconds later");
         state.update(ready(3, 1), 4600);
         check(!state.waiting(), "3.5 seconds without motion ends the wait");
         const AssemblyProgressView view = state.progress();
-        check(view.visible && view.title == QStringLiteral("没开始装配") &&
-                  view.detail == QStringLiteral("要站在装配区上；阵亡、罚下、虚弱时也开不了") &&
-                  view.tone == AssemblyProgressView::Tone::Bad,
-              "the strip says why the terminal thinks it did not start");
+        check(view.visible && view.title == QStringLiteral("没开始装配") && view.detail == QStringLiteral("要站在装配区上；阵亡、罚下、虚弱时也开不了") && view.tone == AssemblyProgressView::Tone::Bad, "the strip says why the terminal thinks it did not start");
         state.update(ready(3, 1), 11000);
         check(!state.progress().visible, "the hint goes away");
 
@@ -203,8 +187,7 @@ namespace
         check(state.active() && !state.waiting(), "motion means the assembly is on");
         AssemblyProgressView view = state.progress();
         check(view.title == QStringLiteral("运动中…") && view.detail == QStringLiteral("前往装配点"), "moving says so");
-        check(view.steps.size() == 2 && !view.steps[0].second && view.steps[1].first == QStringLiteral("平移"),
-              "level 2 needs 放入 and 平移 (table 5-10)");
+        check(view.steps.size() == 2 && !view.steps[0].second && view.steps[1].first == QStringLiteral("平移"), "level 2 needs 放入 and 平移 (table 5-10)");
         check(!state.confirm().send, "Y while moving sends nothing");
         check(state.progress().detail == QStringLiteral("科技核心还没到位"), "and says the core is not there yet");
 
@@ -212,8 +195,7 @@ namespace
         in.view.putin = true;
         state.update(in, 3000);
         view = state.progress();
-        check(view.title == QStringLiteral("请装配") && view.steps[0].second && !view.steps[1].second && !view.confirm_lit,
-              "a step done lights up, Y stays grey");
+        check(view.title == QStringLiteral("请装配") && view.steps[0].second && !view.steps[1].second && !view.confirm_lit, "a step done lights up, Y stays grey");
         const AssemblyState::Key early = state.confirm();
         check(early.consumed && !early.send, "Y belongs to the assembly but sends nothing yet");
         check(state.progress().detail == QStringLiteral("还差：平移"), "the strip names the missing step");
@@ -255,8 +237,7 @@ namespace
         state.update(in, 2500);
         check(!state.active(), "the core still at its pose after Event 15 no longer counts as assembling");
         AssemblyProgressView view = state.progress();
-        check(view.title == QStringLiteral("二级科技核心装配成功") && view.tone == AssemblyProgressView::Tone::Good,
-              "success names the level, in green");
+        check(view.title == QStringLiteral("二级科技核心装配成功") && view.tone == AssemblyProgressView::Tone::Good, "success names the level, in green");
         in.view.basic_state = 1;
         state.update(in, 8000);
         check(!state.progress().visible, "the result fades after five seconds");
@@ -275,17 +256,14 @@ namespace
         late_in.view.last_result_at = 3800;
         late_in.view.last_result_level = 1;
         late.update(late_in, 3800);
-        check(late.progress().title == QStringLiteral("二级科技核心装配成功") &&
-                  late.progress().footer == QStringLiteral("二级难度"),
-              "a result arriving just after the core went home still names the level");
+        check(late.progress().title == QStringLiteral("二级科技核心装配成功") && late.progress().footer == QStringLiteral("二级难度"), "a result arriving just after the core went home still names the level");
 
         in.view.last_result = QStringLiteral("装配失败：离开装配区过久");
         in.view.last_result_at = 9000;
         in.view.last_result_level = 2;
         state.update(in, 9000);
         view = state.progress();
-        check(view.title == QStringLiteral("装配失败：离开装配区过久") && view.tone == AssemblyProgressView::Tone::Bad,
-              "a failure shows the Event 15 reason in red");
+        check(view.title == QStringLiteral("装配失败：离开装配区过久") && view.tone == AssemblyProgressView::Tone::Bad, "a failure shows the Event 15 reason in red");
         in.view.last_result = QStringLiteral("装配已主动退出");
         in.view.last_result_at = 10000;
         in.view.last_result_level = 0;
@@ -315,8 +293,7 @@ namespace
         in.dead = true;
         state.update(in, 3000);
         view = state.progress();
-        check(view.title == QStringLiteral("已临时激活") && !view.confirm_key && view.timer == QStringLiteral("缓冲还剩 12s"),
-              "Event 14 turns the strip into the buffer countdown");
+        check(view.title == QStringLiteral("已临时激活") && !view.confirm_key && view.timer == QStringLiteral("缓冲还剩 12s"), "Event 14 turns the strip into the buffer countdown");
         check(!state.confirm().consumed, "while dead Y is left to the revive popup");
         check(state.exit().send.has_value(), "L still exits");
     }
@@ -327,8 +304,7 @@ namespace
         AssemblyState::Inputs in = ready(3, 1);
         in.view.basic_state = 2;
         state.update(in, 1000);
-        check(!state.active() && !state.canExit() && !state.progress().visible,
-              "the core moving without a start from this terminal is not taken as our assembly");
+        check(!state.active() && !state.canExit() && !state.progress().visible, "the core moving without a start from this terminal is not taken as our assembly");
         check(!state.confirm().consumed && !state.exit().consumed, "and Y / L are left alone");
     }
 
@@ -348,8 +324,7 @@ namespace
         in.dead = true;
         state.update(in, 2500);
         AssemblyProgressView view = state.progress();
-        check(view.title == QStringLiteral("装配失败：重装战亡") && view.keys && !view.confirm_key,
-              "a failure with the core still out shows only L (rule 5.4.3: cancel by hand)");
+        check(view.title == QStringLiteral("装配失败：重装战亡") && view.keys && !view.confirm_key, "a failure with the core still out shows only L (rule 5.4.3: cancel by hand)");
         check(state.canExit() && state.exit().send.has_value(), "L can still cancel");
         state.update(in, 20000);
         check(state.progress().visible, "the failure stays up while the core is out");
@@ -370,8 +345,7 @@ namespace
         snapshot.events.push(EventRecord{15, 1, "装配成功", 6000, kRed, std::nullopt});
         const AssemblyView view = assembly_view(snapshot);
         check(view.maximum_difficulty == std::optional<std::uint32_t>(2), "tech core fields land");
-        check(view.last_result == QStringLiteral("装配成功") && view.last_result_at == 6000 && view.last_result_level == 1,
-              "the newest Event 15 wins and keeps its level");
+        check(view.last_result == QStringLiteral("装配成功") && view.last_result_at == 6000 && view.last_result_level == 1, "the newest Event 15 wins and keeps its level");
         check(view.buffer_at == std::optional<MonotonicMs>(5000), "Event 14 marks the buffer");
     }
 
@@ -383,13 +357,12 @@ namespace
         Capture capture;
         flow.setSender(capture.sender());
         std::vector<bool> exits;
-        QObject::connect(&flow, &AssemblyFlow::canExitChanged, &host, [&exits](bool on)
-                         { exits.push_back(on); });
+        QObject::connect(&flow, &AssemblyFlow::canExitChanged, &host, [&exits](bool on) { exits.push_back(on);
+        });
         flow.update(ready(3, 1), 1000);
         flow.boxOpened();
         check(flow.start(), "Enter sends");
-        check(capture.sent.size() == 1 && capture.sent[0].operation() == 0 && capture.sent[0].difficulty() == 2,
-              "AssemblyCommand operation 0 with the picked difficulty");
+        check(capture.sent.size() == 1 && capture.sent[0].operation() == 0 && capture.sent[0].difficulty() == 2, "AssemblyCommand operation 0 with the picked difficulty");
         check(exits == std::vector<bool>{true}, "L becomes live while waiting");
         check(flow.exit(), "L is taken");
         check(capture.sent.size() == 1, "a second command inside 100 ms is dropped, not queued");
@@ -433,13 +406,13 @@ namespace
         host.show();
         PurchaseFlow flow(&host);
         std::vector<bool> opened;
-        QObject::connect(&flow, &PurchaseFlow::remoteOpenChanged, &host, [&opened](bool open)
-                         { opened.push_back(open); });
+        QObject::connect(&flow, &PurchaseFlow::remoteOpenChanged, &host, [&opened](bool open) { opened.push_back(open);
+        });
         std::vector<std::uint32_t> picked;
         int started = 0;
-        flow.setAssemblyActions([&picked](std::uint32_t level)
-                                { picked.push_back(level); }, [&started]
-                                { ++started; });
+        flow.setAssemblyActions([&picked](std::uint32_t level) { picked.push_back(level);
+        }, [&started] { ++started;
+        });
         AssemblyState state;
         state.update(ready(3, 1), 1000);
         state.boxOpened();
@@ -453,14 +426,12 @@ namespace
         check(!flow.chooseRemote(1), "Ctrl+2 does nothing for the heavy");
         const QRect heal = popup.tileRect(0);
         const QRect large = popup.tileRect(2);
-        check(!heal.isNull() && !large.isNull() && heal.top() == large.top() && heal.right() < large.left(),
-              "回血 and 42mm sit side by side");
+        check(!heal.isNull() && !large.isNull() && heal.top() == large.top() && heal.right() < large.left(), "回血 and 42mm sit side by side");
         check(popup.levelRect(4).bottom() < heal.top(), "the assembly row is above the tiles");
         check(popup.barText() == QStringLiteral("按 H 关闭"), "the bar says how to close it");
         save(host, QStringLiteral("assembly-h-box"));
 
-        const auto click = [&popup](const QRect& box)
-        {
+        const auto click = [&popup](const QRect& box) {
             const QPointF at = box.center();
             QMouseEvent release(QEvent::MouseButtonRelease, at, popup.mapToGlobal(at), Qt::LeftButton, Qt::NoButton,
                                 Qt::NoModifier);
@@ -479,8 +450,7 @@ namespace
         small.infantry = true;
         infantry.update(small, true, 1000);
         infantry.toggleRemote();
-        check(infantry.remotePopup()->hasItem(1) && !infantry.remotePopup()->assembly().shown,
-              "the infantry box keeps its three tiles and no assembly row");
+        check(infantry.remotePopup()->hasItem(1) && !infantry.remotePopup()->assembly().shown, "the infantry box keeps its three tiles and no assembly row");
     }
 
     void the_strip_paints_each_state()
@@ -491,8 +461,7 @@ namespace
         host.show();
         AssemblyProgress strip(&host);
         strip.show();
-        const auto shoot = [&](const AssemblyProgressView& view, const QString& name)
-        {
+        const auto shoot = [&](const AssemblyProgressView& view, const QString& name) {
             strip.setView(view);
             strip.resize(strip.sizeHint());
             strip.move((host.width() - strip.width()) / 2, 10);

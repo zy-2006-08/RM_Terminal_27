@@ -91,8 +91,7 @@ namespace rm_terminal
 
     // 图传状态。正常返回单行状态;仅在**新增**故障时追加故障行。tracker 为空时不做
     // 增量判定,只返回状态文字。
-    QString video_panel_text(const VideoReceiver* video, VideoFaultTracker* tracker = nullptr,
-                             MonotonicMs now = 0);
+    QString video_panel_text(const VideoReceiver* video, VideoFaultTracker* tracker = nullptr, MonotonicMs now = 0);
 
     // 只是喂给面板的行数上限,不决定面板高度(面板画到自己那一格满为止)。取值需
     // 覆盖全屏下能显示的行数,否则高分辨率下面板底部会空着。
@@ -143,9 +142,7 @@ namespace rm_terminal
         // 到完整视野,裁掉边缘可能裁掉对手。
         enum class Scaling
         {
-            Fit,
-            Cover
-        };
+            Fit, Cover };
         void setScaling(Scaling scaling);
         // 信息页的小窗:切角、底部一行「图传 / 点击放大」。全屏页不画。
         void setCaption(bool caption);
@@ -386,6 +383,7 @@ namespace rm_terminal
         bool self_check_enabled_ = false;
         bool was_pre_match_ = false;
         GlowBanner* alert_banner_ = nullptr;
+        CriticalEdgeGlow* critical_edge_ = nullptr;
         BannerQueue banners_;
         MonotonicMs base_flash_until_ = 0;
         bool our_base_left_ = true;

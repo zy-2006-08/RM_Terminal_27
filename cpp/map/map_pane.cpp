@@ -22,8 +22,7 @@
 // 必须留在全局作用域:放进匿名命名空间会把声明变成内部链接,链接时找不到真符号。
 void ensure_minimap_resources()
 {
-    [[maybe_unused]] static const bool once = []
-    {
+    [[maybe_unused]] static const bool once = [] {
         Q_INIT_RESOURCE(minimap);
         return true;
     }();
@@ -47,16 +46,9 @@ namespace rm_terminal
         // explicit rather than relying on the operator noticing the transparency.
         constexpr int kStaleAlpha = 102;
 
-        double value_or(const Field<double>& field, double fallback)
-        {
-            return field.value ? *field.value : fallback;
-        }
+        double value_or(const Field<double>& field, double fallback) { return field.value ? *field.value : fallback; }
 
-        bool usable(const Field<double>& field)
-        {
-            return field.value.has_value() && field.quality != Quality::Missing &&
-                   field.freshness != Freshness::NeverReceived;
-        }
+        bool usable(const Field<double>& field) { return field.value.has_value() && field.quality != Quality::Missing && field.freshness != Freshness::NeverReceived; }
 
         // 场地图按 0.9 不透明度铺在深色底上(效果图是 0.92)。操作手可以在界面设置里调暗。
         constexpr double kBackgroundOpacity = 0.9;
@@ -134,9 +126,7 @@ namespace rm_terminal
                 if (!icon.isNull())
                 {
                     const QSizeF size = QSizeF(icon.size()).scaled(24, 22, Qt::KeepAspectRatio);
-                    painter.drawPixmap(QRectF(centre.x() - size.width() / 2, centre.y() - size.height() / 2, size.width(),
-                                              size.height()),
-                                       icon, QRectF(icon.rect()));
+                    painter.drawPixmap(QRectF(centre.x() - size.width() / 2, centre.y() - size.height() / 2, size.width(), size.height()), icon, QRectF(icon.rect()));
                     painter.restore();
                     return;
                 }
@@ -154,8 +144,7 @@ namespace rm_terminal
             {
                 painter.setFont(theme::numericPx(marker.is_self ? 14 : 13, QFont::Bold));
                 painter.setPen(Qt::white);
-                painter.drawText(QRectF(centre.x() - d / 2, centre.y() - d / 2, d, d), Qt::AlignCenter,
-                                 QString::number(number));
+                painter.drawText(QRectF(centre.x() - d / 2, centre.y() - d / 2, d, d), Qt::AlignCenter, QString::number(number));
             }
             painter.restore();
         }
@@ -184,10 +173,7 @@ namespace rm_terminal
 
     } // namespace
 
-    MapViewport map_viewport(const FieldExtent& field, int widget_width, int widget_height)
-    {
-        return fit_viewport(field, widget_width, std::max(0, widget_height));
-    }
+    MapViewport map_viewport(const FieldExtent& field, int widget_width, int widget_height) { return fit_viewport(field, widget_width, std::max(0, widget_height)); }
 
     int map_height_for_width(const FieldExtent& field, int width)
     {
@@ -197,10 +183,7 @@ namespace rm_terminal
         return static_cast<int>(std::lround(field_height));
     }
 
-    int MapPane::heightForWidth(int width) const
-    {
-        return map_height_for_width(field_, width);
-    }
+    int MapPane::heightForWidth(int width) const { return map_height_for_width(field_, width); }
 
     QSize MapPane::sizeHint() const
     {
@@ -234,17 +217,12 @@ namespace rm_terminal
         }
 
         // 字放在点的下方;点已经在地图下面四成里了就放上方,免得出框。
-        QPointF tag_point(const MapViewport& view, QPointF at, double offset)
-        {
-            return at.y() > view.y + view.height * 0.6 ? at - QPointF(0, offset + 14) : at + QPointF(0, offset);
-        }
+        QPointF tag_point(const MapViewport& view, QPointF at, double offset) { return at.y() > view.y + view.height * 0.6 ? at - QPointF(0, offset + 14) : at + QPointF(0, offset); }
 
         void effect_tag(QPainter& painter, QPointF at, const QString& text, const QColor& ink, double alpha)
         {
             const QFontMetrics metrics(painter.font());
-            const QRect box = metrics.boundingRect(text).translated(QPoint(static_cast<int>(at.x() - metrics.horizontalAdvance(text) / 2.0),
-                                                                           static_cast<int>(at.y())))
-                                  .adjusted(-5, -2, 5, 2);
+            const QRect box = metrics.boundingRect(text).translated(QPoint(static_cast<int>(at.x() - metrics.horizontalAdvance(text) / 2.0), static_cast<int>(at.y()))).adjusted(-5, -2, 5, 2);
             painter.setPen(Qt::NoPen);
             painter.setBrush(QColor(6, 10, 18, static_cast<int>(215 * alpha)));
             painter.drawRoundedRect(box, 3, 3);
@@ -253,14 +231,12 @@ namespace rm_terminal
         }
 
         // 一层动画。area 为真时画铺在地上的(阵地换手、堡垒被偷),画在机器人下面;否则画飞镖、波纹这些,盖在最上面。
-        void paint_effects(QPainter& painter, const FieldExtent& field, const MapViewport& view,
-                           const std::vector<MapEffect>& effects, MonotonicMs t, bool area)
+        void paint_effects(QPainter& painter, const FieldExtent& field, const MapViewport& view, const std::vector<MapEffect>& effects, MonotonicMs t, bool area)
         {
             const double base = std::max(12.0, view.height * 0.06);
             painter.save();
             painter.setRenderHint(QPainter::Antialiasing, true);
-            painter.setFont(theme::labelPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround(view.height * 0.042))),
-                                           QFont::DemiBold));
+            painter.setFont(theme::labelPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround(view.height * 0.042))), QFont::DemiBold));
             for (const MapEffect& e : effects)
             {
                 const bool is_area = e.kind == MapEffectKind::ZoneFlip || e.kind == MapEffectKind::FortressSteal;
@@ -309,9 +285,7 @@ namespace rm_terminal
                     // 二次贝塞尔:控制点在两点连线中点往上抬,像抛出去的弧。
                     const QPointF mid = (from + at) / 2.0;
                     const QPointF control(mid.x(), std::max(view.y + base, mid.y() - std::hypot(at.x() - from.x(), at.y() - from.y()) * 0.45));
-                    const auto curve = [&](double u)
-                    {
-                        return (1 - u) * (1 - u) * from + 2 * (1 - u) * u * control + u * u * at;
+                    const auto curve = [&](double u) { return (1 - u) * (1 - u) * from + 2 * (1 - u) * u * control + u * u * at;
                     };
                     if (flight < 1.0)
                     {
@@ -410,14 +384,11 @@ namespace rm_terminal
             marker.highlight = robot.highlight;
             // Only a drawn marker can be stale. Staleness of an undrawn robot is not
             // reported as "aging position", it is reported as missing.
-            marker.stale = marker.has_position &&
-                           (robot.position.x.freshness == Freshness::Stale ||
-                            robot.position.y.freshness == Freshness::Stale);
+            marker.stale = marker.has_position && (robot.position.x.freshness == Freshness::Stale || robot.position.y.freshness == Freshness::Stale);
             markers.push_back(marker);
         }
-        std::sort(markers.begin(), markers.end(),
-                  [](const MapMarker& a, const MapMarker& b)
-                  { return a.id < b.id; });
+        std::sort(markers.begin(), markers.end(), [](const MapMarker& a, const MapMarker& b) { return a.id < b.id;
+        });
         return markers;
     }
 
@@ -445,8 +416,7 @@ namespace rm_terminal
                     status.self_position_unavailable = true;
                 continue;
             }
-            const bool inside = marker.x_m >= 0.0 && marker.x_m <= field.width_m &&
-                                marker.y_m >= 0.0 && marker.y_m <= field.height_m;
+            const bool inside = marker.x_m >= 0.0 && marker.x_m <= field.width_m && marker.y_m >= 0.0 && marker.y_m <= field.height_m;
             if (!inside)
             {
                 status.out_of_bounds.append(robot_label(marker));
@@ -462,8 +432,8 @@ namespace rm_terminal
         setMinimumSize(160, 86);
         setAutoFillBackground(false);
         effect_timer_.setInterval(33);
-        QObject::connect(&effect_timer_, &QTimer::timeout, this, [this]
-                         { update(); });
+        QObject::connect(&effect_timer_, &QTimer::timeout, this, [this] { update();
+        });
     }
 
     void MapPane::setEffects(std::vector<MapEffect> effects, MonotonicMs now)
@@ -529,8 +499,7 @@ namespace rm_terminal
         if (markers_.empty())
         {
             painter.setPen(kStatusText);
-            painter.drawText(QRect(view.x, view.y, view.width, view.height), Qt::AlignCenter,
-                             QStringLiteral("无位置数据"));
+            painter.drawText(QRect(view.x, view.y, view.width, view.height), Qt::AlignCenter, QStringLiteral("无位置数据"));
         }
 
         const MonotonicMs effect_t = effects_now_ + (monotonic_now() - effects_wall_);
@@ -545,8 +514,7 @@ namespace rm_terminal
             const double base = std::max(14.0, view.height * 0.07);
             painter.save();
             painter.setRenderHint(QPainter::Antialiasing, true);
-            QFont tag_font = theme::labelPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround(view.height * 0.045))),
-                                            QFont::DemiBold);
+            QFont tag_font = theme::labelPx(std::max(theme::kMinLabelPx, static_cast<int>(std::lround(view.height * 0.045))), QFont::DemiBold);
             painter.setFont(tag_font);
             const QFontMetrics metrics(tag_font);
             for (std::size_t i = 0; i < rune_rings_.size(); ++i)
@@ -563,9 +531,7 @@ namespace rm_terminal
                 painter.drawArc(box, 90 * 16, -static_cast<int>(std::lround(std::clamp(ring.fraction, 0.0, 1.0) * 360 * 16)));
                 const QString text = (ring.faction == display_faction_ ? QStringLiteral("我 ") : QStringLiteral("敌 ")) + ring.label;
                 const int line_h = metrics.height();
-                const QPoint at(static_cast<int>(centre.x() + base + 7.0 * static_cast<double>(rune_rings_.size()) + 4),
-                                static_cast<int>(centre.y() - line_h * static_cast<double>(rune_rings_.size()) / 2 +
-                                                 line_h * static_cast<double>(i) + metrics.ascent()));
+                const QPoint at(static_cast<int>(centre.x() + base + 7.0 * static_cast<double>(rune_rings_.size()) + 4), static_cast<int>(centre.y() - line_h * static_cast<double>(rune_rings_.size()) / 2 + line_h * static_cast<double>(i) + metrics.ascent()));
                 const QRect back = metrics.boundingRect(text).translated(at).adjusted(-4, -1, 4, 1);
                 painter.setPen(Qt::NoPen);
                 painter.setBrush(QColor(6, 10, 18, 205));
@@ -614,8 +580,7 @@ namespace rm_terminal
             // 过期标记整体半透明,和箭头一起淡出,避免只有圆点变淡而箭头仍然实心。
             if (marker.stale)
                 painter.setOpacity(kStaleAlpha / 255.0);
-            const bool low = !marker.is_self && marker.faction != display_faction_ &&
-                             std::find(low_health_.begin(), low_health_.end(), marker.id.value) != low_health_.end();
+            const bool low = !marker.is_self && marker.faction != display_faction_ && std::find(low_health_.begin(), low_health_.end(), marker.id.value) != low_health_.end();
             if (marker.has_yaw && overlay_asset(marker).isEmpty())
                 draw_heading(painter, marker, centre);
             draw_marker(painter, marker, centre, low);
@@ -636,9 +601,7 @@ namespace rm_terminal
             {
                 const double radius = marker_diameter(marker) / 2;
                 painter.setPen(kAlertText);
-                painter.drawText(QPointF(projected.point.x + radius + 4.0,
-                                         projected.point.y - radius - 2.0),
-                                 QStringLiteral("过期"));
+                painter.drawText(QPointF(projected.point.x + radius + 4.0, projected.point.y - radius - 2.0), QStringLiteral("过期"));
             }
             // 敌方车被我方雷达标记:进度到了 100 以上,一般有易伤(规则 5.7.4);对方加密等级更高时没有,
             // 这个终端拿不到,所以只写「被标记」。
@@ -661,8 +624,8 @@ namespace rm_terminal
             double y = mark.y_m;
             if (mark.target == MarkTarget::EnemyRobot)
             {
-                const auto robot = std::find_if(markers_.begin(), markers_.end(), [&](const MapMarker& m)
-                                                { return m.id.value == mark.enemy_id && m.has_position; });
+                const auto robot = std::find_if(markers_.begin(), markers_.end(), [&](const MapMarker& m) { return m.id.value == mark.enemy_id && m.has_position;
+                });
                 if (robot != markers_.end())
                 {
                     x = robot->x_m;
@@ -697,14 +660,12 @@ namespace rm_terminal
             glyph.setBold(true);
             painter.setFont(glyph);
             painter.setPen(theme::kVoid);
-            painter.drawText(QRectF(centre.x() - 11, centre.y() - 12, 22, 20), Qt::AlignCenter,
-                             mark_glyph(mark.kind, mark.ascii));
+            painter.drawText(QRectF(centre.x() - 11, centre.y() - 12, 22, 20), Qt::AlignCenter, mark_glyph(mark.kind, mark.ascii));
             if (mark.target == MarkTarget::EnemyRobot)
             {
                 painter.setPen(QPen(ink, 2.0));
                 painter.setBrush(Qt::NoBrush);
-                painter.drawEllipse(QPointF(projected.point.x, projected.point.y), kMarkerDiameter * 0.9,
-                                    kMarkerDiameter * 0.9);
+                painter.drawEllipse(QPointF(projected.point.x, projected.point.y), kMarkerDiameter * 0.9, kMarkerDiameter * 0.9);
             }
             painter.restore();
         }
@@ -716,8 +677,7 @@ namespace rm_terminal
         // 自下而上叠在场地上:故障行是例外情况,给它预留常驻高度会在常态下留一条黑缝。
         // 底图是浅色的,所以每行先垫一块半透明暗底,否则告警文字在浅色地形上不可读。
         int line_y = height() - 9;
-        const auto line = [&](const QColor& ink, const QString& text)
-        {
+        const auto line = [&](const QColor& ink, const QString& text) {
             const QRect box = painter.fontMetrics().boundingRect(text).adjusted(-4, -2, 4, 2);
             painter.fillRect(box.translated(8, line_y), QColor(6, 10, 18, 200));
             painter.setPen(ink);
@@ -751,8 +711,7 @@ namespace rm_terminal
         }
     }
 
-    void MapPane::setDisplayOptions(double background_opacity, bool show_enemies, bool show_marks,
-                                    std::uint32_t own_faction)
+    void MapPane::setDisplayOptions(double background_opacity, bool show_enemies, bool show_marks, std::uint32_t own_faction)
     {
         background_opacity_ = std::clamp(background_opacity, 0.2, 1.0);
         show_enemies_ = show_enemies;

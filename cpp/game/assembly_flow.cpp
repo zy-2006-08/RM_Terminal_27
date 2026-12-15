@@ -38,8 +38,7 @@ namespace rm_terminal
         // 和远程兑换框一样离底边 24。
         constexpr int kBottomMargin = 24;
 
-        template <class T>
-        std::optional<T> present(const Field<T>& field)
+        template <class T> std::optional<T> present(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || !field.value)
                 return std::nullopt;
@@ -51,8 +50,7 @@ namespace rm_terminal
         // 键帽和步骤小格:绿色是做完了、现在能按,灰色是还没有。
         void paint_cap(QPainter& painter, const QRectF& box, const QString& text, bool lit, int px = 13)
         {
-            theme::paintGlass(painter, box, 3, false, lit ? QColor(28, 64, 50, 200) : QColor(255, 255, 255, 8),
-                              lit ? theme::kOk : theme::kRowBorder);
+            theme::paintGlass(painter, box, 3, false, lit ? QColor(28, 64, 50, 200) : QColor(255, 255, 255, 8), lit ? theme::kOk : theme::kRowBorder);
             painter.setFont(theme::labelPx(px, QFont::DemiBold));
             painter.setPen(lit ? theme::kOkText : theme::kTextMuted);
             painter.drawText(box, Qt::AlignCenter, text);
@@ -74,18 +72,9 @@ namespace rm_terminal
 
     } // namespace
 
-    bool operator==(const AssemblyRow& a, const AssemblyRow& b)
-    {
-        return std::tie(a.shown, a.selectable, a.selected, a.blocked, a.note) ==
-               std::tie(b.shown, b.selectable, b.selected, b.blocked, b.note);
-    }
+    bool operator==(const AssemblyRow& a, const AssemblyRow& b) { return std::tie(a.shown, a.selectable, a.selected, a.blocked, a.note) == std::tie(b.shown, b.selectable, b.selected, b.blocked, b.note); }
 
-    bool operator==(const AssemblyProgressView& a, const AssemblyProgressView& b)
-    {
-        return std::tie(a.visible, a.timer, a.title, a.detail, a.steps, a.keys, a.confirm_key, a.confirm_lit, a.footer,
-                        a.tone) == std::tie(b.visible, b.timer, b.title, b.detail, b.steps, b.keys, b.confirm_key,
-                                            b.confirm_lit, b.footer, b.tone);
-    }
+    bool operator==(const AssemblyProgressView& a, const AssemblyProgressView& b) { return std::tie(a.visible, a.timer, a.title, a.detail, a.steps, a.keys, a.confirm_key, a.confirm_lit, a.footer, a.tone) == std::tie(b.visible, b.timer, b.title, b.detail, b.steps, b.keys, b.confirm_key, b.confirm_lit, b.footer, b.tone); }
 
     AssemblyView assembly_view(const Snapshot& snapshot)
     {
@@ -310,9 +299,7 @@ namespace rm_terminal
         else if (row.selected)
         {
             const bool first = in_.view.tech_level.value_or(0) < *row.selected;
-            row.note = QStringLiteral("%1 · %2：%3")
-                           .arg(assembly_level_name(*row.selected), first ? QStringLiteral("首次") : QStringLiteral("再装"),
-                                assembly_reward(*row.selected, first));
+            row.note = QStringLiteral("%1 · %2：%3").arg(assembly_level_name(*row.selected), first ? QStringLiteral("首次") : QStringLiteral("再装"), assembly_reward(*row.selected, first));
         }
         else
         {
@@ -335,8 +322,8 @@ namespace rm_terminal
     bool AssemblyState::stepsDone() const
     {
         const auto list = steps();
-        return std::all_of(list.begin(), list.end(), [](const auto& step)
-                           { return step.second; });
+        return std::all_of(list.begin(), list.end(), [](const auto& step) { return step.second;
+        });
     }
 
     AssemblyProgressView AssemblyState::progress() const
@@ -346,9 +333,7 @@ namespace rm_terminal
         {
             view.visible = true;
             view.title = result_->text;
-            view.tone = result_->level_code == 1   ? AssemblyProgressView::Tone::Good
-                        : result_->level_code == 0 ? AssemblyProgressView::Tone::Normal
-                                                   : AssemblyProgressView::Tone::Bad;
+            view.tone = result_->level_code == 1 ? AssemblyProgressView::Tone::Good : result_->level_code == 0 ? AssemblyProgressView::Tone::Normal : AssemblyProgressView::Tone::Bad;
             if (result_->level)
                 view.footer = assembly_level_name(*result_->level) + QStringLiteral("难度");
             // 2026 手册第 14 页:失败时面板上有「L 确定」。科技核心还在外面时 L 有用。
@@ -563,8 +548,7 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         const qreal inner = width() - kPad * 2;
         qreal y = kPad;
         if (!view_.timer.isEmpty())
@@ -574,14 +558,11 @@ namespace rm_terminal
             painter.drawText(QRectF(kPad, y, inner, kTimerHeight), Qt::AlignCenter, view_.timer);
             y += kTimerHeight + kGap;
         }
-        const QColor title_ink = view_.tone == AssemblyProgressView::Tone::Good  ? theme::kOkText
-                                 : view_.tone == AssemblyProgressView::Tone::Bad ? theme::kDangerText
-                                                                                 : theme::kTextPrimary;
+        const QColor title_ink = view_.tone == AssemblyProgressView::Tone::Good ? theme::kOkText : view_.tone == AssemblyProgressView::Tone::Bad ? theme::kDangerText : theme::kTextPrimary;
         painter.setFont(theme::labelPx(18, QFont::Bold));
         painter.setPen(title_ink);
         const QRectF title(kPad, y, inner, kTitleHeight);
-        painter.drawText(title, Qt::AlignCenter,
-                         painter.fontMetrics().elidedText(view_.title, Qt::ElideRight, static_cast<int>(inner)));
+        painter.drawText(title, Qt::AlignCenter, painter.fontMetrics().elidedText(view_.title, Qt::ElideRight, static_cast<int>(inner)));
         y += kTitleHeight;
         if (!view_.steps.empty())
         {
@@ -609,8 +590,7 @@ namespace rm_terminal
             painter.setFont(theme::labelPx(13));
             painter.setPen(view_.tone == AssemblyProgressView::Tone::Bad ? theme::kDangerText : theme::kTextSecondary);
             const QRectF detail(kPad, y, inner, kDetailHeight);
-            painter.drawText(detail, Qt::AlignCenter,
-                             painter.fontMetrics().elidedText(view_.detail, Qt::ElideRight, static_cast<int>(inner)));
+            painter.drawText(detail, Qt::AlignCenter, painter.fontMetrics().elidedText(view_.detail, Qt::ElideRight, static_cast<int>(inner)));
             y += kDetailHeight;
         }
         if (view_.keys)
@@ -631,16 +611,14 @@ namespace rm_terminal
                 paint_cap(painter, QRectF(x, y, cap, kKeysHeight), QStringLiteral("Y"), view_.confirm_lit);
                 painter.setFont(theme::labelPx(13, QFont::DemiBold));
                 painter.setPen(view_.confirm_lit ? theme::kOkText : theme::kTextMuted);
-                painter.drawText(QRectF(x + cap + 6, y, confirm_width - cap - 6, kKeysHeight),
-                                 Qt::AlignLeft | Qt::AlignVCenter, confirm_text);
+                painter.drawText(QRectF(x + cap + 6, y, confirm_width - cap - 6, kKeysHeight), Qt::AlignLeft | Qt::AlignVCenter, confirm_text);
                 x += confirm_width + spacing;
             }
             theme::paintGlass(painter, QRectF(x, y, cap, kKeysHeight), 3, false, theme::kChip, theme::kBorder);
             painter.setFont(theme::labelPx(13, QFont::DemiBold));
             painter.setPen(theme::kTextPrimary);
             painter.drawText(QRectF(x, y, cap, kKeysHeight), Qt::AlignCenter, QStringLiteral("L"));
-            painter.drawText(QRectF(x + cap + 6, y, exit_width - cap - 6, kKeysHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             exit_text);
+            painter.drawText(QRectF(x + cap + 6, y, exit_width - cap - 6, kKeysHeight), Qt::AlignLeft | Qt::AlignVCenter, exit_text);
             y += kKeysHeight;
         }
         if (!view_.footer.isEmpty())
@@ -771,8 +749,7 @@ namespace rm_terminal
             int bottom = area.height() - kBottomMargin;
             if (neighbor_ && neighbor_->isVisible())
                 bottom = std::min(bottom, neighbor_->geometry().top() - 8);
-            progress_->setGeometry((area.width() - size.width()) / 2, std::max(0, bottom - size.height()), size.width(),
-                                   size.height());
+            progress_->setGeometry((area.width() - size.width()) / 2, std::max(0, bottom - size.height()), size.width(), size.height());
         }
         if (show == progress_->isHidden())
             progress_->setVisible(show);

@@ -27,8 +27,7 @@ namespace
         playback.finished(first->token, true, 4000);
         check(!playback.tick(4999, true), "repeat is withheld until the 1000ms gap elapses");
         auto second = playback.tick(5000, true);
-        check(second && second->pass == 2 && second->id == "a",
-              "second pass starts exactly one second after the first finished");
+        check(second && second->pass == 2 && second->id == "a", "second pass starts exactly one second after the first finished");
         playback.finished(second->token, true, 6000);
         check(!playback.tick(9000, true), "exactly two plays per reminder, never a third");
         check(playback.pendingCount() == 0 && !playback.busy(), "queue drains after two passes");
@@ -101,8 +100,7 @@ namespace
         check(base != reminder_audio_key("撤退", "Sinji", 1), "different voice yields a different file");
         check(base != reminder_audio_key("撤退", "Tingting", 2), "different version yields a different file");
         check(base == reminder_audio_key("撤退", "Tingting", 1), "same inputs are stable across calls");
-        check(reminder_audio_key("ab", "c", 1) != reminder_audio_key("a", "bc", 1),
-              "field boundaries are separated, so concatenations cannot collide");
+        check(reminder_audio_key("ab", "c", 1) != reminder_audio_key("a", "bc", 1), "field boundaries are separated, so concatenations cannot collide");
         check(base.size() > 4 && base.substr(base.size() - 5) == ".aiff", "key names a playable file");
     }
 } // namespace

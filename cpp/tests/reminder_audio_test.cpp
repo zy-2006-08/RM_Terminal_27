@@ -40,14 +40,11 @@ namespace
     public:
         Awaiter(SpeechBackend* backend, bool playback)
         {
-            auto signal =
-                playback ? &SpeechBackend::playbackFinished : &SpeechBackend::synthesizeFinished;
-            QObject::connect(backend, signal, &loop_,
-                             [this](quint64 token, bool ok, const QString& error)
-                             {
+            auto signal = playback ? &SpeechBackend::playbackFinished : &SpeechBackend::synthesizeFinished;
+            QObject::connect(backend, signal, &loop_, [this](quint64 token, bool ok, const QString& error) {
                                  out_ = {true, token, ok, error};
                                  loop_.quit();
-                             });
+            });
         }
 
         Outcome wait(int timeout_ms)
@@ -69,10 +66,8 @@ namespace
         MacosSpeechBackend backend;
         if (!backend.available())
         {
-            std::cout << "SKIP no chinese voice on this machine: "
-                      << backend.unavailableReason().toStdString() << '\n';
-            check(!backend.unavailableReason().isEmpty(),
-                  "unavailable backend reports an actionable reason");
+            std::cout << "SKIP no chinese voice on this machine: " << backend.unavailableReason().toStdString() << '\n';
+            check(!backend.unavailableReason().isEmpty(), "unavailable backend reports an actionable reason");
             return;
         }
         check(!backend.voice().isEmpty(), "a zh_CN voice was selected from the system");
@@ -81,25 +76,21 @@ namespace
         Awaiter synth_wait(&backend, false);
         backend.synthesize(QStringLiteral("剩余一分钟，收缩防线"), path, 7);
         auto synth = synth_wait.wait(30000);
-        check(synth.fired && synth.ok && synth.token == 7,
-              "real say synthesises chinese text and reports the original token");
+        check(synth.fired && synth.ok && synth.token == 7, "real say synthesises chinese text and reports the original token");
         check(QFileInfo(path).size() > 1000, "generated audio file is non-trivial");
 
         QFile file(path);
         check(file.open(QIODevice::ReadOnly), "generated file is readable");
         const auto header = file.read(12);
         // AIFF-C 容器头。断言的是「afplay 能解的真实音频」,不是「文件非空」。
-        check(header.startsWith(QByteArrayLiteral("FORM")) &&
-                  header.mid(8, 4) == QByteArrayLiteral("AIFC"),
-              "generated file is a decodable AIFF-C container, not an empty placeholder");
+        check(header.startsWith(QByteArrayLiteral("FORM")) && header.mid(8, 4) == QByteArrayLiteral("AIFC"), "generated file is a decodable AIFF-C container, not an empty placeholder");
 
         QElapsedTimer timer;
         Awaiter play_wait(&backend, true);
         timer.start();
         backend.play(path, 11);
         auto played = play_wait.wait(30000);
-        check(played.fired && played.ok && played.token == 11,
-              "real afplay plays the generated file to completion");
+        check(played.fired && played.ok && played.token == 11, "real afplay plays the generated file to completion");
         check(timer.elapsed() > 200, "playback actually took audible time");
 
         // 停止必须立刻生效:关总开关时操作手期待马上安静。
@@ -138,8 +129,7 @@ namespace
         Awaiter waiter(&backend, true);
         backend.play(QDir(dir).filePath(QStringLiteral("absent.aiff")), 31);
         const auto played = waiter.wait(5000);
-        check(played.fired && !played.ok && played.token == 31,
-              "playing a missing file fails loudly instead of silently succeeding");
+        check(played.fired && !played.ok && played.token == 31, "playing a missing file fails loudly instead of silently succeeding");
         check(!played.error.isEmpty(), "the failure names the missing file");
     }
 
@@ -175,12 +165,10 @@ namespace
             if (name.contains(QStringLiteral("(Enhanced)")))
                 has_enhanced = true;
         if (has_enhanced)
-            check(chosen.contains(QStringLiteral("(Enhanced)")),
-                  "when an enhanced voice exists it is chosen over the plain one, whatever the order");
+            check(chosen.contains(QStringLiteral("(Enhanced)")), "when an enhanced voice exists it is chosen over the plain one, whatever the order");
 
         MacosSpeechBackend backend;
-        check(backend.voice() == chosen,
-              "the backend actually starts on that voice, not merely reports it as preferred");
+        check(backend.voice() == chosen, "the backend actually starts on that voice, not merely reports it as preferred");
     }
 
     // 裸名(`Eddy`)匹配的是**同名的英文声音**,不是中文的 `Eddy (中文（中国大陆）)`。
@@ -195,12 +183,10 @@ namespace
             return;
         }
         const auto original = backend.voice();
-        check(!backend.setVoiceAndRate(QStringLiteral("Eddy"), kDefaultReminderRateWpm),
-              "a bare voice name is refused rather than silently falling back to an english voice");
+        check(!backend.setVoiceAndRate(QStringLiteral("Eddy"), kDefaultReminderRateWpm), "a bare voice name is refused rather than silently falling back to an english voice");
         check(backend.voice() == original, "the refused switch left the working voice in place");
 
-        check(!backend.setVoiceAndRate(QStringLiteral("NoSuchVoice_zzz"), kDefaultReminderRateWpm),
-              "a voice that does not exist at all is refused too");
+        check(!backend.setVoiceAndRate(QStringLiteral("NoSuchVoice_zzz"), kDefaultReminderRateWpm), "a voice that does not exist at all is refused too");
         check(backend.voice() == original, "and that refusal also preserves the working voice");
 
         // 枚举里的完整名字必须能切过去,否则这道校验就把可用的声音也挡掉了。
@@ -209,10 +195,8 @@ namespace
         {
             if (name == original)
                 continue;
-            check(backend.setVoiceAndRate(name, 250),
-                  "a full zh_CN name from the enumeration is accepted");
-            check(backend.voice() == name && backend.rateWpm() == 250,
-                  "the accepted switch really changed the voice and rate");
+            check(backend.setVoiceAndRate(name, 250), "a full zh_CN name from the enumeration is accepted");
+            check(backend.voice() == name && backend.rateWpm() == 250, "the accepted switch really changed the voice and rate");
             break;
         }
     }

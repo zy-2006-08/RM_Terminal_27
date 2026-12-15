@@ -19,11 +19,7 @@ namespace rm_terminal
     // 目录保留,等协议补齐语义后接上。
     enum class GameResult
     {
-        None,
-        RedWin,
-        BlueWin,
-        Draw,
-        Terminated,
+        None, RedWin, BlueWin, Draw, Terminated,
     };
 
     struct GameResultInputs
@@ -81,9 +77,9 @@ namespace rm_terminal
     // 侧栏里的一台机器人。协议没有逐台伤害统计,所以侧栏只讲剩余血量。
     struct SettlementRobot
     {
-        std::uint32_t id = 0;     // 协议编号(蓝方 +100)
+        std::uint32_t id = 0; // 协议编号(蓝方 +100)
         std::uint32_t number = 0; // 显示编号 1–7
-        QString cls;              // 重装 / 工程 / 步兵 / 空中 / 哨兵
+        QString cls; // 重装 / 工程 / 步兵 / 空中 / 哨兵
         std::optional<std::uint32_t> hp;
         std::optional<std::uint32_t> max_hp;
     };

@@ -24,8 +24,7 @@ namespace rm_terminal
             {
                 std::uint8_t crc = static_cast<std::uint8_t>(index);
                 for (int bit = 0; bit < 8; ++bit)
-                    crc = (crc & 1) ? static_cast<std::uint8_t>((crc >> 1) ^ 0x8C)
-                                    : static_cast<std::uint8_t>(crc >> 1);
+                    crc = (crc & 1) ? static_cast<std::uint8_t>((crc >> 1) ^ 0x8C) : static_cast<std::uint8_t>(crc >> 1);
                 table[static_cast<std::size_t>(index)] = crc;
             }
             return table;
@@ -38,8 +37,7 @@ namespace rm_terminal
             {
                 std::uint16_t crc = static_cast<std::uint16_t>(index);
                 for (int bit = 0; bit < 8; ++bit)
-                    crc = (crc & 1) ? static_cast<std::uint16_t>((crc >> 1) ^ 0x8408)
-                                    : static_cast<std::uint16_t>(crc >> 1);
+                    crc = (crc & 1) ? static_cast<std::uint16_t>((crc >> 1) ^ 0x8408) : static_cast<std::uint16_t>(crc >> 1);
                 table[static_cast<std::size_t>(index)] = crc;
             }
             return table;
@@ -48,10 +46,7 @@ namespace rm_terminal
         constexpr auto kCrc8Table = make_crc8_table();
         constexpr auto kCrc16Table = make_crc16_table();
 
-        std::uint16_t read_u16(const std::uint8_t* data)
-        {
-            return static_cast<std::uint16_t>(data[0] | (data[1] << 8));
-        }
+        std::uint16_t read_u16(const std::uint8_t* data) { return static_cast<std::uint16_t>(data[0] | (data[1] << 8)); }
 
         void append_u16(QByteArray& out, std::uint16_t value)
         {
@@ -84,12 +79,10 @@ namespace rm_terminal
         frame.append(static_cast<char>(kRefereeSof));
         append_u16(frame, static_cast<std::uint16_t>(data.size()));
         frame.append(static_cast<char>(seq));
-        frame.append(static_cast<char>(
-            referee_crc8(reinterpret_cast<const std::uint8_t*>(frame.constData()), 4)));
+        frame.append(static_cast<char>(referee_crc8(reinterpret_cast<const std::uint8_t*>(frame.constData()), 4)));
         append_u16(frame, cmd_id);
         frame.append(data);
-        append_u16(frame, referee_crc16(reinterpret_cast<const std::uint8_t*>(frame.constData()),
-                                        static_cast<std::size_t>(frame.size())));
+        append_u16(frame, referee_crc16(reinterpret_cast<const std::uint8_t*>(frame.constData()), static_cast<std::size_t>(frame.size())));
         return frame;
     }
 
@@ -99,8 +92,7 @@ namespace rm_terminal
             return std::nullopt;
         for (int joint = 0; joint < 6; ++joint)
         {
-            const float angle =
-                qFromLittleEndian<float>(custom_bytes.constData() + joint * static_cast<int>(sizeof(float)));
+            const float angle = qFromLittleEndian<float>(custom_bytes.constData() + joint * static_cast<int>(sizeof(float)));
             if (!std::isfinite(angle))
                 return std::nullopt;
         }
@@ -109,10 +101,7 @@ namespace rm_terminal
         return encode_referee_frame(kArmFeedbackCmd, data, seq);
     }
 
-    void RefereeFrameParser::feed(const char* bytes, qsizetype size)
-    {
-        buffer_.append(bytes, size);
-    }
+    void RefereeFrameParser::feed(const char* bytes, qsizetype size) { buffer_.append(bytes, size); }
 
     std::optional<RefereeFrame> RefereeFrameParser::next()
     {
@@ -141,8 +130,7 @@ namespace rm_terminal
             const qsizetype total = kOverheadBytes + length;
             if (buffer_.size() < total)
                 return std::nullopt;
-            if (referee_crc16(bytes, static_cast<std::size_t>(total - 2)) !=
-                read_u16(bytes + total - 2))
+            if (referee_crc16(bytes, static_cast<std::size_t>(total - 2)) != read_u16(bytes + total - 2))
             {
                 ++bad_frames_;
                 buffer_.remove(0, 1);

@@ -36,8 +36,7 @@ namespace
 
     Field<double> absent() { return Field<double>{}; }
 
-    MapRobot robot(std::uint32_t id, std::uint32_t faction, double x, double y,
-                   bool is_self = false, Freshness freshness = Freshness::Fresh)
+    MapRobot robot(std::uint32_t id, std::uint32_t faction, double x, double y, bool is_self = false, Freshness freshness = Freshness::Fresh)
     {
         MapRobot entry;
         entry.id = RobotId{id};
@@ -60,19 +59,14 @@ namespace
         return image;
     }
 
-    bool is_background(QRgb pixel)
-    {
-        return qRed(pixel) == kBackground.red() && qGreen(pixel) == kBackground.green() &&
-               qBlue(pixel) == kBackground.blue();
-    }
+    bool is_background(QRgb pixel) { return qRed(pixel) == kBackground.red() && qGreen(pixel) == kBackground.green() && qBlue(pixel) == kBackground.blue(); }
 
     // Hue tests rather than exact matches: antialiased marker edges blend toward the
     // background, so counting only exact faction colours would miss most of the shape.
     bool is_reddish(QRgb p) { return qRed(p) > qGreen(p) + 40 && qRed(p) > qBlue(p) + 40; }
     bool is_bluish(QRgb p) { return qBlue(p) > qRed(p) + 40 && qBlue(p) > qGreen(p) + 40; }
 
-    template <class Predicate>
-    int count_pixels(const QImage& image, const QRect& area, Predicate predicate)
+    template <class Predicate> int count_pixels(const QImage& image, const QRect& area, Predicate predicate)
     {
         int total = 0;
         for (int y = area.top(); y <= area.bottom(); ++y)
@@ -88,8 +82,8 @@ namespace
 
     int count_drawn(const QImage& image, const QRect& area)
     {
-        return count_pixels(image, area, [](QRgb p)
-                            { return !is_background(p); });
+        return count_pixels(image, area, [](QRgb p) { return !is_background(p);
+        });
     }
 
     // Tight box around a marker centre, sized to hold the arrow (radius <= 13) but to
@@ -130,11 +124,7 @@ namespace
         return field.intersected(QRect(0, 0, kWidth, kHeight - kStatusSpan));
     }
 
-    std::vector<MapRobot> full_roster()
-    {
-        return {robot(3, 1, 8.0, 5.0, true), robot(4, 1, 10.0, 9.0), robot(6, 1, 6.0, 11.0),
-                robot(103, 2, 20.0, 5.0), robot(104, 2, 22.0, 9.0), robot(106, 2, 24.0, 11.0)};
-    }
+    std::vector<MapRobot> full_roster() { return {robot(3, 1, 8.0, 5.0, true), robot(4, 1, 10.0, 9.0), robot(6, 1, 6.0, 11.0), robot(103, 2, 20.0, 5.0), robot(104, 2, 22.0, 9.0), robot(106, 2, 24.0, 11.0)}; }
 
     // (1) Faction colouring must actually reach the canvas for both sides.
     void factions_render_in_their_own_colours()
@@ -162,14 +152,11 @@ namespace
 
         const QImage missing_image = render(with_missing);
         const QImage absent_image = render(without);
-        check(regions_identical(missing_image, absent_image, field_region()),
-              "a Missing coordinate draws nothing on the field");
-        check(!regions_identical(missing_image, absent_image, status_region()),
-              "the missing robot still changes the status band");
+        check(regions_identical(missing_image, absent_image, field_region()), "a Missing coordinate draws nothing on the field");
+        check(!regions_identical(missing_image, absent_image, status_region()), "the missing robot still changes the status band");
 
         const MapStatus status = map_status(markers_from(with_missing), default_field_extent());
-        check(status.missing.contains(QStringLiteral("红方4号")),
-              "the missing robot is named in the missing list");
+        check(status.missing.contains(QStringLiteral("红方4号")), "the missing robot is named in the missing list");
         check(status.received == 5, "the received count excludes the missing robot");
     }
 
@@ -187,15 +174,12 @@ namespace
             std::vector<MapRobot> roster;
         };
         const std::vector<Case> cases{
-            {"red ally", {robot(3, 1, 14.0, 7.5)}},
-            {"blue enemy", {robot(103, 2, 14.0, 7.5)}},
-            {"self", {robot(3, 1, 14.0, 7.5, true)}},
+            {"red ally", {robot(3, 1, 14.0, 7.5)}}, {"blue enemy", {robot(103, 2, 14.0, 7.5)}}, {"self", {robot(3, 1, 14.0, 7.5, true)}},
         };
 
         const MapViewport view = map_viewport(default_field_extent(), kWidth, kHeight);
         const Projected at = project(default_field_extent(), view, 14.0, 7.5);
-        const QRect around(static_cast<int>(at.point.x) - 60, static_cast<int>(at.point.y) - 60, 120,
-                           120);
+        const QRect around(static_cast<int>(at.point.x) - 60, static_cast<int>(at.point.y) - 60, 120, 120);
 
         // 底图本身有地形纹理,is_background() 判不出「这里没有标记」。所以尺寸靠
         // 有标记/无标记两帧的差分求得:只有标记覆盖过的像素才会变化。对照帧里放一台角落的车:
@@ -247,8 +231,7 @@ namespace
         // digits are not being drawn and every ally looks identical.
         const QImage one = render({robot(1, 1, 14.0, 7.5)});
         const QImage three = render({robot(3, 1, 14.0, 7.5)});
-        check(!regions_identical(one, three, core),
-              "robot 1 and robot 3 draw different badges on the same base");
+        check(!regions_identical(one, three, core), "robot 1 and robot 3 draw different badges on the same base");
     }
 
     // (3) Self must be findable at a glance, so its marker cannot render identically
@@ -263,8 +246,7 @@ namespace
         const QImage ally_image = render({robot(3, 1, 8.0, 5.0, false)});
         // 复刻开源后自机靠专用图标(self_map_robot.png)区分,不再靠额外画一圈黄环,
         // 而该图标比友军底座还略小 —— 所以断的是「看起来不一样」,不是「画得更多」。
-        check(!regions_identical(self_image, ally_image, around),
-              "the self marker is visually distinct from the same robot as an ally");
+        check(!regions_identical(self_image, ally_image, around), "the self marker is visually distinct from the same robot as an ally");
         check(count_drawn(self_image, around) > 0, "the self marker is actually drawn");
     }
 
@@ -278,22 +260,19 @@ namespace
         const QImage stale = render({robot(4, 1, 10.0, 9.0, false, Freshness::Stale)});
 
         const QRect body = marker_box(10.0, 9.0);
-        check(!regions_identical(fresh, stale, body),
-              "a Stale marker body renders differently from a Fresh one");
+        check(!regions_identical(fresh, stale, body), "a Stale marker body renders differently from a Fresh one");
 
         // 标记改成 PNG 合成后,画布上不再出现 faction_color() 那个精确 RGB,原来数
         // 精确色像素的写法只能测到自绘时代的实现细节。真正要守的性质是「过期更淡」,
         // 所以改成比较相对底图的偏离量:淡出后每个像素都更接近底图,总偏离必然更小。
-        const auto ink_weight = [](const QImage& image, const QRect& area)
-        {
+        const auto ink_weight = [](const QImage& image, const QRect& area) {
             long long total = 0;
             for (int y = area.top(); y <= area.bottom(); ++y)
             {
                 for (int x = area.left(); x <= area.right(); ++x)
                 {
                     const QRgb p = image.pixel(x, y);
-                    total += std::abs(qRed(p) - kBackground.red()) +
-                             std::abs(qGreen(p) - kBackground.green()) +
+                    total += std::abs(qRed(p) - kBackground.red()) + std::abs(qGreen(p) - kBackground.green()) +
                              std::abs(qBlue(p) - kBackground.blue());
                 }
             }
@@ -317,8 +296,7 @@ namespace
         const QImage corner = render({robot(4, 1, 1.0, 1.0)});
         // 底图铺满后场地任何位置都有像素,数「非背景像素」两边都是满值,分不出差别。
         // 提示文字的判据改为同一块区域在两种 roster 下是否不同 —— 有文字才会不同。
-        check(!regions_identical(empty, corner, centre),
-              "an empty roster writes a notice in the middle of the field");
+        check(!regions_identical(empty, corner, centre), "an empty roster writes a notice in the middle of the field");
         check(count_drawn(empty, centre) > 0, "the notice actually puts ink on the field");
     }
 
@@ -337,14 +315,11 @@ namespace
         }
 
         const QImage image = render(roster);
-        check(regions_identical(image, render(without), field_region()),
-              "an out-of-bounds robot draws no arrow on the field");
+        check(regions_identical(image, render(without), field_region()), "an out-of-bounds robot draws no arrow on the field");
 
         const MapStatus status = map_status(markers_from(roster), default_field_extent());
-        check(status.out_of_bounds.contains(QStringLiteral("红方4号")),
-              "the out-of-bounds robot is named");
-        check(!status.missing.contains(QStringLiteral("红方4号")),
-              "out-of-bounds is reported as out-of-bounds, not as missing");
+        check(status.out_of_bounds.contains(QStringLiteral("红方4号")), "the out-of-bounds robot is named");
+        check(!status.missing.contains(QStringLiteral("红方4号")), "out-of-bounds is reported as out-of-bounds, not as missing");
         check(status.received == 5, "the received count excludes the out-of-bounds robot");
     }
 
@@ -359,26 +334,23 @@ namespace
         check(status.missing.contains(QStringLiteral("自机")), "the self entry is named as 自机");
 
         const QRect band = status_region();
-        check(count_drawn(render(roster), band) > count_drawn(render(full_roster()), band),
-              "the self-unavailable warning adds text to the status band");
+        check(count_drawn(render(roster), band) > count_drawn(render(full_roster()), band), "the self-unavailable warning adds text to the status band");
 
         // Counted by alert colour, not by total ink: the grey "位置缺失: 自机" line
         // alone satisfies an ink-count assertion, so deleting the red self warning
         // outright still passed. This roster has no out-of-bounds robot, so alert
         // pixels in the band can only come from the self-unavailable warning.
-        const int alert_pixels = count_pixels(render(roster), band, [](QRgb p)
-                                              { return qRed(p) > qGreen(p) + 40 && qRed(p) > qBlue(p) + 40; });
+        const int alert_pixels = count_pixels(render(roster), band, [](QRgb p) { return qRed(p) > qGreen(p) + 40 && qRed(p) > qBlue(p) + 40;
+        });
         check(alert_pixels > 0, "the self-unavailable warning is drawn in the alert colour");
     }
 
     // Ordering must be stable so the map does not reshuffle between ticks.
     void markers_are_sorted_by_id()
     {
-        const std::vector<MapMarker> markers = markers_from(
-            {robot(106, 2, 24.0, 11.0), robot(3, 1, 8.0, 5.0, true), robot(4, 1, 10.0, 9.0)});
+        const std::vector<MapMarker> markers = markers_from({robot(106, 2, 24.0, 11.0), robot(3, 1, 8.0, 5.0, true), robot(4, 1, 10.0, 9.0)});
         check(markers.size() == 3, "every robot is kept");
-        check(markers[0].id.value == 3 && markers[1].id.value == 4 && markers[2].id.value == 106,
-              "markers are ordered by ascending id");
+        check(markers[0].id.value == 3 && markers[1].id.value == 4 && markers[2].id.value == 106, "markers are ordered by ascending id");
     }
 
     // 素材没编进二进制时,paintEvent 会静默退回线框,而上面每条断言依旧全绿 ——
@@ -386,24 +358,7 @@ namespace
     void minimap_assets_are_compiled_into_the_binary()
     {
         const char* required[] = {
-            ":/minimap/minimap_bg.png",
-            ":/minimap/red_map_robot_flat.png",
-            ":/minimap/blue_map_robot_flat.png",
-            ":/minimap/self_map_robot_flat.png",
-            ":/minimap/red_map_robot.png",
-            ":/minimap/blue_map_robot.png",
-            ":/minimap/red_map_robot_lockbg.png",
-            ":/minimap/blue_map_robot_lockbg.png",
-            ":/minimap/self_map_robot.png",
-            ":/minimap/red_map_arrow.png",
-            ":/minimap/blue_map_arrow.png",
-            ":/minimap/self_map_arrow.png",
-            ":/minimap/map_robot_id_1.png",
-            ":/minimap/map_robot_id_5.png",
-            ":/minimap/red_map_guard.png",
-            ":/minimap/blue_map_guard.png",
-            ":/minimap/red_map_airplane.png",
-            ":/minimap/blue_map_airplane.png",
+            ":/minimap/minimap_bg.png", ":/minimap/red_map_robot_flat.png", ":/minimap/blue_map_robot_flat.png", ":/minimap/self_map_robot_flat.png", ":/minimap/red_map_robot.png", ":/minimap/blue_map_robot.png", ":/minimap/red_map_robot_lockbg.png", ":/minimap/blue_map_robot_lockbg.png", ":/minimap/self_map_robot.png", ":/minimap/red_map_arrow.png", ":/minimap/blue_map_arrow.png", ":/minimap/self_map_arrow.png", ":/minimap/map_robot_id_1.png", ":/minimap/map_robot_id_5.png", ":/minimap/red_map_guard.png", ":/minimap/blue_map_guard.png", ":/minimap/red_map_airplane.png", ":/minimap/blue_map_airplane.png",
         };
         for (const char* path : required)
         {
@@ -418,11 +373,9 @@ namespace
     {
         const QImage empty_field = render({});
         const QRect field = field_region();
-        const QRect inner(field.x() + field.width() / 4, field.y() + field.height() / 4,
-                          field.width() / 2, field.height() / 8);
+        const QRect inner(field.x() + field.width() / 4, field.y() + field.height() / 4, field.width() / 2, field.height() / 8);
         // 取场地上四分之一的一条窄带,避开正中央的「无位置数据」文字。
-        check(count_drawn(empty_field, inner) > inner.width(),
-              "the field background image fills the field area even with no robots");
+        check(count_drawn(empty_field, inner) > inner.width(), "the field background image fills the field area even with no robots");
     }
 
 } // namespace

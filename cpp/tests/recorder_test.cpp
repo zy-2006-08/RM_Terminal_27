@@ -31,13 +31,10 @@ int main()
 
     rm_terminal::Recorder recorder;
     QString error;
-    check(recorder.start(directory.path(), metadata, &error),
-          "recorder starts in an empty directory");
+    check(recorder.start(directory.path(), metadata, &error), "recorder starts in an empty directory");
     check(recorder.active(), "recorder reports active");
-    check(recorder.statusText().contains(QStringLiteral("REC")),
-          "active status is visible as REC");
-    check(recorder.path().endsWith(QStringLiteral(".rmrec")),
-          "recording uses the documented extension");
+    check(recorder.statusText().contains(QStringLiteral("REC")), "active status is visible as REC");
+    check(recorder.path().endsWith(QStringLiteral(".rmrec")), "recording uses the documented extension");
 
     const QByteArray game_status = QByteArray::fromHex("08011200ff");
     const QByteArray video = QByteArray::fromHex("0001000200000005aabbccdd");
@@ -55,22 +52,17 @@ int main()
 
     rm_terminal::RecordingReader reader;
     check(reader.open(path, &error), "reader opens the file");
-    check(reader.metadata().value(QStringLiteral("self_robot_id")).toInt() == 3,
-          "metadata carries the robot id");
-    check(reader.metadata().value(QStringLiteral("format")).toString() ==
-              QStringLiteral("rmrec"),
-          "metadata names the format");
+    check(reader.metadata().value(QStringLiteral("self_robot_id")).toInt() == 3, "metadata carries the robot id");
+    check(reader.metadata().value(QStringLiteral("format")).toString() == QStringLiteral("rmrec"), "metadata names the format");
 
     rm_terminal::RecordingRecord record;
     check(reader.next(&record, &error), "first record reads");
-    check(record.kind == rm_terminal::RecordingRecord::Kind::Mqtt,
-          "first record is MQTT");
+    check(record.kind == rm_terminal::RecordingRecord::Kind::Mqtt, "first record is MQTT");
     check(record.topic == QStringLiteral("GameStatus"), "topic survives the round trip");
     check(record.payload == game_status, "binary payload survives the round trip");
 
     check(reader.next(&record, &error), "second record reads");
-    check(record.kind == rm_terminal::RecordingRecord::Kind::Video,
-          "second record is video");
+    check(record.kind == rm_terminal::RecordingRecord::Kind::Video, "second record is video");
     check(record.topic.isEmpty(), "video records carry no topic");
     check(record.payload == video, "raw datagram survives the round trip");
 
@@ -92,8 +84,7 @@ int main()
     for (int index = 0; index < 3; ++index)
         check(damaged.next(&record, &error), "valid records before truncation still read");
     check(!damaged.next(&record, &error), "truncated record is rejected");
-    check(damaged.error().contains(QStringLiteral("truncated")),
-          "truncation names the failure");
+    check(damaged.error().contains(QStringLiteral("truncated")), "truncation names the failure");
 
     std::printf("recorder_test: all checks passed\n");
     return 0;

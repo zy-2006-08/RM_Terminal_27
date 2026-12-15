@@ -26,11 +26,9 @@ namespace rm_terminal
 
     } // namespace
 
-    MacosSpeechBackend::MacosSpeechBackend(QObject* parent, QString voice, int rate_wpm)
-        : SpeechBackend(parent), voice_(std::move(voice)), rate_wpm_(clampRate(rate_wpm))
+    MacosSpeechBackend::MacosSpeechBackend(QObject* parent, QString voice, int rate_wpm) : SpeechBackend(parent), voice_(std::move(voice)), rate_wpm_(clampRate(rate_wpm))
     {
-        const auto installed =
-            QFileInfo::exists(QString::fromLatin1(kSay)) && QFileInfo::exists(QString::fromLatin1(kPlay));
+        const auto installed = QFileInfo::exists(QString::fromLatin1(kSay)) && QFileInfo::exists(QString::fromLatin1(kPlay));
         // 只枚举,不逐个做合成探测:探测整张列表实测要 9.8 秒,启动阶段卡这么久不可接受。
         // 枚举保留完整名字,而完整名字的 zh_CN 声音实测都能正常合成;真正可能不出声的
         // 是操作手手动切换到的声音,那一个在 setVoiceAndRate 里单独探测。
@@ -45,9 +43,8 @@ namespace rm_terminal
         }
         else if (available_voices.isEmpty())
         {
-            unavailable_ = QStringLiteral(
-                "系统没有可用的中文语音。请在「系统设置 → 辅助功能 → 朗读内容 → 系统声音」"
-                "中添加一个中文（简体）声音后重启终端。");
+            unavailable_ = QStringLiteral("系统没有可用的中文语音。请在「系统设置 → 辅助功能 → 朗读内容 → 系统声音」"
+                                          "中添加一个中文（简体）声音后重启终端。");
         }
         else if (!available_voices.contains(voice_))
         {
@@ -57,22 +54,19 @@ namespace rm_terminal
             //
             // 裸名(`Eddy`)正属于这一类:它匹配的是同名英文声音,不是中文的
             // `Eddy (中文（中国大陆）)`。列表里保留完整名字就是为了让这个比较能挡住它。
-            unavailable_ = QStringLiteral("声音「%1」无法离线合成中文，可用的有：%2")
-                               .arg(voice_, available_voices.join(QStringLiteral("、")));
+            unavailable_ = QStringLiteral("声音「%1」无法离线合成中文，可用的有：%2").arg(voice_, available_voices.join(QStringLiteral("、")));
         }
 
         synth_watchdog_.setSingleShot(true);
         play_watchdog_.setSingleShot(true);
-        QObject::connect(&synth_watchdog_, &QTimer::timeout, this, [this]
-                         {
-        discard(synth_);
-        finishSynthesis(false, QStringLiteral("say 超过 %1 秒未完成，已放弃")
-                                   .arg(kSynthesizeTimeoutMs / 1000)); });
-        QObject::connect(&play_watchdog_, &QTimer::timeout, this, [this]
-                         {
-        discard(play_);
-        finishPlayback(false, QStringLiteral("afplay 超过 %1 秒未完成，已放弃")
-                                  .arg(kPlaybackTimeoutMs / 1000)); });
+        QObject::connect(&synth_watchdog_, &QTimer::timeout, this, [this] {
+                discard(synth_);
+                finishSynthesis(false, QStringLiteral("say 超过 %1 秒未完成，已放弃").arg(kSynthesizeTimeoutMs / 1000));
+        });
+        QObject::connect(&play_watchdog_, &QTimer::timeout, this, [this] {
+                discard(play_);
+                finishPlayback(false, QStringLiteral("afplay 超过 %1 秒未完成，已放弃").arg(kPlaybackTimeoutMs / 1000));
+        });
     }
 
     QStringList MacosSpeechBackend::chineseVoices()
@@ -102,10 +96,7 @@ namespace rm_terminal
         return voices;
     }
 
-    int MacosSpeechBackend::clampRate(int rate_wpm)
-    {
-        return std::clamp(rate_wpm, kMinReminderRateWpm, kMaxReminderRateWpm);
-    }
+    int MacosSpeechBackend::clampRate(int rate_wpm) { return std::clamp(rate_wpm, kMinReminderRateWpm, kMaxReminderRateWpm); }
 
     QString MacosSpeechBackend::preferredVoice(const QStringList& voices)
     {
@@ -122,16 +113,14 @@ namespace rm_terminal
         // 判据是「时长随文本增长」而不是「文件非空」:空音频也有 4800 字节的文件头,
         // 单看大小或退出码都会把它当成功。两段文本长度差约 10 倍,可用声音的时长差
         // 必然远超测量噪声。
-        const auto measure = [&voice](const QString& text) -> qint64
-        {
+        const auto measure = [&voice](const QString& text) -> qint64 {
             QTemporaryFile out(QDir::tempPath() + QStringLiteral("/rm_voice_probe_XXXXXX.aiff"));
             if (!out.open())
                 return -1;
             const auto path = out.fileName();
             out.close();
             QProcess say;
-            say.start(QString::fromLatin1(kSay),
-                      {QStringLiteral("-v"), voice, QStringLiteral("-o"), path, text});
+            say.start(QString::fromLatin1(kSay), {QStringLiteral("-v"), voice, QStringLiteral("-o"), path, text});
             if (!say.waitForFinished(kVoiceProbeTimeoutMs))
             {
                 say.kill();
@@ -231,20 +220,15 @@ namespace rm_terminal
         }
 
         synth_ = new QProcess(this);
-        QObject::connect(synth_, &QProcess::finished, this,
-                         [this](int code, QProcess::ExitStatus status)
-                         {
+        QObject::connect(synth_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
                              const bool ok = status == QProcess::NormalExit && code == 0;
-                             finishSynthesis(ok, ok ? QString()
-                                                    : QStringLiteral("say 退出码 %1").arg(code));
-                         });
-        QObject::connect(synth_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError)
-                         { finishSynthesis(false, QStringLiteral("say 执行失败: %1").arg(synth_->errorString())); });
+                             finishSynthesis(ok, ok ? QString() : QStringLiteral("say 退出码 %1").arg(code));
+        });
+        QObject::connect(synth_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) { finishSynthesis(false, QStringLiteral("say 执行失败: %1").arg(synth_->errorString()));
+        });
         synth_watchdog_.start(kSynthesizeTimeoutMs);
         // 参数数组:文本作为独立 argv 元素传入,shell 元字符不会被解释。
-        synth_->start(QString::fromLatin1(kSay),
-                      {QStringLiteral("-v"), voice_, QStringLiteral("-r"),
-                       QString::number(rate_wpm_), QStringLiteral("-o"), path, text});
+        synth_->start(QString::fromLatin1(kSay), {QStringLiteral("-v"), voice_, QStringLiteral("-r"), QString::number(rate_wpm_), QStringLiteral("-o"), path, text});
     }
 
     void MacosSpeechBackend::play(const QString& path, quint64 token)
@@ -263,19 +247,15 @@ namespace rm_terminal
         }
 
         play_ = new QProcess(this);
-        QObject::connect(play_, &QProcess::finished, this,
-                         [this](int code, QProcess::ExitStatus status)
-                         {
+        QObject::connect(play_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
                              const bool ok = status == QProcess::NormalExit && code == 0;
-                             finishPlayback(ok, ok ? QString()
-                                                   : QStringLiteral("afplay 退出码 %1").arg(code));
-                         });
-        QObject::connect(play_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError)
-                         { finishPlayback(false, QStringLiteral("afplay 执行失败: %1").arg(play_->errorString())); });
+                             finishPlayback(ok, ok ? QString() : QStringLiteral("afplay 退出码 %1").arg(code));
+        });
+        QObject::connect(play_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) { finishPlayback(false, QStringLiteral("afplay 执行失败: %1").arg(play_->errorString()));
+        });
         play_watchdog_.start(kPlaybackTimeoutMs);
         // afplay -v:1 是原音量,小于 1 变小。
-        play_->start(QString::fromLatin1(kPlay),
-                     {QStringLiteral("-v"), QString::number(std::clamp(volume_, 0.0, 1.0), 'f', 2), path});
+        play_->start(QString::fromLatin1(kPlay), {QStringLiteral("-v"), QString::number(std::clamp(volume_, 0.0, 1.0), 'f', 2), path});
     }
 
     void MacosSpeechBackend::stop()

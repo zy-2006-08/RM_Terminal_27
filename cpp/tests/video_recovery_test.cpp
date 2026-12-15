@@ -18,10 +18,7 @@ namespace
     constexpr MonotonicMs kDecoderStall = 5000;
     constexpr MonotonicMs kCooldown = 2000;
 
-    VideoRecoveryPolicy make_policy(MonotonicMs cooldown = kCooldown)
-    {
-        return VideoRecoveryPolicy(kUdpSilence, kDecoderStall, cooldown);
-    }
+    VideoRecoveryPolicy make_policy(MonotonicMs cooldown = kCooldown) { return VideoRecoveryPolicy(kUdpSilence, kDecoderStall, cooldown); }
 
     // An established stream with datagrams arriving and nothing outstanding.
     VideoLiveness healthy(MonotonicMs now)
@@ -49,8 +46,7 @@ namespace
         VideoLiveness live;
         live.stream_established = false;
         live.last_datagram = 0;
-        check(p.step(live, 60000) == RecoveryAction::None,
-              "never-established stream does not trigger a reconnect");
+        check(p.step(live, 60000) == RecoveryAction::None, "never-established stream does not trigger a reconnect");
     }
 
     // (3)+(4) The silence boundary is exact: 999ms quiet, 1000ms reconnects.
@@ -59,12 +55,10 @@ namespace
     {
         VideoRecoveryPolicy early = make_policy();
         VideoLiveness live = healthy(0);
-        check(early.step(live, 999) == RecoveryAction::None,
-              "still quiet just before the silence deadline");
+        check(early.step(live, 999) == RecoveryAction::None, "still quiet just before the silence deadline");
 
         VideoRecoveryPolicy late = make_policy();
-        check(late.step(live, 1000) == RecoveryAction::ReconnectUdp,
-              "reconnects exactly at the silence deadline");
+        check(late.step(live, 1000) == RecoveryAction::ReconnectUdp, "reconnects exactly at the silence deadline");
         check(late.reconnects() == 1, "the reconnect is counted");
     }
 
@@ -76,8 +70,7 @@ namespace
         live.awaiting_decode_since = 1000;
         // Seed the stderr level first, so the second tick can observe "no new chatter".
         p.step(live, 1000);
-        check(p.step(live, 6000) == RecoveryAction::RestartDecoder,
-              "a mute decoder is restarted after the stall window");
+        check(p.step(live, 6000) == RecoveryAction::RestartDecoder, "a mute decoder is restarted after the stall window");
         check(p.decoderRestarts() == 1, "the restart is counted");
     }
 
@@ -93,8 +86,7 @@ namespace
 
         live.last_datagram = 6000;
         live.decoder_stderr_bytes = 250; // new chatter since the previous tick
-        check(p.step(live, 6000) == RecoveryAction::None,
-              "a decoder still emitting stderr is not restarted");
+        check(p.step(live, 6000) == RecoveryAction::None, "a decoder still emitting stderr is not restarted");
     }
 
     // (7) Nothing outstanding means nothing to wait for, so no stall regardless of
@@ -104,8 +96,7 @@ namespace
         VideoRecoveryPolicy p = make_policy();
         VideoLiveness live = healthy(60000);
         p.step(healthy(0), 0);
-        check(p.step(live, 60000) == RecoveryAction::None,
-              "an idle decoder with no pending access unit is not restarted");
+        check(p.step(live, 60000) == RecoveryAction::None, "an idle decoder with no pending access unit is not restarted");
     }
 
     // (8) UDP silence outranks a decoder stall: when the pipe is dry the decoder is
@@ -119,8 +110,7 @@ namespace
         live.awaiting_decode_since = 0;
         p.step(live, 0);
         // 5000ms 同时越过两个阈值,又不触发跳变保护(那需要 10 倍静默窗口)。
-        check(p.step(live, 5000) == RecoveryAction::ReconnectUdp,
-              "both conditions true yields ReconnectUdp");
+        check(p.step(live, 5000) == RecoveryAction::ReconnectUdp, "both conditions true yields ReconnectUdp");
         check(p.decoderRestarts() == 0, "no decoder restart when the pipe is dry");
     }
 
@@ -155,8 +145,7 @@ namespace
         VideoRecoveryPolicy p = make_policy();
         check(!p.cooldownUntil().has_value(), "no cooldown before any action");
         p.step(healthy(0), 1000);
-        check(p.cooldownUntil().has_value() && *p.cooldownUntil() == 1000 + kCooldown,
-              "cooldown window ends one interval after the action");
+        check(p.cooldownUntil().has_value() && *p.cooldownUntil() == 1000 + kCooldown, "cooldown window ends one interval after the action");
     }
 
     // (12) A backward clock must not satisfy a silence window. Same hazard the other
@@ -178,11 +167,9 @@ namespace
         VideoRecoveryPolicy p = make_policy();
         VideoLiveness live = healthy(0);
         p.step(live, 0);
-        check(p.step(live, 600000) == RecoveryAction::None,
-              "the first tick after a long pause takes no action");
+        check(p.step(live, 600000) == RecoveryAction::None, "the first tick after a long pause takes no action");
         // The link really is dead, so the NEXT tick, measured over observed time, acts.
-        check(p.step(live, 601000) == RecoveryAction::ReconnectUdp,
-              "a genuinely dead link is still caught on the following tick");
+        check(p.step(live, 601000) == RecoveryAction::ReconnectUdp, "a genuinely dead link is still caught on the following tick");
     }
 
     // (14) Recovery path: the link comes back and the policy goes quiet again rather
@@ -191,8 +178,7 @@ namespace
     {
         VideoRecoveryPolicy p = make_policy();
         check(p.step(healthy(0), 1000) == RecoveryAction::ReconnectUdp, "reconnect on silence");
-        check(p.step(healthy(4000), 4000) == RecoveryAction::None,
-              "a restored link needs no further action");
+        check(p.step(healthy(4000), 4000) == RecoveryAction::None, "a restored link needs no further action");
         check(p.reconnects() == 1, "no extra action counted after recovery");
     }
 

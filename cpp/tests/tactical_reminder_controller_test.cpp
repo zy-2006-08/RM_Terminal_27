@@ -28,10 +28,7 @@ namespace
         QString unavailableReason() const override { return reason_; }
         QString voice() const override { return voice_; }
 
-        QStringList availableVoices() const override
-        {
-            return {QStringLiteral("FakeVoice"), QStringLiteral("OtherVoice")};
-        }
+        QStringList availableVoices() const override { return {QStringLiteral("FakeVoice"), QStringLiteral("OtherVoice")}; }
 
         // 照真机行为建模:列表外的声音一律拒绝并保留原设置。`refuse_setter` 模拟一个
         // 连列表内声音都切不动的后端 —— 那种失败必须能被上层看见。
@@ -132,11 +129,7 @@ namespace
         int rate_ = kDefaultReminderRateWpm;
     };
 
-    template <class T>
-    Field<T> field(T value, MonotonicMs time)
-    {
-        return {value, time, Quality::Valid, Freshness::Fresh};
-    }
+    template <class T> Field<T> field(T value, MonotonicMs time) { return {value, time, Quality::Valid, Freshness::Fresh}; }
 
     ReminderInputs sample(MonotonicMs time, int seconds, unsigned stage = 4)
     {
@@ -158,14 +151,8 @@ namespace
 
     struct Rig
     {
-        explicit Rig(const QString& root, int freshness = 2200)
-            : backend(new FakeBackend),
-              controller(std::make_unique<ReminderRepository>(QDir(root).filePath(QStringLiteral("cfg"))),
-                         backend, freshness, [this]
-                         { return backend->now; })
-        {
-            cache = QDir(root).filePath(QStringLiteral("cache"));
-        }
+        explicit Rig(const QString& root, int freshness = 2200) : backend(new FakeBackend), controller(std::make_unique<ReminderRepository>(QDir(root).filePath(QStringLiteral("cfg"))), backend, freshness, [this] { return backend->now;
+                                                                  }) { cache = QDir(root).filePath(QStringLiteral("cache")); }
         ~Rig() { delete backend; }
         FakeBackend* backend;
         ReminderController controller;
@@ -176,14 +163,12 @@ namespace
     {
         Rig rig(root);
         check(rig.controller.start(rig.cache).isEmpty(), "clean start reports no error");
-        check(rig.controller.uiState().audio == AudioReadiness::Idle,
-              "empty configuration does not claim audio is ready");
+        check(rig.controller.uiState().audio == AudioReadiness::Idle, "empty configuration does not claim audio is ready");
 
         QString error;
         check(rig.controller.save(config(), &error), "prematch save succeeds");
         check(rig.backend->synth_calls == 2, "saving prepares offline audio for both reminders");
-        check(rig.controller.uiState().audio == AudioReadiness::Ready,
-              "audio becomes ready only after every synthesis finishes");
+        check(rig.controller.uiState().audio == AudioReadiness::Ready, "audio becomes ready only after every synthesis finishes");
         check(rig.controller.uiState().enabled_count == 2, "entry shows the enabled count");
 
         rig.controller.observe(sample(0, 61), 0);
@@ -197,8 +182,7 @@ namespace
         rig.controller.observe(sample(1099, 59), 1099);
         check(rig.backend->played.size() == 1, "repeat is still withheld before the gap elapses");
         rig.controller.observe(sample(1100, 59), 1100);
-        check(rig.backend->played.size() == 2 && rig.backend->played[0] == rig.backend->played[1],
-              "second pass plays the same audio file exactly once");
+        check(rig.backend->played.size() == 2 && rig.backend->played[0] == rig.backend->played[1], "second pass plays the same audio file exactly once");
         rig.backend->complete(true, 1100);
         rig.controller.observe(sample(3000, 59), 3000);
         check(rig.backend->played.size() == 2, "no third pass ever plays");
@@ -217,8 +201,7 @@ namespace
 
         rig.controller.observe(sample(200, 0, 5), 200);
         check(!rig.controller.uiState().settings_locked, "settlement unlocks the settings again");
-        check(rig.backend->played.size() == 1,
-              "the pending second pass is dropped when the match ends, never played into the next one");
+        check(rig.backend->played.size() == 1, "the pending second pass is dropped when the match ends, never played into the next one");
 
         rig.controller.observe(sample(300, 61), 300);
         rig.controller.observe(sample(400, 59), 400);
@@ -236,10 +219,8 @@ namespace
         lost.connected = false;
         rig.controller.observe(lost, 100);
         rig.controller.observe(sample(200, 50), 200);
-        check(rig.backend->played.empty(),
-              "a reminder missed while disconnected is never played late");
-        check(rig.controller.uiState().status == ReminderStatus::Suspended,
-              "the entry reports the suspended state instead of pretending to be armed");
+        check(rig.backend->played.empty(), "a reminder missed while disconnected is never played late");
+        check(rig.controller.uiState().status == ReminderStatus::Suspended, "the entry reports the suspended state instead of pretending to be armed");
     }
 
     void match_readonly(const QString& root)
@@ -250,10 +231,8 @@ namespace
         rig.controller.save(config(), &error);
         rig.controller.observe(sample(0, 61), 0);
 
-        check(!rig.controller.save(config(), &error) && !error.isEmpty(),
-              "saving during a match is refused with a reason");
-        check(!rig.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error),
-              "previewing during a match is refused");
+        check(!rig.controller.save(config(), &error) && !error.isEmpty(), "saving during a match is refused with a reason");
+        check(!rig.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error), "previewing during a match is refused");
 
         rig.controller.observe(sample(100, 59), 100);
         check(rig.backend->played.size() == 1, "playback is running before the switch is closed");
@@ -261,8 +240,7 @@ namespace
         rig.controller.disableMaster();
         check(rig.backend->stops > stops, "closing the master switch stops audio immediately");
 
-        check(!rig.controller.uiState().master_enabled,
-              "the entry shows the switch as closed immediately, before the config can be rewritten");
+        check(!rig.controller.uiState().master_enabled, "the entry shows the switch as closed immediately, before the config can be rewritten");
 
         // 快照仍然带着 master_enabled=true:调用方并不知道操作手按过关闭。控制器必须
         // 自己压住它,否则下一个快照就会把提醒重新打开。
@@ -282,13 +260,10 @@ namespace
         }
         Rig second(root);
         check(second.controller.start(second.cache).isEmpty(), "second process starts clean");
-        check(second.controller.config().reminders.size() == 2,
-              "configuration survives a process restart");
+        check(second.controller.config().reminders.size() == 2, "configuration survives a process restart");
         check(second.controller.uiState().master_enabled, "master switch state survives a restart");
-        check(second.backend->synth_calls == 0,
-              "cached audio is reused across restarts, so nothing is resynthesised");
-        check(second.controller.uiState().audio == AudioReadiness::Ready,
-              "cache hits report ready without any synthesis");
+        check(second.backend->synth_calls == 0, "cached audio is reused across restarts, so nothing is resynthesised");
+        check(second.controller.uiState().audio == AudioReadiness::Ready, "cache hits report ready without any synthesis");
     }
 
     void disable_persists(const QString& root)
@@ -303,8 +278,7 @@ namespace
         }
         Rig second(root);
         second.controller.start(second.cache);
-        check(!second.controller.uiState().master_enabled,
-              "the master switch closed during a match stays closed after a restart");
+        check(!second.controller.uiState().master_enabled, "the master switch closed during a match stays closed after a restart");
     }
 
     void audio_failures(const QString& root)
@@ -314,8 +288,7 @@ namespace
         rig.controller.start(rig.cache);
         QString error;
         check(rig.controller.save(config(), &error), "save succeeds even when synthesis will fail");
-        check(rig.controller.uiState().audio == AudioReadiness::Failed,
-              "synthesis failure is visible, never reported as ready");
+        check(rig.controller.uiState().audio == AudioReadiness::Failed, "synthesis failure is visible, never reported as ready");
         check(!rig.controller.uiState().message.isEmpty(), "the failure carries a message");
 
         rig.controller.observe(sample(0, 61), 0);
@@ -325,12 +298,9 @@ namespace
         Rig missing(root + QStringLiteral("-unavailable"));
         missing.backend->makeUnavailable(QStringLiteral("此平台没有中文离线语音"));
         missing.controller.start(missing.cache);
-        check(missing.controller.uiState().audio == AudioReadiness::Unavailable,
-              "a platform without a speech backend reports unavailable");
-        check(missing.controller.uiState().message.contains(QStringLiteral("语音")),
-              "the unavailable reason reaches the entry");
-        check(!missing.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error),
-              "preview is refused when no backend exists");
+        check(missing.controller.uiState().audio == AudioReadiness::Unavailable, "a platform without a speech backend reports unavailable");
+        check(missing.controller.uiState().message.contains(QStringLiteral("语音")), "the unavailable reason reaches the entry");
+        check(!missing.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error), "preview is refused when no backend exists");
     }
 
     void corrupt_config(const QString& root)
@@ -357,8 +327,7 @@ namespace
         rig.controller.start(rig.cache);
         QString error;
         rig.controller.save(config(), &error);
-        check(rig.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error),
-              "prematch preview plays");
+        check(rig.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error), "prematch preview plays");
         const auto stops = rig.backend->stops;
         rig.controller.observe(sample(0, 61), 0);
         check(rig.backend->stops > stops, "match start cancels an in-flight preview");
@@ -376,20 +345,16 @@ namespace
 
         const auto mapped = reminder_inputs(snapshot, true);
         check(mapped.connected, "link state comes from the caller, not from the snapshot");
-        check(mapped.stage.value == 4u && mapped.countdown.value == 59 && mapped.paused.value == false,
-              "stage, countdown and pause values are mapped from the game fields");
-        check(mapped.stage.quality == Quality::Valid && mapped.stage.freshness == Freshness::Fresh && mapped.stage.last_valid == 500,
-              "field metadata is carried through, not flattened to the bare value");
+        check(mapped.stage.value == 4u && mapped.countdown.value == 59 && mapped.paused.value == false, "stage, countdown and pause values are mapped from the game fields");
+        check(mapped.stage.quality == Quality::Valid && mapped.stage.freshness == Freshness::Fresh && mapped.stage.last_valid == 500, "field metadata is carried through, not flattened to the bare value");
 
         const auto lost = reminder_inputs(snapshot, false);
         check(!lost.connected, "a disconnected link maps to connected=false");
 
         Snapshot empty;
         const auto missing = reminder_inputs(empty, true);
-        check(missing.countdown.quality == Quality::Missing && missing.countdown.freshness == Freshness::NeverReceived,
-              "a never-received countdown stays distinguishable from a stale one");
-        check(missing.audio.state == AudioReadiness::Idle,
-              "audio readiness is left for the controller to fill in, never guessed by the mapping");
+        check(missing.countdown.quality == Quality::Missing && missing.countdown.freshness == Freshness::NeverReceived, "a never-received countdown stays distinguishable from a stale one");
+        check(missing.audio.state == AudioReadiness::Idle, "audio readiness is left for the controller to fill in, never guessed by the mapping");
     }
 
     // 已保存的声音和语速必须在重启后真的回到后端。只落盘不重放等于每局开赛都用
@@ -407,11 +372,9 @@ namespace
         }
         Rig second(root);
         second.controller.start(second.cache);
-        check(second.backend->voice() == QStringLiteral("OtherVoice"),
-              "the saved voice is reapplied to the backend at startup, not left at the default");
+        check(second.backend->voice() == QStringLiteral("OtherVoice"), "the saved voice is reapplied to the backend at startup, not left at the default");
         check(second.backend->rate() == 250, "the saved rate is reapplied at startup too");
-        check(second.backend->synth_calls == 0,
-              "the cache key matches what the previous run wrote, so nothing is resynthesised");
+        check(second.backend->synth_calls == 0, "the cache key matches what the previous run wrote, so nothing is resynthesised");
     }
 
     // 落盘失败后,后端必须退回原设置。不退回会让界面报「保存失败」而本局播报已经
@@ -428,8 +391,7 @@ namespace
         // 仓库会拒绝空文本,于是落盘失败发生在后端已经被切换之后 —— 正是需要回滚的时刻。
         rejected.reminders[0].text = "";
         check(!rig.controller.save(rejected, &error), "a configuration the repository rejects fails");
-        check(rig.backend->voice() == QStringLiteral("FakeVoice"),
-              "the backend is rolled back to the voice that is actually on disk");
+        check(rig.backend->voice() == QStringLiteral("FakeVoice"), "the backend is rolled back to the voice that is actually on disk");
     }
 
     // 只改语速也必须真的落到后端。切不动时必须报错而不是静默成功:缓存键会按操作手
@@ -449,8 +411,7 @@ namespace
         stubborn.backend->refuse_setter = true;
         auto again = config();
         again.rate_wpm = 300;
-        check(!stubborn.controller.save(again, &error),
-              "a backend that cannot apply the rate makes the save fail instead of reporting success");
+        check(!stubborn.controller.save(again, &error), "a backend that cannot apply the rate makes the save fail instead of reporting success");
         check(!error.isEmpty(), "the refusal explains itself");
     }
 
@@ -464,24 +425,18 @@ namespace
         check(rig.controller.save(config(), &error), "a baseline configuration is saved");
         const auto after_save = rig.backend->synth_calls;
 
-        check(rig.controller.preview(config().reminders[0], QStringLiteral("OtherVoice"), 300, &error),
-              "a draft voice and rate can be auditioned before saving");
-        check(rig.backend->synth_calls == after_save + 1,
-              "the draft is synthesised to its own file rather than served from the official cache");
-        check(rig.backend->synthesized.back() == QStringLiteral("收缩防线"),
-              "what gets auditioned is the selected reminder");
-        check(rig.backend->played.size() == 1 && rig.backend->played.back().contains(QStringLiteral("preview-")),
-              "the audition plays its own file, so the official cache is left untouched");
+        check(rig.controller.preview(config().reminders[0], QStringLiteral("OtherVoice"), 300, &error), "a draft voice and rate can be auditioned before saving");
+        check(rig.backend->synth_calls == after_save + 1, "the draft is synthesised to its own file rather than served from the official cache");
+        check(rig.backend->synthesized.back() == QStringLiteral("收缩防线"), "what gets auditioned is the selected reminder");
+        check(rig.backend->played.size() == 1 && rig.backend->played.back().contains(QStringLiteral("preview-")), "the audition plays its own file, so the official cache is left untouched");
         const auto after_preview = rig.backend->synth_calls;
 
         // 试听结束后到点播报:必须播已保存身份那份缓存,且不需要重新合成。会重新合成
         // 就说明草稿的声音渗进了正式缓存键。
         rig.controller.observe(sample(0, 61), 0);
         rig.controller.observe(sample(100, 59), 100);
-        check(rig.backend->synth_calls == after_preview,
-              "the saved cache identity survived the audition, so nothing is resynthesised");
-        check(rig.backend->played.size() == 2 && !rig.backend->played.back().contains(QStringLiteral("preview-")),
-              "what plays for the match is the official cached audio, never the draft preview file");
+        check(rig.backend->synth_calls == after_preview, "the saved cache identity survived the audition, so nothing is resynthesised");
+        check(rig.backend->played.size() == 2 && !rig.backend->played.back().contains(QStringLiteral("preview-")), "what plays for the match is the official cached audio, never the draft preview file");
     }
 
     // 正式音频还在合成时不受理试听:后端只有一个 say 槽位,试听会杀掉在途的合成,
@@ -494,16 +449,13 @@ namespace
 
         QString error;
         check(rig.controller.save(config(), &error), "the save starts preparing audio");
-        check(rig.controller.uiState().audio == AudioReadiness::Preparing,
-              "preparation is genuinely in flight");
-        check(!rig.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error),
-              "an audition is refused while official audio is still being synthesised");
+        check(rig.controller.uiState().audio == AudioReadiness::Preparing, "preparation is genuinely in flight");
+        check(!rig.controller.preview(config().reminders[0], {}, kDefaultReminderRateWpm, &error), "an audition is refused while official audio is still being synthesised");
         check(!error.isEmpty(), "the refusal tells the operator to wait");
 
         rig.backend->defer_synth = false;
         rig.backend->releaseSynth();
-        check(rig.controller.uiState().audio != AudioReadiness::Preparing,
-              "preparation continues normally once the in-flight job completes");
+        check(rig.controller.uiState().audio != AudioReadiness::Preparing, "preparation continues normally once the in-flight job completes");
     }
 
     // 磁盘上的声音在这台机器上不存在(换机器、声音被删)时,启动必须报错并且**不**用
@@ -520,8 +472,7 @@ namespace
             check(rig.controller.save(ok, &error), "a valid voice is saved first");
         }
         // 直接改磁盘:模拟这台机器上没有那个声音的情形。
-        const auto path = QDir(QDir(root).filePath(QStringLiteral("cfg")))
-                              .filePath(QStringLiteral("tactical_reminders.json"));
+        const auto path = QDir(QDir(root).filePath(QStringLiteral("cfg"))).filePath(QStringLiteral("tactical_reminders.json"));
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly))
             throw std::runtime_error("cannot read config");
@@ -536,10 +487,8 @@ namespace
         Rig second(root);
         const auto error = second.controller.start(second.cache);
         check(!error.isEmpty(), "a saved voice that this machine cannot use is reported at startup");
-        check(second.controller.uiState().audio == AudioReadiness::Failed,
-              "audio reports failed rather than pretending to be ready");
-        check(second.backend->synth_calls == 0,
-              "nothing is synthesised, so no wrong-voice file is written under the saved identity");
+        check(second.controller.uiState().audio == AudioReadiness::Failed, "audio reports failed rather than pretending to be ready");
+        check(second.backend->synth_calls == 0, "nothing is synthesised, so no wrong-voice file is written under the saved identity");
         check(!second.controller.uiState().message.isEmpty(), "the operator gets a message");
     }
 
@@ -555,8 +504,7 @@ namespace
         edited.reminders[0].text = "改写后的战术";
         check(rig.controller.save(edited, &error), "editing text saves");
         check(rig.backend->synth_calls > first, "changed text is resynthesised, not served from cache");
-        check(rig.backend->synthesized.back() == QStringLiteral("改写后的战术"),
-              "the newly synthesised text is the edited one");
+        check(rig.backend->synthesized.back() == QStringLiteral("改写后的战术"), "the newly synthesised text is the edited one");
     }
 } // namespace
 
@@ -569,29 +517,24 @@ void alerts_share_the_speaker(const QString& root)
     QString error;
     rig.controller.save(config(), &error);
     QStringList due;
-    QObject::connect(&rig.controller, &ReminderController::reminderDue,
-                     [&due](const QString& text)
-                     { due << text; });
+    QObject::connect(&rig.controller, &ReminderController::reminderDue, [&due](const QString& text) { due << text;
+    });
     rig.controller.observe(sample(0, 61), 0);
 
     rig.controller.announce(QStringLiteral("/alerts/one"));
-    check(rig.backend->played.size() == 1 && rig.backend->played[0] == QStringLiteral("/alerts/one"),
-          "an alert plays at once on an idle speaker");
+    check(rig.backend->played.size() == 1 && rig.backend->played[0] == QStringLiteral("/alerts/one"), "an alert plays at once on an idle speaker");
     rig.controller.observe(sample(100, 59), 100);
     check(due == QStringList{QStringLiteral("收缩防线")}, "the due reminder is signalled for a banner");
     check(rig.backend->played.size() == 1, "the reminder waits for the alert to finish");
     rig.backend->complete(true, 200);
-    check(rig.backend->played.size() == 2 && rig.backend->played[1] != QStringLiteral("/alerts/one"),
-          "the reminder's first pass follows the alert");
+    check(rig.backend->played.size() == 2 && rig.backend->played[1] != QStringLiteral("/alerts/one"), "the reminder's first pass follows the alert");
     rig.controller.announce(QStringLiteral("/alerts/two"));
     check(rig.backend->played.size() == 2, "an alert never cuts a reminder off mid-sentence");
     rig.backend->complete(true, 300);
-    check(rig.backend->played.size() == 3 && rig.backend->played[2] == QStringLiteral("/alerts/two"),
-          "a queued alert goes before the reminder's second pass");
+    check(rig.backend->played.size() == 3 && rig.backend->played[2] == QStringLiteral("/alerts/two"), "a queued alert goes before the reminder's second pass");
     rig.backend->complete(true, 400);
     rig.controller.tick(1300);
-    check(rig.backend->played.size() == 4 && rig.backend->played[3] == rig.backend->played[1],
-          "the second pass still plays after the alert");
+    check(rig.backend->played.size() == 4 && rig.backend->played[3] == rig.backend->played[1], "the second pass still plays after the alert");
 
     // 关总开关会停掉正在播的事件提醒,之后的事件提醒不能被一个已经作废的令牌堵住。
     rig.backend->complete(true, 1400);
@@ -599,21 +542,18 @@ void alerts_share_the_speaker(const QString& root)
     check(rig.backend->played.back() == QStringLiteral("/alerts/three"), "the third alert is playing");
     rig.controller.disableMaster();
     rig.controller.announce(QStringLiteral("/alerts/four"));
-    check(rig.backend->played.back() == QStringLiteral("/alerts/four"),
-          "after a stop the next alert still gets the speaker");
+    check(rig.backend->played.back() == QStringLiteral("/alerts/four"), "after a stop the next alert still gets the speaker");
 
     Rig silent(root + QStringLiteral("-silent"));
     silent.backend->makeUnavailable(QStringLiteral("没装离线语音"));
     silent.controller.start(silent.cache);
     silent.controller.save(config(), &error);
     QStringList silent_due;
-    QObject::connect(&silent.controller, &ReminderController::reminderDue,
-                     [&silent_due](const QString& text)
-                     { silent_due << text; });
+    QObject::connect(&silent.controller, &ReminderController::reminderDue, [&silent_due](const QString& text) { silent_due << text;
+    });
     silent.controller.observe(sample(0, 61), 0);
     silent.controller.observe(sample(100, 59), 100);
-    check(silent_due == QStringList{QStringLiteral("收缩防线")},
-          "without voice a due reminder is still signalled");
+    check(silent_due == QStringList{QStringLiteral("收缩防线")}, "without voice a due reminder is still signalled");
     check(silent.backend->played.empty(), "and nothing tries to play");
 }
 
@@ -625,8 +565,8 @@ int main(int argc, char** argv)
         QTemporaryDir dir;
         if (!dir.isValid())
             throw std::runtime_error("cannot create temp dir");
-        const auto at = [&](const char* name)
-        { return QDir(dir.path()).filePath(QString::fromLatin1(name)); };
+        const auto at = [&](const char* name) { return QDir(dir.path()).filePath(QString::fromLatin1(name));
+        };
         end_to_end(at("e2e"));
         next_match(at("next"));
         disconnect_no_catchup(at("gap"));

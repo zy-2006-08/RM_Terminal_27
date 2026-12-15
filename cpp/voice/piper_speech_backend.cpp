@@ -22,13 +22,9 @@ namespace rm_terminal
 
     } // namespace
 
-    PiperSpeechBackend::PiperSpeechBackend(const QString& install_dir, const QString& script,
-                                           QObject* parent)
-        : SpeechBackend(parent), script_(script), rate_wpm_(kDefaultReminderRateWpm)
+    PiperSpeechBackend::PiperSpeechBackend(const QString& install_dir, const QString& script, QObject* parent) : SpeechBackend(parent), script_(script), rate_wpm_(kDefaultReminderRateWpm)
     {
-        const QString dir = install_dir.isEmpty()
-                                ? QDir::home().filePath(QStringLiteral(".local/share/rm_terminal/tts"))
-                                : install_dir;
+        const QString dir = install_dir.isEmpty() ? QDir::home().filePath(QStringLiteral(".local/share/rm_terminal/tts")) : install_dir;
         python_ = QDir(dir).filePath(QStringLiteral("venv/bin/python"));
         model_ = QDir(dir).filePath(QStringLiteral("voices/zh_CN-chaowen-medium.onnx"));
         for (const auto* candidate : {"pw-play", "paplay", "aplay"})
@@ -46,16 +42,17 @@ namespace rm_terminal
 
         synth_watchdog_.setSingleShot(true);
         play_watchdog_.setSingleShot(true);
-        QObject::connect(&synth_watchdog_, &QTimer::timeout, this, [this]
-                         {
-        discard(synth_);
-        finishSynthesis(false, QStringLiteral("语音合成超过 %1 秒未完成，已放弃")
-                                   .arg(kSynthesizeTimeoutMs / 1000)); });
-        QObject::connect(&play_watchdog_, &QTimer::timeout, this, [this]
-                         {
-        discard(play_);
-        finishPlayback(false, QStringLiteral("播放超过 %1 秒未完成，已放弃")
-                                  .arg(kPlaybackTimeoutMs / 1000)); });
+        QObject::connect(&synth_watchdog_, &QTimer::timeout, this, [this] {
+                             discard(synth_);
+                             finishSynthesis(
+                                 false,
+                                 QStringLiteral("语音合成超过 %1 秒未完成，已放弃").arg(kSynthesizeTimeoutMs / 1000));
+        });
+        QObject::connect(&play_watchdog_, &QTimer::timeout, this, [this] {
+                             discard(play_);
+                             finishPlayback(
+                                 false, QStringLiteral("播放超过 %1 秒未完成，已放弃").arg(kPlaybackTimeoutMs / 1000));
+        });
     }
 
     PiperSpeechBackend::~PiperSpeechBackend()
@@ -128,25 +125,17 @@ namespace rm_terminal
             return;
         }
         synth_ = new QProcess(this);
-        QObject::connect(synth_, &QProcess::finished, this,
-                         [this](int code, QProcess::ExitStatus status)
-                         {
-                             const bool ok = status == QProcess::NormalExit && code == 0;
-                             const QString detail = ok ? QString()
-                                                       : QString::fromUtf8(synth_->readAllStandardError())
-                                                             .trimmed()
-                                                             .section(QLatin1Char('\n'), -1);
-                             finishSynthesis(ok, ok ? QString()
-                                                    : QStringLiteral("语音合成失败（%1）%2")
-                                                          .arg(code)
-                                                          .arg(detail));
-                         });
-        QObject::connect(synth_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError)
-                         { finishSynthesis(false, QStringLiteral("语音合成启动失败：%1").arg(synth_->errorString())); });
+        QObject::connect(synth_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+                const bool ok = status == QProcess::NormalExit && code == 0;
+                const QString detail =
+                    ok ? QString()
+                       : QString::fromUtf8(synth_->readAllStandardError()).trimmed().section(QLatin1Char('\n'), -1);
+                finishSynthesis(ok, ok ? QString() : QStringLiteral("语音合成失败（%1）%2").arg(code).arg(detail));
+        });
+        QObject::connect(synth_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) { finishSynthesis(false, QStringLiteral("语音合成启动失败：%1").arg(synth_->errorString()));
+        });
         synth_watchdog_.start(kSynthesizeTimeoutMs);
-        synth_->start(python_, {script_, QStringLiteral("--model"), model_, QStringLiteral("--output"),
-                                path, QStringLiteral("--length-scale"), lengthScale(),
-                                QStringLiteral("--"), text});
+        synth_->start(python_, {script_, QStringLiteral("--model"), model_, QStringLiteral("--output"), path, QStringLiteral("--length-scale"), lengthScale(), QStringLiteral("--"), text});
     }
 
     void PiperSpeechBackend::play(const QString& path, quint64 token)
@@ -164,15 +153,12 @@ namespace rm_terminal
             return;
         }
         play_ = new QProcess(this);
-        QObject::connect(play_, &QProcess::finished, this,
-                         [this](int code, QProcess::ExitStatus status)
-                         {
+        QObject::connect(play_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
                              const bool ok = status == QProcess::NormalExit && code == 0;
-                             finishPlayback(ok, ok ? QString()
-                                                   : QStringLiteral("播放退出码 %1").arg(code));
-                         });
-        QObject::connect(play_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError)
-                         { finishPlayback(false, QStringLiteral("播放启动失败：%1").arg(play_->errorString())); });
+                             finishPlayback(ok, ok ? QString() : QStringLiteral("播放退出码 %1").arg(code));
+        });
+        QObject::connect(play_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) { finishPlayback(false, QStringLiteral("播放启动失败：%1").arg(play_->errorString()));
+        });
         play_watchdog_.start(kPlaybackTimeoutMs);
         play_->start(player_, player_arguments(player_, path, volume_));
     }

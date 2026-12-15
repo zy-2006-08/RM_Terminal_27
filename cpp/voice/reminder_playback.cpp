@@ -20,10 +20,7 @@ namespace rm_terminal
         return (QString::fromLatin1(hash.result().toHex()) + QStringLiteral(".aiff")).toStdString();
     }
 
-    void ReminderPlayback::enqueue(const ReminderItem& item, const std::string& path)
-    {
-        queue_.push_back({item.id, path, 1});
-    }
+    void ReminderPlayback::enqueue(const ReminderItem& item, const std::string& path) { queue_.push_back({item.id, path, 1}); }
 
     std::optional<PlayCommand> ReminderPlayback::tick(MonotonicMs now, bool allow)
     {

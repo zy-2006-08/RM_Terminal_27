@@ -24,16 +24,14 @@ namespace rm_terminal
         constexpr std::uint32_t kWinnerRed = 1;
         constexpr std::uint32_t kWinnerBlue = 2;
 
-        template <class T>
-        std::optional<T> valid(const Field<T>& field)
+        template <class T> std::optional<T> valid(const Field<T>& field)
         {
             if (field.quality != Quality::Valid)
                 return std::nullopt;
             return field.value;
         }
 
-        template <class T>
-        std::optional<std::int64_t> valid_int(const Field<T>& field)
+        template <class T> std::optional<std::int64_t> valid_int(const Field<T>& field)
         {
             const std::optional<T> value = valid(field);
             if (!value)
@@ -103,8 +101,8 @@ namespace rm_terminal
                 entry.max_hp = valid(robot.max_hp);
                 out.push_back(entry);
             }
-            std::sort(out.begin(), out.end(), [](const SettlementRobot& a, const SettlementRobot& b)
-                      { return a.number < b.number; });
+            std::sort(out.begin(), out.end(), [](const SettlementRobot& a, const SettlementRobot& b) { return a.number < b.number;
+            });
             return out;
         }
 
@@ -162,8 +160,7 @@ namespace rm_terminal
         case GameResult::BlueWin: return QStringLiteral("blue_win_zh");
         case GameResult::Terminated: return QStringLiteral("abnormal_termination_zh");
         case GameResult::Draw:
-        case GameResult::None:
-            return QString();
+        case GameResult::None: return QString();
         }
         return QString();
     }
@@ -179,12 +176,7 @@ namespace rm_terminal
         // 不是可选项而是主路径。
         const QString app_dir = QCoreApplication::applicationDirPath();
         const QStringList candidates{
-            QStringLiteral(":/images/resultpanel/") + subdir,
-            app_dir + QStringLiteral("/resources/images/resultpanel/") + subdir,
-            app_dir + QStringLiteral("/../resources/images/resultpanel/") + subdir,
-            app_dir + QStringLiteral("/../../resources/images/resultpanel/") + subdir,
-            app_dir + QStringLiteral("/../../../resources/images/resultpanel/") + subdir,
-            QDir::currentPath() + QStringLiteral("/resources/images/resultpanel/") + subdir,
+            QStringLiteral(":/images/resultpanel/") + subdir, app_dir + QStringLiteral("/resources/images/resultpanel/") + subdir, app_dir + QStringLiteral("/../resources/images/resultpanel/") + subdir, app_dir + QStringLiteral("/../../resources/images/resultpanel/") + subdir, app_dir + QStringLiteral("/../../../resources/images/resultpanel/") + subdir, QDir::currentPath() + QStringLiteral("/resources/images/resultpanel/") + subdir,
         };
 
         QDir dir;
@@ -209,25 +201,19 @@ namespace rm_terminal
         // 按文件名里的序号排,而不是按字典序:字典序会把 (100) 排到 (2) 前面,
         // 动画会从中段开始播。
         static const QRegularExpression number(QStringLiteral("(\\d+)"));
-        const auto frame_number = [](const QString& name)
-        {
+        const auto frame_number = [](const QString& name) {
             const QRegularExpressionMatch match = number.match(name);
             return match.hasMatch() ? match.captured(1).toInt() : 0;
         };
-        std::sort(files.begin(), files.end(),
-                  [&frame_number](const QFileInfo& a, const QFileInfo& b)
-                  {
-                      return frame_number(a.fileName()) < frame_number(b.fileName());
-                  });
+        std::sort(files.begin(), files.end(), [&frame_number](const QFileInfo& a, const QFileInfo& b) { return frame_number(a.fileName()) < frame_number(b.fileName());
+        });
 
         QStringList urls;
         urls.reserve(files.size());
         for (const QFileInfo& file : files)
         {
             const QString path = file.filePath();
-            urls.append(path.startsWith(QLatin1Char(':'))
-                            ? QStringLiteral("qrc") + path
-                            : QUrl::fromLocalFile(file.absoluteFilePath()).toString());
+            urls.append(path.startsWith(QLatin1Char(':')) ? QStringLiteral("qrc") + path : QUrl::fromLocalFile(file.absoluteFilePath()).toString());
         }
         return urls;
     }
@@ -240,8 +226,7 @@ namespace rm_terminal
         case GameResult::BlueWin: return QStringLiteral("蓝方胜利");
         case GameResult::Draw: return QStringLiteral("平局");
         case GameResult::Terminated: return QStringLiteral("比赛终止");
-        case GameResult::None:
-            return QString();
+        case GameResult::None: return QString();
         }
         return QString();
     }
@@ -254,8 +239,7 @@ namespace rm_terminal
         case GameResult::BlueWin: return QStringLiteral("blue");
         case GameResult::Draw: return QStringLiteral("draw");
         case GameResult::Terminated:
-        case GameResult::None:
-            return QString();
+        case GameResult::None: return QString();
         }
         return QString();
     }
@@ -297,8 +281,7 @@ namespace rm_terminal
             if (result != GameResult::Draw)
                 return QString();
             return QStringLiteral("比赛时间到，双方各项条件均持平");
-        case 6:
-            return QStringLiteral("比赛异常终止");
+        case 6: return QStringLiteral("比赛异常终止");
         case 7:
             if (result == GameResult::Draw)
                 return QStringLiteral("主裁判定为平局");
@@ -321,10 +304,7 @@ namespace rm_terminal
         model.red_score = valid(g.red_score);
         model.blue_score = valid(g.blue_score);
 
-        const auto row = [](QString label, std::optional<std::int64_t> red,
-                            std::optional<std::int64_t> blue, std::int64_t scale,
-                            QString icon = QString())
-        {
+        const auto row = [](QString label, std::optional<std::int64_t> red, std::optional<std::int64_t> blue, std::int64_t scale, QString icon = QString()) {
             SettlementRow out;
             out.label = std::move(label);
             out.red = red;
@@ -336,17 +316,12 @@ namespace rm_terminal
 
         // 量程取双方上限里的大值,两侧的条才同标尺;上限缺失时传 0,让 QML 按两侧
         // 较大值自己定标 —— 否则一侧缺上限会把两根条画成不同比例。
-        const std::int64_t base_scale =
-            std::max(valid_int(g.red_base_max_hp).value_or(0), valid_int(g.blue_base_max_hp).value_or(0));
-        const std::int64_t outpost_scale = std::max(valid_int(g.red_outpost_max_hp).value_or(0),
-                                                    valid_int(g.blue_outpost_max_hp).value_or(0));
+        const std::int64_t base_scale = std::max(valid_int(g.red_base_max_hp).value_or(0), valid_int(g.blue_base_max_hp).value_or(0));
+        const std::int64_t outpost_scale = std::max(valid_int(g.red_outpost_max_hp).value_or(0), valid_int(g.blue_outpost_max_hp).value_or(0));
 
-        model.rows.push_back(row(QStringLiteral("基地血量"), valid_int(g.red_base_hp),
-                                 valid_int(g.blue_base_hp), base_scale));
-        model.rows.push_back(row(QStringLiteral("前哨站血量"), valid_int(g.red_outpost_hp),
-                                 valid_int(g.blue_outpost_hp), outpost_scale));
-        model.rows.push_back(row(QStringLiteral("总伤害"), valid_int(g.red_total_damage),
-                                 valid_int(g.blue_total_damage), 0));
+        model.rows.push_back(row(QStringLiteral("基地血量"), valid_int(g.red_base_hp), valid_int(g.blue_base_hp), base_scale));
+        model.rows.push_back(row(QStringLiteral("前哨站血量"), valid_int(g.red_outpost_hp), valid_int(g.blue_outpost_hp), outpost_scale));
+        model.rows.push_back(row(QStringLiteral("总伤害"), valid_int(g.red_total_damage), valid_int(g.blue_total_damage), 0));
 
         // 能量机关只有我方:协议的 RuneStatusSync 不含对方。所以这一行的两侧里,
         // 只有我方那一侧写得出状态,另一侧留空显示「--」,不借对方的数填。
@@ -366,12 +341,8 @@ namespace rm_terminal
         // 击杀在本机累计(Event 1),终端收到过比赛状态才算在数;没收到过时 0 只是
         // 「还没开始数」,报成 0 会把它说成「一个都没杀」。
         const bool counting = g.current_stage.quality == Quality::Valid;
-        model.rows.push_back(row(QStringLiteral("击杀数"),
-                                 counting ? std::optional<std::int64_t>(snapshot.kills.red) : std::nullopt,
-                                 counting ? std::optional<std::int64_t>(snapshot.kills.blue) : std::nullopt,
-                                 0));
-        model.rows.push_back(row(QStringLiteral("机器人剩余血量"), faction_hp_sum(snapshot, kRed),
-                                 faction_hp_sum(snapshot, kBlue), 0));
+        model.rows.push_back(row(QStringLiteral("击杀数"), counting ? std::optional<std::int64_t>(snapshot.kills.red) : std::nullopt, counting ? std::optional<std::int64_t>(snapshot.kills.blue) : std::nullopt, 0));
+        model.rows.push_back(row(QStringLiteral("机器人剩余血量"), faction_hp_sum(snapshot, kRed), faction_hp_sum(snapshot, kBlue), 0));
 
         model.red_robots = faction_robots(snapshot, kRed);
         model.blue_robots = faction_robots(snapshot, kBlue);
@@ -387,14 +358,10 @@ namespace rm_terminal
         map[QStringLiteral("blueWin")] = model.result == GameResult::BlueWin;
         map[QStringLiteral("draw")] = model.result == GameResult::Draw;
         put(map, QStringLiteral("round"), model.round ? std::optional<std::int64_t>(*model.round) : std::nullopt);
-        put(map, QStringLiteral("totalRounds"),
-            model.total_rounds ? std::optional<std::int64_t>(*model.total_rounds) : std::nullopt);
-        put(map, QStringLiteral("redScore"),
-            model.red_score ? std::optional<std::int64_t>(*model.red_score) : std::nullopt);
-        put(map, QStringLiteral("blueScore"),
-            model.blue_score ? std::optional<std::int64_t>(*model.blue_score) : std::nullopt);
-        put(map, QStringLiteral("durationSec"),
-            model.duration_sec ? std::optional<std::int64_t>(*model.duration_sec) : std::nullopt);
+        put(map, QStringLiteral("totalRounds"), model.total_rounds ? std::optional<std::int64_t>(*model.total_rounds) : std::nullopt);
+        put(map, QStringLiteral("redScore"), model.red_score ? std::optional<std::int64_t>(*model.red_score) : std::nullopt);
+        put(map, QStringLiteral("blueScore"), model.blue_score ? std::optional<std::int64_t>(*model.blue_score) : std::nullopt);
+        put(map, QStringLiteral("durationSec"), model.duration_sec ? std::optional<std::int64_t>(*model.duration_sec) : std::nullopt);
 
         QVariantList rows;
         for (const SettlementRow& row : model.rows)

@@ -78,9 +78,7 @@ namespace rm_terminal
     {
         enum class Kind : std::uint8_t
         {
-            Mqtt = 1,
-            Video = 2
-        };
+            Mqtt = 1, Video = 2 };
         Kind kind = Kind::Mqtt;
         std::uint64_t time_us = 0;
         QString topic;

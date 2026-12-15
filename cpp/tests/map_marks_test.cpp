@@ -21,13 +21,11 @@ namespace
     {
         const FieldExtent field = default_field_extent();
         const MapViewport view = fit_viewport(field, 1120, 600);
-        for (const auto& [x, y] : std::vector<std::pair<double, double>>{
-                 {0.0, 0.0}, {field.width_m, 0.0}, {0.0, field.height_m}, {field.width_m, field.height_m}, {field.width_m / 2, field.height_m / 2}, {3.3, 11.7}})
+        for (const auto& [x, y] : std::vector<std::pair<double, double>>{{0.0, 0.0}, {field.width_m, 0.0}, {0.0, field.height_m}, {field.width_m, field.height_m}, {field.width_m / 2, field.height_m / 2}, {3.3, 11.7}})
         {
             const Projected pixel = project(field, view, x, y);
             const auto back = unproject(field, view, pixel.point.x, pixel.point.y);
-            check(back && std::abs(back->first - x) < 0.01 && std::abs(back->second - y) < 0.01,
-                  "pixel -> metres -> pixel stays within 1 cm");
+            check(back && std::abs(back->first - x) < 0.01 && std::abs(back->second - y) < 0.01, "pixel -> metres -> pixel stays within 1 cm");
         }
         check(!unproject(field, view, view.x - 5.0, view.y + 10.0), "a click left of the field is off-field");
         check(!unproject(field, view, view.x + 10.0, view.y + view.height + 3.0), "a click below the field is off-field");
@@ -44,8 +42,7 @@ namespace
         draft.ascii = 'M';
         draft.x_m = 5;
         draft.y_m = 5;
-        check(encode_map_click(draft, default_field_extent()).rejection == MarkRejection::BadLetter,
-              "a custom mark with a forbidden letter is not sent");
+        check(encode_map_click(draft, default_field_extent()).rejection == MarkRejection::BadLetter, "a custom mark with a forbidden letter is not sent");
     }
 
     void encoding_keeps_mode_and_type_apart()
@@ -65,19 +62,14 @@ namespace
         check(message.mode() == 2, "mode carries the mark kind (defend)");
         check(message.type() == 2, "type carries the mark target (enemy robot)");
         check(message.enemy_id() == 103 && message.is_send_all() == 0, "enemy id and specific scope");
-        check(message.robot_id().size() == 7 && static_cast<unsigned char>(message.robot_id()[0]) == 7 &&
-                  message.robot_id()[1] == '\0',
-              "recipients are a fixed 7-byte list padded with zero");
-        check(std::abs(message.map_x() - 12.5f) < 1e-6 && std::abs(message.map_y() - 4.25f) < 1e-6,
-              "coordinates in metres");
+        check(message.robot_id().size() == 7 && static_cast<unsigned char>(message.robot_id()[0]) == 7 && message.robot_id()[1] == '\0', "recipients are a fixed 7-byte list padded with zero");
+        check(std::abs(message.map_x() - 12.5f) < 1e-6 && std::abs(message.map_y() - 4.25f) < 1e-6, "coordinates in metres");
 
         draft.recipients = {};
-        check(encode_map_click(draft, default_field_extent()).rejection == MarkRejection::NoRecipient,
-              "a specific mark needs at least one recipient");
+        check(encode_map_click(draft, default_field_extent()).rejection == MarkRejection::NoRecipient, "a specific mark needs at least one recipient");
         draft.scope = MarkScope::IncludeSentry;
         draft.x_m = -1;
-        check(encode_map_click(draft, default_field_extent()).rejection == MarkRejection::OffField,
-              "an off-field point is not sent");
+        check(encode_map_click(draft, default_field_extent()).rejection == MarkRejection::OffField, "an off-field point is not sent");
     }
 
     // 默认范围是「除哨兵」(is_send_all = 1):转发给哨兵要指挥手单独开那颗开关,
@@ -90,14 +82,12 @@ namespace
         check(draft.scope == MarkScope::ExceptSentry, "a fresh draft defaults to 除哨兵");
         rm::MapClickCmd message;
         const MarkEncoding encoded = encode_map_click(draft, default_field_extent());
-        check(encoded.rejection == MarkRejection::None && message.ParseFromString(encoded.bytes),
-              "the default draft encodes");
+        check(encoded.rejection == MarkRejection::None && message.ParseFromString(encoded.bytes), "the default draft encodes");
         check(message.is_send_all() == 1, "the default mark encodes is_send_all = 1");
 
         draft.scope = MarkScope::IncludeSentry;
         const MarkEncoding with_sentry = encode_map_click(draft, default_field_extent());
-        check(message.ParseFromString(with_sentry.bytes) && message.is_send_all() == 2,
-              "turning forwarding on encodes is_send_all = 2");
+        check(message.ParseFromString(with_sentry.bytes) && message.is_send_all() == 2, "turning forwarding on encodes is_send_all = 2");
     }
 
     void marks_are_rate_limited()
@@ -123,9 +113,7 @@ namespace
         check(marks[1].sent_by_us, "our own marks are flagged");
         marks = visible_marks(received, sent, 30000, 30000);
         check(marks.size() == 1 && marks[0].sent_by_us, "an expired mark disappears");
-        check(mark_glyph(MarkKind::Custom, 'Q') == QStringLiteral("Q") &&
-                  mark_glyph(MarkKind::Attack, 0) == QStringLiteral("攻"),
-              "glyphs");
+        check(mark_glyph(MarkKind::Custom, 'Q') == QStringLiteral("Q") && mark_glyph(MarkKind::Attack, 0) == QStringLiteral("攻"), "glyphs");
     }
 
 } // namespace

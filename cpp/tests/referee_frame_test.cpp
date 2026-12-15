@@ -27,8 +27,7 @@ namespace
 
     // 控制器固件(RM_Lib.hpp Data_Concatenation + 两张 CRC 表)按同样输入打出来的帧。
     // 字节由固件的查表逐字节复算得到;任何一张表抄错一项,这里就对不上。
-    const char kFirmwareFrameHex[] =
-        "a51e0007fe0203cdcccc3dcdcc4c3e9a99993ecdcccc3e0000003f9a99193f0000000000004dee";
+    const char kFirmwareFrameHex[] = "a51e0007fe0203cdcccc3dcdcc4c3e9a99993ecdcccc3e0000003f9a99193f0000000000004dee";
 
     void crc_matches_the_firmware_tables()
     {
@@ -41,8 +40,7 @@ namespace
     void encoding_matches_a_firmware_frame()
     {
         const float joints[6] = {0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f};
-        const QByteArray frame = rm_terminal::encode_referee_frame(
-            rm_terminal::kCustomControllerCmd, joints_payload(joints), 7);
+        const QByteArray frame = rm_terminal::encode_referee_frame(rm_terminal::kCustomControllerCmd, joints_payload(joints), 7);
         check(frame.size() == 39, "a 30-byte payload makes a 39-byte frame");
         check(frame.toHex() == QByteArray(kFirmwareFrameHex), "byte-identical to the firmware frame");
     }
@@ -97,8 +95,7 @@ namespace
     {
         // 帧头 CRC8 正确但长度 0xFFFF:不能为它干等 65535 字节。
         QByteArray fake = QByteArray::fromHex("a5ffff00");
-        fake.append(static_cast<char>(
-            rm_terminal::referee_crc8(reinterpret_cast<const std::uint8_t*>(fake.constData()), 4)));
+        fake.append(static_cast<char>(rm_terminal::referee_crc8(reinterpret_cast<const std::uint8_t*>(fake.constData()), 4)));
         const QByteArray good = QByteArray::fromHex(kFirmwareFrameHex);
 
         rm_terminal::RefereeFrameParser parser;
@@ -110,8 +107,7 @@ namespace
     }
 
     // sim/arm_protocol.py 按同样输入(关节 0.1..0.6、标志 2、seq 9)打出来的 0x0309 帧。
-    const char kFeedbackFrameHex[] =
-        "a51e0009e10903cdcccc3dcdcc4c3e9a99993ecdcccc3e0000003f9a99193f020000000000fd52";
+    const char kFeedbackFrameHex[] = "a51e0009e10903cdcccc3dcdcc4c3e9a99993ecdcccc3e0000003f9a99193f020000000000fd52";
 
     QByteArray feedback_block(float first, std::uint8_t flag, int size = rm_terminal::kArmFeedbackBytes)
     {
@@ -130,16 +126,13 @@ namespace
             return;
         check(frame->toHex() == QByteArray(kFeedbackFrameHex), "byte-identical to the simulator frame");
         // 控制器固件 data_deal 的判法:[0]==0xA5、[5]==0x09、[6]==0x03,关节从第 7 字节起,标志在第 31 字节。
-        check(static_cast<std::uint8_t>(frame->at(5)) == 0x09 && frame->at(6) == 0x03,
-              "the command bytes are what the firmware checks");
+        check(static_cast<std::uint8_t>(frame->at(5)) == 0x09 && frame->at(6) == 0x03, "the command bytes are what the firmware checks");
         check(frame->at(31) == 2, "the follow flag sits where the firmware reads it");
 
         const auto longer = rm_terminal::arm_feedback_frame(feedback_block(0.1f, 2, 300), 9);
         check(longer && *longer == *frame, "a padded 300-byte block relays only the first 25 bytes");
-        check(!rm_terminal::arm_feedback_frame(feedback_block(0.1f, 2).left(24), 9),
-              "a short block is not relayed");
-        check(!rm_terminal::arm_feedback_frame(feedback_block(std::nanf(""), 2), 9),
-              "a non-finite joint angle is not relayed");
+        check(!rm_terminal::arm_feedback_frame(feedback_block(0.1f, 2).left(24), 9), "a short block is not relayed");
+        check(!rm_terminal::arm_feedback_frame(feedback_block(std::nanf(""), 2), 9), "a non-finite joint angle is not relayed");
     }
 
 } // namespace

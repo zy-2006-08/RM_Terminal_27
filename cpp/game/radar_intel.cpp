@@ -18,7 +18,7 @@ namespace rm_terminal
         constexpr std::size_t kRelayAt = 3;
         constexpr std::size_t kSeqAt = 4;
         constexpr std::size_t kAgesAt = 6;
-        constexpr std::size_t kAmmoAt = 12;  // 0x0A03
+        constexpr std::size_t kAmmoAt = 12; // 0x0A03
         constexpr std::size_t kFieldAt = 22; // 0x0A04
         constexpr std::size_t kBuffsAt = 34; // 0x0A05
         // 每台车在信息波里的位置,和 kFieldRobots(1、3、4、7)同序;跳过的是协议的保留位。

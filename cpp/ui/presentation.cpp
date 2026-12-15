@@ -30,10 +30,7 @@ namespace rm_terminal
         }
     }
 
-    std::uint32_t display_robot_number(std::uint32_t robot_id)
-    {
-        return robot_id > 100 ? robot_id - 100 : robot_id;
-    }
+    std::uint32_t display_robot_number(std::uint32_t robot_id) { return robot_id > 100 ? robot_id - 100 : robot_id; }
 
     QString quality_text(Quality quality)
     {
@@ -47,13 +44,11 @@ namespace rm_terminal
     }
     namespace
     {
-        template <class Group>
-        int count_stale(Group group)
+        template <class Group> int count_stale(Group group)
         {
             int stale = 0;
-            std::apply([&stale](auto&... field)
-                       { ((stale += field.freshness == Freshness::Stale ? 1 : 0), ...); },
-                       group.fields());
+            std::apply([&stale](auto&... field) { ((stale += field.freshness == Freshness::Stale ? 1 : 0), ...);
+            }, group.fields());
             return stale;
         }
     } // namespace
@@ -61,8 +56,7 @@ namespace rm_terminal
     void StaleReporter::inspect(const Snapshot& snapshot)
     {
         std::set<QString> stale;
-        auto note = [&stale](const QString& group, int count)
-        {
+        auto note = [&stale](const QString& group, int count) {
             if (count > 0)
                 stale.insert(QStringLiteral("%1:%2").arg(group).arg(count));
         };
@@ -85,18 +79,12 @@ namespace rm_terminal
         QStringList groups;
         for (const QString& item : stale)
             groups.append(item);
-        emit_log(LogLevel::warning, QStringLiteral("stale_data"),
-                 {QStringLiteral("groups=%1").arg(groups.join(QLatin1Char(','))),
-                  QStringLiteral("robots=%1").arg(static_cast<qulonglong>(snapshot.robots.size()))});
+        emit_log(LogLevel::warning, QStringLiteral("stale_data"), {QStringLiteral("groups=%1").arg(groups.join(QLatin1Char(','))), QStringLiteral("robots=%1").arg(static_cast<qulonglong>(snapshot.robots.size()))});
     }
 
     QString snapshot_text(const Snapshot& snapshot)
     {
         const auto& stage = snapshot.game.current_stage;
-        return QStringLiteral("LOCAL SIMULATION\nstage=%1 quality=%2 freshness=%3\nrobots=%4")
-            .arg(stage.value ? QString::number(*stage.value) : QStringLiteral("missing"))
-            .arg(quality_text(stage.quality))
-            .arg(freshness_text(stage.freshness))
-            .arg(static_cast<qulonglong>(snapshot.robots.size()));
+        return QStringLiteral("LOCAL SIMULATION\nstage=%1 quality=%2 freshness=%3\nrobots=%4").arg(stage.value ? QString::number(*stage.value) : QStringLiteral("missing")).arg(quality_text(stage.quality)).arg(freshness_text(stage.freshness)).arg(static_cast<qulonglong>(snapshot.robots.size()));
     }
 } // namespace rm_terminal

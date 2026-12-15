@@ -25,8 +25,7 @@ namespace rm_terminal
         constexpr int kWidth = 1180;
         constexpr int kHeight = 470;
 
-        QLabel* text_label(QWidget* parent, const QString& text, const QColor& ink, int px = 13,
-                           int weight = QFont::Medium)
+        QLabel* text_label(QWidget* parent, const QString& text, const QColor& ink, int px = 13, int weight = QFont::Medium)
         {
             auto* label = new QLabel(text, parent);
             label->setFont(theme::labelPx(px, weight));
@@ -111,9 +110,7 @@ namespace rm_terminal
                                               "QSlider::sub-page:horizontal{background:%2;}"
                                               "QSlider::handle:horizontal{width:12px;margin:-5px 0;background:%3;}"
                                               "QSlider::sub-page:horizontal:disabled{background:%4;}"
-                                              "QSlider::handle:horizontal:disabled{background:%4;}")
-                                   .arg(theme::css(theme::kRowBorder), theme::css(theme::kCyan),
-                                        theme::css(theme::kTextPrimary), theme::css(theme::kTextMuted)));
+                                              "QSlider::handle:horizontal:disabled{background:%4;}").arg(theme::css(theme::kRowBorder), theme::css(theme::kCyan), theme::css(theme::kTextPrimary), theme::css(theme::kTextMuted)));
             return bar;
         }
 
@@ -170,8 +167,7 @@ namespace rm_terminal
         seat_ = text_label(login, QString(), theme::kTextPrimary, 15, QFont::Bold);
         login_ = text_label(login, QString(), theme::kTextBright);
         login_->setWordWrap(true);
-        QLabel* login_note = text_label(login, QStringLiteral("换车要关掉终端重新打开：终端连服务器用的名字就是机器人编号"),
-                                        theme::kTextMuted, 12);
+        QLabel* login_note = text_label(login, QStringLiteral("换车要关掉终端重新打开：终端连服务器用的名字就是机器人编号"), theme::kTextMuted, 12);
         login_note->setWordWrap(true);
         login->body()->addWidget(seat_);
         login->body()->addWidget(login_);
@@ -205,10 +201,8 @@ namespace rm_terminal
         video_reverse_->setToolTip(QStringLiteral("画面转 180°，相机倒着装时用"));
         direction->addWidget(video_forward_);
         direction->addWidget(video_reverse_);
-        unavailable_row(video, QStringLiteral("图传解码方式"), QStringLiteral("软件解码"),
-                        QStringLiteral("终端只用软件解码，没有别的可选"));
-        unavailable_row(video, QStringLiteral("信道配置"), QStringLiteral("终端不用配"),
-                        QStringLiteral("终端的图传是服务器从网线发来的（UDP 3334），不经过图传接收机，没有信道要配"));
+        unavailable_row(video, QStringLiteral("图传解码方式"), QStringLiteral("软件解码"), QStringLiteral("终端只用软件解码，没有别的可选"));
+        unavailable_row(video, QStringLiteral("信道配置"), QStringLiteral("终端不用配"), QStringLiteral("终端的图传是服务器从网线发来的（UDP 3334），不经过图传接收机，没有信道要配"));
         middle->addWidget(video);
         blocks->addLayout(middle, 4);
 
@@ -228,28 +222,22 @@ namespace rm_terminal
         volume_value_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         loud->addWidget(volume_);
         loud->addWidget(volume_value_);
-        unavailable_row(hardware, QStringLiteral("背景音量设置"), QStringLiteral("终端没有"),
-                        QStringLiteral("终端没有背景音乐，只有提醒和语音，音量在上一行"));
-        unavailable_row(hardware, QStringLiteral("垂直同步"), QStringLiteral("终端用不上"),
-                        QStringLiteral("终端的画面不按帧率刷新，这一项用不上"));
-        unavailable_row(hardware, QStringLiteral("帧率设置"), QStringLiteral("终端用不上"),
-                        QStringLiteral("终端的画面不按帧率刷新，这一项用不上"));
+        unavailable_row(hardware, QStringLiteral("背景音量设置"), QStringLiteral("终端没有"), QStringLiteral("终端没有背景音乐，只有提醒和语音，音量在上一行"));
+        unavailable_row(hardware, QStringLiteral("垂直同步"), QStringLiteral("终端用不上"), QStringLiteral("终端的画面不按帧率刷新，这一项用不上"));
+        unavailable_row(hardware, QStringLiteral("帧率设置"), QStringLiteral("终端用不上"), QStringLiteral("终端的画面不按帧率刷新，这一项用不上"));
         hardware->body()->addStretch(1);
         blocks->addWidget(hardware, 4);
 
         GlassCard* ui = block(this, QStringLiteral("UI 设置 / 操作设置"));
-        unavailable_row(ui, QStringLiteral("自定义UI"), QStringLiteral("终端收不到"),
-                        QStringLiteral("机器人画给官方选手端的自定义 UI，协议里不发给自定义终端"));
+        unavailable_row(ui, QStringLiteral("自定义UI"), QStringLiteral("终端收不到"), QStringLiteral("机器人画给官方选手端的自定义 UI，协议里不发给自定义终端"));
         unavailable_row(ui, QStringLiteral("准心显示"), QStringLiteral("终端没有准心"), QStringLiteral("终端没做准心"));
-        unavailable_row(ui, QStringLiteral("小地图设置"), QStringLiteral("在界面设置里调"),
-                        QStringLiteral("终端的战术地图是一块面板，不能隐藏；位置和大小在「界面设置」里调"));
+        unavailable_row(ui, QStringLiteral("小地图设置"), QStringLiteral("在界面设置里调"), QStringLiteral("终端的战术地图是一块面板，不能隐藏；位置和大小在「界面设置」里调"));
         QHBoxLayout* display = row(ui, QStringLiteral("显示设置"));
         fullscreen_ = toggle_button(ui, QStringLiteral("全屏"), "settingsFullscreen");
         windowed_ = toggle_button(ui, QStringLiteral("窗口"), "settingsWindowed");
         display->addWidget(fullscreen_);
         display->addWidget(windowed_);
-        unavailable_row(ui, QStringLiteral("键鼠控制指令来源"), QStringLiteral("在官方选手端选"),
-                        QStringLiteral("只有官方选手端能改。要用终端的键鼠控制，先在官方选手端这里选「自定义客户端」"));
+        unavailable_row(ui, QStringLiteral("键鼠控制指令来源"), QStringLiteral("在官方选手端选"), QStringLiteral("只有官方选手端能改。要用终端的键鼠控制，先在官方选手端这里选「自定义客户端」"));
         ui->body()->addStretch(1);
         blocks->addWidget(ui, 4);
         column->addLayout(blocks, 1);
@@ -258,47 +246,49 @@ namespace rm_terminal
         video_status_->setObjectName(QStringLiteral("settingsVideoStatus"));
         column->addWidget(video_status_);
 
-        const auto pick = [this](std::optional<std::uint32_t> shooter_choice, std::optional<std::uint32_t> chassis_choice)
-        {
+        const auto pick = [this](std::optional<std::uint32_t> shooter_choice, std::optional<std::uint32_t> chassis_choice) {
             if (performance_)
                 performance_(shooter_choice, chassis_choice);
             refresh();
         };
-        QObject::connect(chassis_hp_, &QPushButton::clicked, this, [pick]
-                         { pick(std::nullopt, 1); });
-        QObject::connect(chassis_power_, &QPushButton::clicked, this, [pick]
-                         { pick(std::nullopt, 2); });
-        QObject::connect(shooter_cooling_, &QPushButton::clicked, this, [pick]
-                         { pick(1, std::nullopt); });
-        QObject::connect(shooter_burst_, &QPushButton::clicked, this, [pick]
-                         { pick(2, std::nullopt); });
-        QObject::connect(video_forward_, &QPushButton::clicked, this, [this]
-                         {
-        settings_.video_reversed = false;
-        emitSettings(); });
-        QObject::connect(video_reverse_, &QPushButton::clicked, this, [this]
-                         {
-        settings_.video_reversed = true;
-        emitSettings(); });
-        QObject::connect(sensitivity_, &QSlider::valueChanged, this, [this](int value)
-                         {
-        settings_.sensitivity = value;
-        emitSettings(); });
-        QObject::connect(volume_, &QSlider::valueChanged, this, [this](int value)
-                         {
-        settings_.volume = value;
-        emitSettings(); });
-        QObject::connect(fullscreen_, &QPushButton::clicked, this, [this]
-                         {
-        if (display_) display_(true);
-        refresh(); });
-        QObject::connect(windowed_, &QPushButton::clicked, this, [this]
-                         {
-        if (display_) display_(false);
-        refresh(); });
-        QObject::connect(reset_button_, &QPushButton::clicked, this, [this]
-                         {
-        if (resetAllowed() && reset_) reset_(); });
+        QObject::connect(chassis_hp_, &QPushButton::clicked, this, [pick] { pick(std::nullopt, 1);
+        });
+        QObject::connect(chassis_power_, &QPushButton::clicked, this, [pick] { pick(std::nullopt, 2);
+        });
+        QObject::connect(shooter_cooling_, &QPushButton::clicked, this, [pick] { pick(1, std::nullopt);
+        });
+        QObject::connect(shooter_burst_, &QPushButton::clicked, this, [pick] { pick(2, std::nullopt);
+        });
+        QObject::connect(video_forward_, &QPushButton::clicked, this, [this] {
+                             settings_.video_reversed = false;
+                             emitSettings();
+        });
+        QObject::connect(video_reverse_, &QPushButton::clicked, this, [this] {
+                             settings_.video_reversed = true;
+                             emitSettings();
+        });
+        QObject::connect(sensitivity_, &QSlider::valueChanged, this, [this](int value) {
+                             settings_.sensitivity = value;
+                             emitSettings();
+        });
+        QObject::connect(volume_, &QSlider::valueChanged, this, [this](int value) {
+                             settings_.volume = value;
+                             emitSettings();
+        });
+        QObject::connect(fullscreen_, &QPushButton::clicked, this, [this] {
+                             if (display_)
+                                 display_(true);
+                             refresh();
+        });
+        QObject::connect(windowed_, &QPushButton::clicked, this, [this] {
+                             if (display_)
+                                 display_(false);
+                             refresh();
+        });
+        QObject::connect(reset_button_, &QPushButton::clicked, this, [this] {
+                             if (resetAllowed() && reset_)
+                                 reset_();
+        });
 
         if (host)
             host->installEventFilter(this);
@@ -331,8 +321,7 @@ namespace rm_terminal
         Q_EMIT openChanged(open);
     }
 
-    void SettingsPanel::setActions(SettingsChanged changed, PerformancePicked performance, std::function<void(bool)> display,
-                                   std::function<void()> reset)
+    void SettingsPanel::setActions(SettingsChanged changed, PerformancePicked performance, std::function<void(bool)> display, std::function<void()> reset)
     {
         changed_ = std::move(changed);
         performance_ = std::move(performance);
@@ -359,8 +348,7 @@ namespace rm_terminal
 
         const bool reset_ok = resetAllowed();
         reset_button_->setEnabled(reset_ok);
-        reset_button_->setToolTip(reset_ok ? QStringLiteral("把灵敏度、音量、图传方向恢复成默认，不动性能体系")
-                                           : QStringLiteral("只能在自由阶段和三分钟准备阶段用"));
+        reset_button_->setToolTip(reset_ok ? QStringLiteral("把灵敏度、音量、图传方向恢复成默认，不动性能体系") : QStringLiteral("只能在自由阶段和三分钟准备阶段用"));
 
         const bool choosing = view_.has_performance && view_.performance_open;
         for (QPushButton* button : {chassis_hp_, chassis_power_, shooter_cooling_, shooter_burst_})
@@ -379,8 +367,7 @@ namespace rm_terminal
         set_slider(volume_, settings_.volume);
         volume_value_->setText(QString::number(settings_.volume));
         volume_->setEnabled(view_.volume_adjustable);
-        volume_->setToolTip(view_.volume_adjustable ? QStringLiteral("提醒和语音的音量")
-                                                    : QStringLiteral("这台电脑的播放程序调不了音量"));
+        volume_->setToolTip(view_.volume_adjustable ? QStringLiteral("提醒和语音的音量") : QStringLiteral("这台电脑的播放程序调不了音量"));
 
         set_checked(fullscreen_, view_.fullscreen);
         set_checked(windowed_, !view_.fullscreen);
@@ -409,8 +396,7 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         QFrame::paintEvent(event);
     }
 

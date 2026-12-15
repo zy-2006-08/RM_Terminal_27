@@ -66,8 +66,7 @@ namespace rm_terminal
             return;
         title_ = title;
         const QMargins margins = body_->contentsMargins();
-        body_->setContentsMargins(margins.left(), title_.isEmpty() ? 8 : kHeaderHeight + 8, margins.right(),
-                                  margins.bottom());
+        body_->setContentsMargins(margins.left(), title_.isEmpty() ? 8 : kHeaderHeight + 8, margins.right(), margins.bottom());
         update();
     }
 
@@ -116,8 +115,7 @@ namespace rm_terminal
 
     void GlassCard::placeHeaderRight()
     {
-        const int width =
-            std::min(header_right_->sizeHint().width(), std::max(0, this->width() / 2 + 40 - header_inset_));
+        const int width = std::min(header_right_->sizeHint().width(), std::max(0, this->width() / 2 + 40 - header_inset_));
         header_right_->setGeometry(this->width() - 14 - header_inset_ - width, 0, width, kHeaderHeight);
     }
 
@@ -408,13 +406,9 @@ namespace rm_terminal
             painter.drawText(box, Qt::AlignCenter, text());
             return;
         }
-        const qreal head_width =
-            theme::paintMixedText(painter, QRectF(x, content.top(), content.right() - x, content.height()),
-                                  Qt::AlignLeft | Qt::AlignVCenter, head, label, number, ink);
+        const qreal head_width = theme::paintMixedText(painter, QRectF(x, content.top(), content.right() - x, content.height()), Qt::AlignLeft | Qt::AlignVCenter, head, label, number, ink);
         if (!tail.isEmpty())
-            theme::paintMixedText(painter, QRectF(x + head_width, content.top(), content.width(), content.height()),
-                                  Qt::AlignLeft | Qt::AlignVCenter, tail, label, number,
-                                  enabled ? theme::kTextSecondary : theme::kTextMuted);
+            theme::paintMixedText(painter, QRectF(x + head_width, content.top(), content.width(), content.height()), Qt::AlignLeft | Qt::AlignVCenter, tail, label, number, enabled ? theme::kTextSecondary : theme::kTextMuted);
     }
 
     ChipLabel::ChipLabel(QWidget* parent) : QLabel(parent)
@@ -430,8 +424,7 @@ namespace rm_terminal
         if (tone_ == tone)
             return;
         tone_ = tone;
-        setStyleSheet(QStringLiteral("color:%1;")
-                          .arg(theme::css(tone == Tone::Alert ? theme::kDangerText : theme::kTextPrimary)));
+        setStyleSheet(QStringLiteral("color:%1;").arg(theme::css(tone == Tone::Alert ? theme::kDangerText : theme::kTextPrimary)));
         update();
     }
 
@@ -456,8 +449,7 @@ namespace rm_terminal
             QPainter painter(this);
             painter.setRenderHint(QPainter::Antialiasing, true);
             const bool alert = tone_ == Tone::Alert;
-            theme::paintGlass(painter, QRectF(rect()), 4, false, alert ? QColor(70, 14, 22, 200) : theme::kChip,
-                              alert ? QColor(255, 100, 100, 120) : theme::kRowBorder);
+            theme::paintGlass(painter, QRectF(rect()), 4, false, alert ? QColor(70, 14, 22, 200) : theme::kChip, alert ? QColor(255, 100, 100, 120) : theme::kRowBorder);
             if (tick_.alpha() > 0)
             {
                 painter.setPen(Qt::NoPen);
@@ -468,11 +460,7 @@ namespace rm_terminal
         QLabel::paintEvent(event);
     }
 
-    AspectFrame::AspectFrame(QWidget* child, double aspect, QWidget* parent)
-        : QWidget(parent), child_(child), aspect_(aspect)
-    {
-        child_->setParent(this);
-    }
+    AspectFrame::AspectFrame(QWidget* child, double aspect, QWidget* parent) : QWidget(parent), child_(child), aspect_(aspect) { child_->setParent(this); }
 
     QSize AspectFrame::sizeHint() const
     {
@@ -490,8 +478,7 @@ namespace rm_terminal
     QSize AspectFrame::minimumSizeHint() const
     {
         const QSize footer = footer_ ? footer_->minimumSizeHint() : QSize(0, 0);
-        return QSize(std::max(160, footer.width()),
-                     static_cast<int>(160 / aspect_) + (footer_ ? footer_->sizeHint().height() + 6 : 0));
+        return QSize(std::max(160, footer.width()), static_cast<int>(160 / aspect_) + (footer_ ? footer_->sizeHint().height() + 6 : 0));
     }
 
     void AspectFrame::resizeEvent(QResizeEvent* event)
@@ -529,10 +516,7 @@ namespace rm_terminal
         remaining_ = std::clamp(remaining, 0.0, 1.0);
         if (changed)
         {
-            icon_ = text.contains(QStringLiteral("能量机关"))
-                        ? tinted(QStringLiteral(":/images/message/validate_icon_rune.png"), theme::kAccentText,
-                                 QSize(30, 34), devicePixelRatioF())
-                        : QPixmap();
+            icon_ = text.contains(QStringLiteral("能量机关")) ? tinted(QStringLiteral(":/images/message/validate_icon_rune.png"), theme::kAccentText, QSize(30, 34), devicePixelRatioF()) : QPixmap();
         }
         update();
     }
@@ -543,11 +527,8 @@ namespace rm_terminal
         painter.setRenderHint(QPainter::Antialiasing, true);
         const qreal w = width();
         const qreal h = height();
-        const QColor glow = tone_ == Tone::Info      ? QColor(70, 180, 235)
-                            : tone_ == Tone::Warning ? QColor(236, 170, 70)
-                                                     : QColor(255, 88, 72);
-        const QColor line = tone_ == Tone::Info ? theme::kCyan : tone_ == Tone::Warning ? theme::kWarn
-                                                                                        : theme::kDanger;
+        const QColor glow = tone_ == Tone::Info ? QColor(70, 180, 235) : tone_ == Tone::Warning ? QColor(236, 170, 70) : QColor(255, 88, 72);
+        const QColor line = tone_ == Tone::Info ? theme::kCyan : tone_ == Tone::Warning ? theme::kWarn : theme::kDanger;
 
         QLinearGradient band(0, 0, w, 0);
         band.setColorAt(0, QColor(6, 16, 30, 0));
@@ -599,8 +580,7 @@ namespace rm_terminal
         painter.setBrush(Qt::NoBrush);
         for (const auto& [width, alpha] : {std::pair{10.0, 26}, std::pair{6.0, 40}, std::pair{3.0, 60}})
         {
-            painter.setPen(QPen(with_alpha(QColor(120, 200, 245), tone_ == Tone::Info ? alpha : alpha / 2), width,
-                                Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter.setPen(QPen(with_alpha(QColor(120, 200, 245), tone_ == Tone::Info ? alpha : alpha / 2), width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             painter.drawPath(path);
         }
         painter.setPen(Qt::NoPen);
@@ -612,8 +592,176 @@ namespace rm_terminal
         painter.fillRect(QRectF(track.left(), track.top(), track.width() * remaining_, track.height()), line);
     }
 
-    void paintLayoutThumbnail(QPainter& painter, const QRectF& box, const std::vector<PaneSlot>& cells,
-                              std::optional<PaneId> highlight)
+    double critical_edge_strength(MonotonicMs elapsed_ms)
+    {
+        if (elapsed_ms <= 0 || elapsed_ms >= kCriticalEdgeTotalMs)
+            return 0.0;
+        const auto smooth = [](double t) {
+            t = std::clamp(t, 0.0, 1.0);
+            return t * t * (3.0 - 2.0 * t);
+        };
+        if (elapsed_ms < kCriticalEdgeFadeInMs)
+            return smooth(static_cast<double>(elapsed_ms) / static_cast<double>(kCriticalEdgeFadeInMs));
+        if (elapsed_ms <= kCriticalEdgeFadeInMs + kCriticalEdgeHoldMs)
+            return 1.0;
+        const double left = 1.0 - static_cast<double>(elapsed_ms - kCriticalEdgeFadeInMs - kCriticalEdgeHoldMs) / static_cast<double>(kCriticalEdgeFadeOutMs);
+        return smooth(left);
+    }
+
+    CriticalEdgeGlow::CriticalEdgeGlow(QWidget* parent) : QWidget(parent)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setVisible(false);
+        timer_.setTimerType(Qt::PreciseTimer);
+        timer_.setInterval(33);
+        QObject::connect(&timer_, &QTimer::timeout, this, [this] { tick(); });
+    }
+
+    void CriticalEdgeGlow::trigger()
+    {
+        if (active_)
+        {
+            ++queued_;
+            return;
+        }
+        beginPulse();
+    }
+
+    void CriticalEdgeGlow::beginPulse()
+    {
+        clock_.restart();
+        active_ = true;
+        strength_ = 0.0;
+        setVisible(true);
+        raise();
+        timer_.start();
+        update();
+    }
+
+    void CriticalEdgeGlow::tick()
+    {
+        if (!active_)
+        {
+            timer_.stop();
+            return;
+        }
+        const MonotonicMs elapsed = clock_.elapsed();
+        if (elapsed >= kCriticalEdgeTotalMs)
+        {
+            if (queued_ > 0)
+            {
+                --queued_;
+                beginPulse();
+                return;
+            }
+            active_ = false;
+            strength_ = 0.0;
+            timer_.stop();
+            setVisible(false);
+            return;
+        }
+        strength_ = critical_edge_strength(elapsed);
+        update();
+    }
+
+    void CriticalEdgeGlow::paintEvent(QPaintEvent*)
+    {
+        if (strength_ <= 0.0)
+            return;
+        const qreal w = width();
+        const qreal h = height();
+        if (w <= 0 || h <= 0)
+            return;
+
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setOpacity(std::clamp(strength_, 0.0, 1.0));
+
+        // 和想法2预览同一套层次:椭圆暗角、四边线性红晕、宽/窄两层内发光、2px 亮边。
+        {
+            QRadialGradient vignette(QPointF(0, 0), 1.0);
+            vignette.setColorAt(0.0, QColor(255, 16, 16, 0));
+            vignette.setColorAt(0.60, QColor(255, 16, 16, 0));
+            vignette.setColorAt(1.0, QColor(255, 16, 16, 51));
+            QBrush brush(vignette);
+            QTransform transform;
+            transform.translate(w / 2.0, h / 2.0);
+            transform.scale(w * 0.72, h * 0.68);
+            brush.setTransform(transform);
+            painter.fillRect(rect(), brush);
+        }
+
+        const auto linear_edge = [&](bool horizontal, bool from_start, qreal fraction, const QColor& colour) {
+            const qreal band = (horizontal ? w : h) * fraction;
+            QLinearGradient grad;
+            QRectF area;
+            if (horizontal)
+            {
+                grad = from_start ? QLinearGradient(0, 0, band, 0) : QLinearGradient(w, 0, w - band, 0);
+                area = QRectF(from_start ? 0 : w - band, 0, band, h);
+            }
+            else
+            {
+                grad = from_start ? QLinearGradient(0, 0, 0, band) : QLinearGradient(0, h, 0, h - band);
+                area = QRectF(0, from_start ? 0 : h - band, w, band);
+            }
+            grad.setColorAt(0.0, colour);
+            QColor clear = colour;
+            clear.setAlpha(0);
+            grad.setColorAt(1.0, clear);
+            painter.fillRect(area, grad);
+        };
+        linear_edge(true, true, 0.11, QColor(255, 24, 24, 107));
+        linear_edge(true, false, 0.11, QColor(255, 24, 24, 107));
+        linear_edge(false, true, 0.14, QColor(255, 24, 24, 102));
+        linear_edge(false, false, 0.14, QColor(255, 24, 24, 117));
+
+        const auto glow_band = [&](int side, qreal pixels, const QColor& colour, std::initializer_list<std::pair<qreal, qreal>> stops) {
+            const qreal len = std::min(pixels, side < 2 ? w : h);
+            QLinearGradient grad;
+            QRectF area;
+            switch (side)
+            {
+            case 0: // 左
+                grad = QLinearGradient(0, 0, len, 0);
+                area = QRectF(0, 0, len, h);
+                break;
+            case 1: // 右
+                grad = QLinearGradient(w, 0, w - len, 0);
+                area = QRectF(w - len, 0, len, h);
+                break;
+            case 2: // 上
+                grad = QLinearGradient(0, 0, 0, len);
+                area = QRectF(0, 0, w, len);
+                break;
+            default: // 下
+                grad = QLinearGradient(0, h, 0, h - len);
+                area = QRectF(0, h - len, w, len);
+                break;
+            }
+            for (const auto& [at, alpha] : stops)
+            {
+                QColor c = colour;
+                c.setAlphaF(alpha);
+                grad.setColorAt(at, c);
+            }
+            painter.fillRect(area, grad);
+        };
+        const std::initializer_list<std::pair<qreal, qreal>> wide = {{0.0, 0.72}, {0.10, 0.60}, {0.25, 0.42}, {0.45, 0.24}, {0.70, 0.08}, {0.90, 0.015}, {1.0, 0.0}};
+        const std::initializer_list<std::pair<qreal, qreal>> tight = {{0.0, 0.62}, {0.15, 0.52}, {0.35, 0.30}, {0.60, 0.10}, {0.85, 0.02}, {1.0, 0.0}};
+        for (int side = 0; side < 4; ++side)
+            glow_band(side, 186, QColor(255, 26, 22), wide);
+        for (int side = 0; side < 4; ++side)
+            glow_band(side, 72, QColor(255, 48, 38), tight);
+
+        const QColor border(255, 96, 84, 242);
+        painter.fillRect(QRectF(0, 0, w, 2), border);
+        painter.fillRect(QRectF(0, h - 2, w, 2), border);
+        painter.fillRect(QRectF(0, 0, 2, h), border);
+        painter.fillRect(QRectF(w - 2, 0, 2, h), border);
+    }
+
+    void paintLayoutThumbnail(QPainter& painter, const QRectF& box, const std::vector<PaneSlot>& cells, std::optional<PaneId> highlight)
     {
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, true);
@@ -623,8 +771,7 @@ namespace rm_terminal
         const qreal ch = inner.height() / kGridRows;
         for (const PaneSlot& slot : cells)
         {
-            const QRectF part(inner.left() + slot.column * cw + 1, inner.top() + slot.row * ch + 1, slot.column_span * cw - 2,
-                              slot.row_span * ch - 2);
+            const QRectF part(inner.left() + slot.column * cw + 1, inner.top() + slot.row * ch + 1, slot.column_span * cw - 2, slot.row_span * ch - 2);
             const bool hot = highlight && slot.pane == *highlight;
             painter.fillRect(part, hot ? theme::kCyan : QColor(150, 180, 230, 77));
         }

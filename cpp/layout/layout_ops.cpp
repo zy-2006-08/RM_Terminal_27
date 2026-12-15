@@ -19,8 +19,8 @@ namespace rm_terminal
 
         std::vector<PaneSlot>::iterator find_pane(std::vector<PaneSlot>& cells, PaneId pane)
         {
-            return std::find_if(cells.begin(), cells.end(), [pane](const PaneSlot& slot)
-                                { return slot.pane == pane; });
+            return std::find_if(cells.begin(), cells.end(), [pane](const PaneSlot& slot) { return slot.pane == pane;
+            });
         }
 
         bool fits(PaneId pane, const QRect& units)
@@ -94,11 +94,7 @@ namespace rm_terminal
     {
         enum Side
         {
-            Left,
-            Right,
-            Top,
-            Bottom
-        };
+            Left, Right, Top, Bottom };
         for (const Side side : {Left, Right, Top, Bottom})
         {
             const bool across = side == Left || side == Right;
@@ -108,10 +104,7 @@ namespace rm_terminal
             for (PaneSlot& s : *cells)
             {
                 const QRect u = s.units();
-                const bool adjacent = side == Left    ? u.left() + u.width() == hole.left()
-                                      : side == Right ? u.left() == hole.left() + hole.width()
-                                      : side == Top   ? u.top() + u.height() == hole.top()
-                                                      : u.top() == hole.top() + hole.height();
+                const bool adjacent = side == Left ? u.left() + u.width() == hole.left() : side == Right ? u.left() == hole.left() + hole.width() : side == Top ? u.top() + u.height() == hole.top() : u.top() == hole.top() + hole.height();
                 if (!adjacent)
                     continue;
                 const int a0 = across ? u.top() : u.left();
@@ -127,10 +120,11 @@ namespace rm_terminal
             }
             if (!exact || touching.empty() || covered != (across ? hole.height() : hole.width()))
                 continue;
-            if (std::any_of(touching.begin(), touching.end(), [across, level](const PaneSlot* s)
-                            {
-                const bool roster_sideways = across && (s->pane == PaneId::AllyRoster || s->pane == PaneId::EnemyRoster);
-                return (level < 1 && s->pane == PaneId::Map) || (level < 2 && roster_sideways); }))
+            if (std::any_of(touching.begin(), touching.end(), [across, level](const PaneSlot* s) {
+                                const bool roster_sideways =
+                                    across && (s->pane == PaneId::AllyRoster || s->pane == PaneId::EnemyRoster);
+                                return (level < 1 && s->pane == PaneId::Map) || (level < 2 && roster_sideways);
+                }))
                 continue;
             for (PaneSlot* s : touching)
             {
@@ -165,8 +159,7 @@ namespace rm_terminal
     void fill_empty_cells(std::vector<PaneSlot>* cells)
     {
         std::vector<char> used(static_cast<std::size_t>(kGridColumns * kGridRows), 0);
-        const auto refresh = [&]
-        {
+        const auto refresh = [&] {
             std::fill(used.begin(), used.end(), 0);
             for (const PaneSlot& s : *cells)
                 for (int r = s.row; r < s.row + s.row_span; ++r)
@@ -174,8 +167,8 @@ namespace rm_terminal
                         if (r >= 0 && r < kGridRows && c >= 0 && c < kGridColumns)
                             used[static_cast<std::size_t>(r * kGridColumns + c)] = 1;
         };
-        const auto free_at = [&](int c, int r)
-        { return !used[static_cast<std::size_t>(r * kGridColumns + c)]; };
+        const auto free_at = [&](int c, int r) { return !used[static_cast<std::size_t>(r * kGridColumns + c)];
+        };
         // 先按整块补:从左上角第一格空的开始,往右、再往下扩成最大的空矩形,交给旁边的面板。
         for (int level = 0; level <= 2; ++level)
             for (bool progress = true; progress;)
@@ -204,14 +197,12 @@ namespace rm_terminal
             }
         // 剩下的:一格一格长过去。
         refresh();
-        const auto mark = [&](int column, int row, int width, int height)
-        {
+        const auto mark = [&](int column, int row, int width, int height) {
             for (int r = row; r < row + height; ++r)
                 for (int c = column; c < column + width; ++c)
                     used[static_cast<std::size_t>(r * kGridColumns + c)] = 1;
         };
-        const auto bare = [&](int column, int row, int width, int height)
-        {
+        const auto bare = [&](int column, int row, int width, int height) {
             if (column < 0 || row < 0 || column + width > kGridColumns || row + height > kGridRows)
                 return false;
             for (int r = row; r < row + height; ++r)
@@ -268,8 +259,7 @@ namespace rm_terminal
         return cells;
     }
 
-    std::optional<std::vector<PaneSlot>> layout_drop(std::vector<PaneSlot> cells, PaneId pane, PaneId target,
-                                                     DropSide side)
+    std::optional<std::vector<PaneSlot>> layout_drop(std::vector<PaneSlot> cells, PaneId pane, PaneId target, DropSide side)
     {
         if (pane == target)
             return std::nullopt;

@@ -19,31 +19,31 @@ namespace rm_terminal
 
     enum class NextRule
     {
-        AttackBase,          // 1 敌方基地没防御,弹够打掉
+        AttackBase, // 1 敌方基地没防御,弹够打掉
         AttackBaseAfterAmmo, // 2 同上,但没弹:先补弹,补完打基地
-        DefendFortress,      // 3 我方堡垒被偷
-        DefendBase,          // 4 我方基地在掉血,而且没有 100% 防御
-        Heal,                // 5 本机血少
-        BuyAmmo,             // 6 弹少
-        InstallLauncher,     // 7 重装有权限还没装上 42mm
-        VerifyLauncher,      // 8 重装装上了,还差一发验证弹
-        AttackOutpost,       // 9 敌方前哨站弹够打掉
-        FocusEnemy,          // 10 集火残血敌人
-        OpenRune,            // 11 开能量机关(步兵)
-        Assemble,            // 12 重装去装配
-        DefendZone,          // 13 我方阵地被敌方临时控制
-        HoldZone,            // 14 我方临时控制的阵地(前哨站倒了就写让开 5 秒)
-        AttackBaseLongShot,  // 15 敌方基地没防御,但一时打不掉
-        TakeZone,            // 16 控制度落后
-        Endgame,             // 17 最后 60 秒:现在结束是输是赢
+        DefendFortress, // 3 我方堡垒被偷
+        DefendBase, // 4 我方基地在掉血,而且没有 100% 防御
+        Heal, // 5 本机血少
+        BuyAmmo, // 6 弹少
+        InstallLauncher, // 7 重装有权限还没装上 42mm
+        VerifyLauncher, // 8 重装装上了,还差一发验证弹
+        AttackOutpost, // 9 敌方前哨站弹够打掉
+        FocusEnemy, // 10 集火残血敌人
+        OpenRune, // 11 开能量机关(步兵)
+        Assemble, // 12 重装去装配
+        DefendZone, // 13 我方阵地被敌方临时控制
+        HoldZone, // 14 我方临时控制的阵地(前哨站倒了就写让开 5 秒)
+        AttackBaseLongShot, // 15 敌方基地没防御,但一时打不掉
+        TakeZone, // 16 控制度落后
+        Endgame, // 17 最后 60 秒:现在结束是输是赢
     };
 
     struct NextCard
     {
         NextRule rule = NextRule::AttackBase;
         QString category; // 卡片左上角的小标签:进攻、防守、补给……
-        QString title;    // 动词开头的一句话
-        QString reason;   // 带数字的原因
+        QString title; // 动词开头的一句话
+        QString reason; // 带数字的原因
         // 卡片指向界面上的哪里:集火的那台敌方车(花名册那一行标同一个编号),
         // 或者「能量机关 · 按住」按钮。
         std::optional<std::uint32_t> enemy_id;
@@ -77,8 +77,7 @@ namespace rm_terminal
     class NextStepBoard
     {
     public:
-        std::vector<NextCard> update(const Snapshot& snapshot, MonotonicMs now, std::size_t count,
-                                     MonotonicMs dwell_ms, const NextBuffs& buffs = {});
+        std::vector<NextCard> update(const Snapshot& snapshot, MonotonicMs now, std::size_t count, MonotonicMs dwell_ms, const NextBuffs& buffs = {});
 
     private:
         std::vector<NextCard> shown_;

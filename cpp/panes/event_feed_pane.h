@@ -30,11 +30,7 @@ namespace rm_terminal
     // 方激活都走绿色,不能按阵营染成红/蓝。
     enum class EventBanner
     {
-        Neutral,
-        Red,
-        Blue,
-        Positive
-    };
+        Neutral, Red, Blue, Positive };
 
     EventBanner event_banner(const EventRecord& record);
     QString event_banner_asset(EventBanner banner);
@@ -47,8 +43,7 @@ namespace rm_terminal
     };
 
     // rune_sides:增益推算分出来的能量机关事件归属(收到时刻 -> 阵营),给了就在这两条前面写「我方/敌方」。
-    std::vector<EventFeedRow> build_event_rows(const Snapshot& snapshot, std::size_t max,
-                                               const std::map<MonotonicMs, std::uint32_t>* rune_sides = nullptr);
+    std::vector<EventFeedRow> build_event_rows(const Snapshot& snapshot, std::size_t max, const std::map<MonotonicMs, std::uint32_t>* rune_sides = nullptr);
 
     class EventFeedPane : public QWidget
     {

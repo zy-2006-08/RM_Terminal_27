@@ -56,9 +56,7 @@ namespace rm_terminal
     public:
         // `cooldown_ms` == 0 disables rate limiting, allowing a restart on every tick
         // that meets a trigger condition.
-        explicit VideoRecoveryPolicy(MonotonicMs udp_silence_ms = 1000,
-                                     MonotonicMs decoder_stall_ms = 5000,
-                                     MonotonicMs cooldown_ms = 2000);
+        explicit VideoRecoveryPolicy(MonotonicMs udp_silence_ms = 1000, MonotonicMs decoder_stall_ms = 5000, MonotonicMs cooldown_ms = 2000);
 
         RecoveryAction step(const VideoLiveness& liveness, MonotonicMs now);
 

@@ -30,12 +30,7 @@ namespace rm_terminal
         bool compact() const;
         enum class Level
         {
-            Full,
-            Medium,
-            Compact,
-            Mini,
-            Tiny
-        };
+            Full, Medium, Compact, Mini, Tiny };
         Level level() const;
 
         QSize sizeHint() const override;

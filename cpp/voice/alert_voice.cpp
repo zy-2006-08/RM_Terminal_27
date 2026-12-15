@@ -9,12 +9,9 @@
 namespace rm_terminal
 {
 
-    AlertVoice::AlertVoice(SpeechBackend* synth_backend, QObject* parent)
-        : QObject(parent), backend_(synth_backend)
+    AlertVoice::AlertVoice(SpeechBackend* synth_backend, QObject* parent) : QObject(parent), backend_(synth_backend)
     {
-        QObject::connect(backend_, &SpeechBackend::synthesizeFinished, this,
-                         [this](quint64 token, bool ok, const QString& error)
-                         {
+        QObject::connect(backend_, &SpeechBackend::synthesizeFinished, this, [this](quint64 token, bool ok, const QString& error) {
                              if (token == 0 || token != token_)
                                  return;
                              token_ = 0;
@@ -30,7 +27,7 @@ namespace rm_terminal
                                                        QStringLiteral("error=%1").arg(error)});
                              }
                              startNext();
-                         });
+        });
     }
 
     QString AlertVoice::cacheFile(const QString& phrase) const
@@ -43,8 +40,7 @@ namespace rm_terminal
         return QDir(cache_dir_).filePath(QStringLiteral("alert-%1.aiff").arg(QString::fromLatin1(hash.result().toHex())));
     }
 
-    void AlertVoice::prepare(const QString& cache_dir, const QStringList& phrases, const QString& voice,
-                             int rate_wpm)
+    void AlertVoice::prepare(const QString& cache_dir, const QStringList& phrases, const QString& voice, int rate_wpm)
     {
         cache_dir_ = cache_dir;
         pending_.clear();
@@ -54,9 +50,7 @@ namespace rm_terminal
             return;
         if (!backend_->setVoiceAndRate(voice, rate_wpm))
         {
-            StructuredLog::write(LogLevel::warning, QStringLiteral("alert_voice"),
-                                 {QStringLiteral("state=voice_rejected"),
-                                  QStringLiteral("voice=%1").arg(voice)});
+            StructuredLog::write(LogLevel::warning, QStringLiteral("alert_voice"), {QStringLiteral("state=voice_rejected"), QStringLiteral("voice=%1").arg(voice)});
             return;
         }
         voice_key_ = QStringLiteral("%1@%2").arg(backend_->voice()).arg(rate_wpm);
@@ -68,15 +62,10 @@ namespace rm_terminal
             else
                 pending_.push_back(phrase);
         }
-        StructuredLog::write(LogLevel::info, QStringLiteral("alert_voice"),
-                             {QStringLiteral("state=preparing"),
-                              QStringLiteral("cached=%1").arg(ready_.size()),
-                              QStringLiteral("to_synthesize=%1").arg(pending_.size())});
+        StructuredLog::write(LogLevel::info, QStringLiteral("alert_voice"), {QStringLiteral("state=preparing"), QStringLiteral("cached=%1").arg(ready_.size()), QStringLiteral("to_synthesize=%1").arg(pending_.size())});
         if (pending_.empty())
         {
-            StructuredLog::write(LogLevel::info, QStringLiteral("alert_voice"),
-                                 {QStringLiteral("state=ready"),
-                                  QStringLiteral("phrases=%1").arg(ready_.size())});
+            StructuredLog::write(LogLevel::info, QStringLiteral("alert_voice"), {QStringLiteral("state=ready"), QStringLiteral("phrases=%1").arg(ready_.size())});
             return;
         }
         startNext();
@@ -87,9 +76,7 @@ namespace rm_terminal
         if (pending_.empty())
         {
             if (!in_flight_.isEmpty())
-                StructuredLog::write(LogLevel::info, QStringLiteral("alert_voice"),
-                                     {QStringLiteral("state=ready"),
-                                      QStringLiteral("phrases=%1").arg(ready_.size())});
+                StructuredLog::write(LogLevel::info, QStringLiteral("alert_voice"), {QStringLiteral("state=ready"), QStringLiteral("phrases=%1").arg(ready_.size())});
             in_flight_.clear();
             return;
         }
@@ -99,9 +86,6 @@ namespace rm_terminal
         backend_->synthesize(in_flight_, cacheFile(in_flight_), token_);
     }
 
-    QString AlertVoice::pathFor(const QString& phrase) const
-    {
-        return ready_.contains(phrase) ? cacheFile(phrase) : QString();
-    }
+    QString AlertVoice::pathFor(const QString& phrase) const { return ready_.contains(phrase) ? cacheFile(phrase) : QString(); }
 
 } // namespace rm_terminal

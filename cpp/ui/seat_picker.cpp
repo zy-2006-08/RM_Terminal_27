@@ -83,10 +83,7 @@ namespace rm_terminal
         publish();
     }
 
-    void SeatPicker::onFactionRequested(int faction)
-    {
-        chooseFaction(static_cast<std::uint32_t>(faction));
-    }
+    void SeatPicker::onFactionRequested(int faction) { chooseFaction(static_cast<std::uint32_t>(faction)); }
 
     void SeatPicker::onSeatRequested(int number) { chooseSeat(number); }
 
@@ -131,10 +128,7 @@ namespace rm_terminal
         // 摘要整句在 C++ 拼好再灌进去:登录名换算只有 Seat 一份实现,测试也就能直接
         // 断言界面上那行字,而不是断言 QML 的拼接表达式。
         const std::optional<Seat> chosen = seat();
-        root->setProperty("summaryText",
-                          chosen ? QStringLiteral("将以 %1 进入，MQTT 登录名 %2")
-                                       .arg(chosen->label(), chosen->mqttClientId())
-                                 : QString());
+        root->setProperty("summaryText", chosen ? QStringLiteral("将以 %1 进入，MQTT 登录名 %2").arg(chosen->label(), chosen->mqttClientId()) : QString());
     }
 
     void SeatPicker::chooseFaction(std::uint32_t f)
@@ -164,9 +158,7 @@ namespace rm_terminal
             return;
         result_ = chosen;
         finished_ = true;
-        emit_log(LogLevel::info, QStringLiteral("seat_picked"),
-                 {QStringLiteral("seat=%1").arg(chosen->robotId()),
-                  QStringLiteral("role=%1").arg(role_name(chosen->role()))});
+        emit_log(LogLevel::info, QStringLiteral("seat_picked"), {QStringLiteral("seat=%1").arg(chosen->robotId()), QStringLiteral("role=%1").arg(role_name(chosen->role()))});
         Q_EMIT accepted(static_cast<int>(chosen->robotId()));
     }
 
@@ -186,8 +178,8 @@ namespace rm_terminal
         // 取消和确认都只置位 finished_,循环退出统一在这里 —— 两条出口各自 quit()
         // 一个局部 loop 会在「测试直接调 confirm()」时留下一个没人退出的循环。
         QEventLoop loop;
-        const auto stop = [&loop]
-        { loop.quit(); };
+        const auto stop = [&loop] { loop.quit();
+        };
         const QMetaObject::Connection on_accept = connect(this, &SeatPicker::accepted, &loop, stop);
         const QMetaObject::Connection on_cancel = connect(this, &SeatPicker::cancelled, &loop, stop);
         if (!finished_)
@@ -207,11 +199,8 @@ namespace rm_terminal
             // 没选完时 Enter 什么都不做,和按钮置灰一致。
             confirm();
             return;
-        case Qt::Key_Escape:
-            cancel();
-            return;
-        default:
-            break;
+        case Qt::Key_Escape: cancel(); return;
+        default: break;
         }
         QQuickWidget::keyPressEvent(event);
     }

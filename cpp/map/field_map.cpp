@@ -11,10 +11,7 @@ namespace rm_terminal
         constexpr double kFieldWidthM = 28.0;
         constexpr double kFieldHeightM = 15.0;
 
-        double clamp_double(double value, double low, double high)
-        {
-            return std::max(low, std::min(high, value));
-        }
+        double clamp_double(double value, double low, double high) { return std::max(low, std::min(high, value)); }
     } // namespace
 
     FieldExtent default_field_extent() { return FieldExtent{kFieldWidthM, kFieldHeightM}; }
@@ -45,12 +42,9 @@ namespace rm_terminal
         return MapViewport{(widget_width - width) / 2, (widget_height - height) / 2, width, height};
     }
 
-    Projected project(const FieldExtent& field, const MapViewport& view,
-                      double field_x_m, double field_y_m)
+    Projected project(const FieldExtent& field, const MapViewport& view, double field_x_m, double field_y_m)
     {
-        const bool in_bounds = field.width_m > 0.0 && field.height_m > 0.0 &&
-                               field_x_m >= 0.0 && field_x_m <= field.width_m &&
-                               field_y_m >= 0.0 && field_y_m <= field.height_m;
+        const bool in_bounds = field.width_m > 0.0 && field.height_m > 0.0 && field_x_m >= 0.0 && field_x_m <= field.width_m && field_y_m >= 0.0 && field_y_m <= field.height_m;
 
         if (field.width_m <= 0.0 || field.height_m <= 0.0)
         {
@@ -62,9 +56,7 @@ namespace rm_terminal
 
         // Y is inverted: field y=0 is the near edge and must land at the viewport
         // bottom. Dropping this flip mirrors the entire map vertically.
-        return Projected{PixelPoint{view.x + fx * view.width,
-                                    view.y + (1.0 - fy) * view.height},
-                         in_bounds};
+        return Projected{PixelPoint{view.x + fx * view.width, view.y + (1.0 - fy) * view.height}, in_bounds};
     }
 
     double project_yaw_deg(double yaw_deg)

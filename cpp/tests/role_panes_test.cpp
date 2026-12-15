@@ -45,16 +45,14 @@ namespace
 
         std::function<bool(const char*, const std::string&)> sender()
         {
-            return [this](const char* topic, const std::string& payload)
-            {
+            return [this](const char* topic, const std::string& payload) {
                 sent.emplace_back(topic, payload);
                 return accept;
             };
         }
     };
 
-    template <class T>
-    Field<T> present(T value)
+    template <class T> Field<T> present(T value)
     {
         Field<T> field;
         field.value = value;
@@ -88,8 +86,7 @@ namespace
 
     // 面板在布局里都装在卡片下方,按钮位置要靠真实布局算出来。grab 之前必须让
     // 布局跑完一轮,否则 paintEvent 读到的按钮几何全是 0,画布高度算成 0。
-    template <class Pane>
-    void settle(Pane& pane, int w, int h)
+    template <class Pane> void settle(Pane& pane, int w, int h)
     {
         pane.resize(w, h);
         if (pane.layout())
@@ -120,14 +117,12 @@ namespace
         widget.layout()->activate();
         QApplication::processEvents();
         const QPixmap shot = widget.grab();
-        const QString path =
-            QStringLiteral("%1/%2-%3x%4.png").arg(artifact_dir(), name).arg(w).arg(h);
+        const QString path = QStringLiteral("%1/%2-%3x%4.png").arg(artifact_dir(), name).arg(w).arg(h);
         check(!shot.isNull() && shot.save(path), "pane PNG saved");
         // 飞镖和哨兵的图必须正好是要的尺寸。按钮文字一长,面板的最小宽度就能把卡片顶宽,
         // 图比要求宽几十像素,而评审看的就是这张图 —— 让它当场失败,别让界面悄悄变宽。
         if (exact_size)
-            check(shot.width() == w && shot.height() == h,
-                  (name.toStdString() + " PNG is exactly the requested size").c_str());
+            check(shot.width() == w && shot.height() == h, (name.toStdString() + " PNG is exactly the requested size").c_str());
         std::cout << "  wrote " << path.toStdString() << '\n';
     }
 
@@ -141,9 +136,8 @@ namespace
         column->setContentsMargins(9, 4, 9, 4);
         column->setSpacing(2);
         auto* title = new QLabel(heading, box);
-        title->setStyleSheet(
-            QStringLiteral("color:#94a3b8; font-family:'PingFang SC'; font-weight:600;"
-                           "letter-spacing:2px; padding:2px 0px 5px 0px; border-bottom:1px solid #263042;"));
+        title->setStyleSheet(QStringLiteral("color:#94a3b8; font-family:'PingFang SC'; font-weight:600;"
+                                            "letter-spacing:2px; padding:2px 0px 5px 0px; border-bottom:1px solid #263042;"));
         column->addWidget(title);
         pane->setParent(box);
         column->addWidget(pane, 1);
@@ -170,10 +164,7 @@ namespace
         pane.requestOpen();
         pane.confirmOpen();
         rm::DartCommand opened;
-        check(capture.sent.size() == 1 && capture.sent[0].first == "DartCommand" &&
-                  opened.ParseFromString(capture.sent[0].second) && opened.target_id() == 1 &&
-                  opened.open() && !opened.launch_confirm(),
-              "F then Y opens the gate for the selected target");
+        check(capture.sent.size() == 1 && capture.sent[0].first == "DartCommand" && opened.ParseFromString(capture.sent[0].second) && opened.target_id() == 1 && opened.open() && !opened.launch_confirm(), "F then Y opens the gate for the selected target");
 
         pane.setView(dart_at(1, 91, 1));
         check(pane.prompt().step == DartStep::Opening, "gate 1 reads as 闸门运行中");
@@ -207,16 +198,13 @@ namespace
         check(capture.sent.empty(), "L does nothing while the gate moves");
 
         pane.setView(dart_at(2, 98));
-        check(pane.prompt().step == DartStep::Open && pane.prompt().seconds == 30,
-              "fully open: L ready, 30 s until the gate closes");
+        check(pane.prompt().step == DartStep::Open && pane.prompt().seconds == 30, "fully open: L ready, 30 s until the gate closes");
         pane.setView(dart_at(2, 109));
         check(pane.prompt().seconds == 19, "the close countdown follows match time");
 
         pane.launch();
         rm::DartCommand launched;
-        check(capture.sent.size() == 1 && launched.ParseFromString(capture.sent[0].second) &&
-                  launched.target_id() == 4 && launched.open() && launched.launch_confirm(),
-              "one press of L sends launch_confirm, no hold");
+        check(capture.sent.size() == 1 && launched.ParseFromString(capture.sent[0].second) && launched.target_id() == 4 && launched.open() && launched.launch_confirm(), "one press of L sends launch_confirm, no hold");
     }
 
     void dart_j_cycles_targets_and_keeps_the_gate()
@@ -230,33 +218,27 @@ namespace
 
         pane.cycleTarget();
         rm::DartCommand wrapped;
-        check(capture.sent.size() == 1 && wrapped.ParseFromString(capture.sent[0].second) &&
-                  wrapped.target_id() == 1 && !wrapped.open() && !wrapped.launch_confirm(),
-              "J after 基地末端移动 wraps to 前哨站 with the gate left shut");
+        check(capture.sent.size() == 1 && wrapped.ParseFromString(capture.sent[0].second) && wrapped.target_id() == 1 && !wrapped.open() && !wrapped.launch_confirm(), "J after 基地末端移动 wraps to 前哨站 with the gate left shut");
 
         pane.setView(dart_at(2, 98, 1));
         pane.tick(2000);
         pane.cycleTarget();
         rm::DartCommand kept;
-        check(capture.sent.size() == 2 && kept.ParseFromString(capture.sent[1].second) &&
-                  kept.target_id() == 2 && kept.open() && !kept.launch_confirm(),
-              "J while the gate is open asks for the next target without closing the gate");
+        check(capture.sent.size() == 2 && kept.ParseFromString(capture.sent[1].second) && kept.target_id() == 2 && kept.open() && !kept.launch_confirm(), "J while the gate is open asks for the next target without closing the gate");
     }
 
     void dart_counts_gate_chances_like_the_official_client()
     {
         DartPane pane;
         pane.setView(dart_at(0, 20));
-        check(pane.prompt().step == DartStep::NextChance && pane.prompt().seconds == 10,
-              "before 0:30: 10 s until the first chance");
+        check(pane.prompt().step == DartStep::NextChance && pane.prompt().seconds == 10, "before 0:30: 10 s until the first chance");
         pane.setView(dart_at(0, 30));
         check(pane.prompt().step == DartStep::Ready, "0:30 gives the first chance");
         pane.setView(dart_at(1, 31));
         pane.setView(dart_at(2, 38));
         pane.setView(dart_at(0, 68));
         pane.setView(dart_at(0, 120));
-        check(pane.prompt().step == DartStep::NextChance && pane.prompt().seconds == 120,
-              "first chance used: 120 s until the 4:00 one");
+        check(pane.prompt().step == DartStep::NextChance && pane.prompt().seconds == 120, "first chance used: 120 s until the 4:00 one");
         pane.setView(dart_at(0, 245));
         check(pane.prompt().step == DartStep::Ready, "4:00 gives the second chance");
         pane.setView(dart_at(1, 246));
@@ -264,8 +246,7 @@ namespace
         pane.setView(dart_at(0, 283));
         check(pane.prompt().step == DartStep::Exhausted, "both chances used: 已达上限");
         pane.setView(dart_at(0, 5));
-        check(pane.prompt().step == DartStep::NextChance && pane.prompt().seconds == 25,
-              "match time going back means a new round: the count starts over");
+        check(pane.prompt().step == DartStep::NextChance && pane.prompt().seconds == 25, "match time going back means a new round: the count starts over");
 
         DartPane saved;
         saved.setView(dart_at(0, 250));
@@ -274,8 +255,7 @@ namespace
         saved.setView(dart_at(2, 258));
         saved.setView(dart_at(0, 288));
         saved.setView(dart_at(0, 290));
-        check(saved.prompt().step == DartStep::Cooldown && saved.prompt().seconds == 13,
-              "a chance left after closing: 15 s cooldown first");
+        check(saved.prompt().step == DartStep::Cooldown && saved.prompt().seconds == 13, "a chance left after closing: 15 s cooldown first");
         saved.setView(dart_at(0, 303));
         check(saved.prompt().step == DartStep::Ready, "cooldown over: F is ready again");
 
@@ -283,8 +263,7 @@ namespace
         DartView prep = dart_at(0, 0);
         prep.match_sec.reset();
         outside.setView(prep);
-        check(outside.prompt().step == DartStep::NextChance && !outside.prompt().seconds,
-              "outside a match there is no chance to open");
+        check(outside.prompt().step == DartStep::NextChance && !outside.prompt().seconds, "outside a match there is no chance to open");
         DartPane waiting;
         check(waiting.prompt().step == DartStep::NoData, "no DartSelectTargetStatusSync yet: nothing to do");
     }
@@ -373,26 +352,21 @@ namespace
         defend->click();
         check(capture.sent.empty(), "one click only arms the posture button");
         defend->click();
-        check(capture.sent.size() == 1 && capture.sent[0].first == "SentryCtrlCommand",
-              "a second posture click sends SentryCtrlCommand");
+        check(capture.sent.size() == 1 && capture.sent[0].first == "SentryCtrlCommand", "a second posture click sends SentryCtrlCommand");
         rm::SentryCtrlCommand parsed;
-        check(parsed.ParseFromString(capture.sent[0].second) && parsed.command_id() == 8,
-              "防御 sends command_id 8");
+        check(parsed.ParseFromString(capture.sent[0].second) && parsed.command_id() == 8, "防御 sends command_id 8");
 
         view.result = SentryCtrlOutcome{8, 0, 1200};
         pane.setView(view);
         pane.tick(1200);
         check(pane.postureCoolingDown(), "a successful posture result starts the 5s cooldown");
         check(!attack->isEnabled() && !defend->isEnabled(), "posture buttons grey out while cooling");
-        check(pane.findChild<QPushButton*>(QStringLiteral("sentryAmmo"))->isEnabled(),
-              "the cooldown only touches the posture buttons");
+        check(pane.findChild<QPushButton*>(QStringLiteral("sentryAmmo"))->isEnabled(), "the cooldown only touches the posture buttons");
 
         pane.tick(6199);
-        check(pane.postureCoolingDown() && !attack->isEnabled(),
-              "the cooldown runs a full 5 seconds from the result, not from the click");
+        check(pane.postureCoolingDown() && !attack->isEnabled(), "the cooldown runs a full 5 seconds from the result, not from the click");
         pane.tick(6200);
-        check(!pane.postureCoolingDown() && attack->isEnabled(),
-              "posture buttons return exactly 5 seconds after the result");
+        check(!pane.postureCoolingDown() && attack->isEnabled(), "posture buttons return exactly 5 seconds after the result");
 
         // 失败的切换不该锁住按钮:操作手得立刻能再试一次。
         SentryPane other;
@@ -405,14 +379,11 @@ namespace
         other.tick(2000);
         settle(other, 380, 360);
         check(!other.postureCoolingDown(), "a failed posture result does not start a cooldown");
-        check(other.lastResultText() == QStringLiteral("移动 失败（码 3）"),
-              "a failure code is shown verbatim with its command name");
-        check(other.findChild<QPushButton*>(QStringLiteral("sentryPosture9"))->isEnabled(),
-              "a failed posture switch can be retried at once");
+        check(other.lastResultText() == QStringLiteral("移动 失败（码 3）"), "a failure code is shown verbatim with its command name");
+        check(other.findChild<QPushButton*>(QStringLiteral("sentryPosture9"))->isEnabled(), "a failed posture switch can be retried at once");
 
         SentryPane quiet;
-        check(quiet.lastResultText().isEmpty(),
-              "no result yet draws nothing: the debug string is gone from the panel");
+        check(quiet.lastResultText().isEmpty(), "no result yet draws nothing: the debug string is gone from the panel");
     }
 
     // 二次确认:所有花金币的哨兵指令都走同一套。单击只点亮按钮并报价,3 秒内再点同一颗才发。
@@ -447,13 +418,10 @@ namespace
 
         auto* ammo = button(pane, "sentryAmmo");
         ammo->click();
-        check(capture.sent.empty() && pane.armedCommand() == std::optional<std::uint32_t>(3),
-              "远程补弹 arms on the first click");
+        check(capture.sent.empty() && pane.armedCommand() == std::optional<std::uint32_t>(3), "远程补弹 arms on the first click");
         ammo->click();
         rm::SentryCtrlCommand parsed;
-        check(capture.sent.size() == 1 && parsed.ParseFromString(capture.sent[0].second) &&
-                  parsed.command_id() == 3,
-              "the second click on the same button sends exactly one 远程补弹");
+        check(capture.sent.size() == 1 && parsed.ParseFromString(capture.sent[0].second) && parsed.command_id() == 3, "the second click on the same button sends exactly one 远程补弹");
         check(!pane.armedCommand(), "sending clears the armed state");
 
         // 超时作废:点亮后超过 3 秒,再点只是重新点亮,不发。
@@ -480,11 +448,9 @@ namespace
         settle(switched, 380, 360);
         button(switched, "sentryGoldRevive")->click();
         button(switched, "sentryAmmo")->click();
-        check(switched.armedCommand() == std::optional<std::uint32_t>(3),
-              "clicking another button moves the armed state to it");
+        check(switched.armedCommand() == std::optional<std::uint32_t>(3), "clicking another button moves the armed state to it");
         button(switched, "sentryGoldRevive")->click();
-        check(switched_capture.sent.empty(),
-              "the first button lost its arming, so a click on it sends nothing");
+        check(switched_capture.sent.empty(), "the first button lost its arming, so a click on it sends nothing");
 
         // 断线也作废,且回显照旧:发出去 2 秒没有 SentryCtrlResult 就是未确认。
         SentryPane dropped;
@@ -500,14 +466,10 @@ namespace
         dropped.setLinkUp(true);
         button(dropped, "sentryGoldRevive")->click();
         button(dropped, "sentryGoldRevive")->click();
-        check(dropped_capture.sent.size() == 1 && parsed.ParseFromString(dropped_capture.sent[0].second) &&
-                  parsed.command_id() == 6,
-              "花金币复活 still sends command_id 6, now on two clicks instead of a hold");
-        check(dropped.statusText().contains(QStringLiteral("等待回显")),
-              "the gold revive waits for a result");
+        check(dropped_capture.sent.size() == 1 && parsed.ParseFromString(dropped_capture.sent[0].second) && parsed.command_id() == 6, "花金币复活 still sends command_id 6, now on two clicks instead of a hold");
+        check(dropped.statusText().contains(QStringLiteral("等待回显")), "the gold revive waits for a result");
         dropped.tick(1000 + 2100);
-        check(dropped.statusText().contains(QStringLiteral("未确认")),
-              "no SentryCtrlResult within 2s reads as 未确认");
+        check(dropped.statusText().contains(QStringLiteral("未确认")), "no SentryCtrlResult within 2s reads as 未确认");
     }
 
     // 按钮上的价钱照 sentry_cost:打到 5:00、自动哨兵时姿态 50、确认复活 50、补弹 200、
@@ -530,12 +492,9 @@ namespace
         check(pane.priceOf(3) == std::optional<std::uint32_t>(200), "远程补弹 costs 200");
         check(pane.priceOf(4) == std::optional<std::uint32_t>(200), "远程回血 costs 200 at 5:00 played");
         check(pane.priceOf(6) == std::optional<std::uint32_t>(470), "花金币复活 costs 470 at 5:00 played");
-        check(button(pane, "sentryAmmo")->text().contains(QStringLiteral("200")),
-              "远程补弹 wears its 200 coin price");
-        check(button(pane, "sentryGoldRevive")->text().contains(QStringLiteral("470")),
-              "花金币复活 wears its 470 coin estimate");
-        check(button(pane, "sentryGoldRevive")->text().contains(QStringLiteral("≈")),
-              "a price that depends on match time is marked as an estimate");
+        check(button(pane, "sentryAmmo")->text().contains(QStringLiteral("200")), "远程补弹 wears its 200 coin price");
+        check(button(pane, "sentryGoldRevive")->text().contains(QStringLiteral("470")), "花金币复活 wears its 470 coin estimate");
+        check(button(pane, "sentryGoldRevive")->text().contains(QStringLiteral("≈")), "a price that depends on match time is marked as an estimate");
 
         // 半自动哨兵不收 50 干预费(规则 5.7.2)。
         SentryView semi = view;
@@ -576,8 +535,7 @@ namespace
 
         const SentryView red = sentry_view(snapshot);
         check(red.hp == 300 && red.bullets == 150, "a red seat reads sentry 7");
-        check(red.posture == 2 && red.weakened == true && red.economy == 700,
-              "the view carries posture, weakening and economy");
+        check(red.posture == 2 && red.weakened == true && red.economy == 700, "the view carries posture, weakening and economy");
 
         snapshot.self = RobotId{106};
         const SentryView blue = sentry_view(snapshot);
@@ -593,13 +551,11 @@ namespace
     {
         Snapshot empty;
         const AssemblyView assembly = assembly_view(empty);
-        check(!assembly.maximum_difficulty && !assembly.basic_state && !assembly.putin,
-              "an empty snapshot leaves every assembly field missing");
+        check(!assembly.maximum_difficulty && !assembly.basic_state && !assembly.putin, "an empty snapshot leaves every assembly field missing");
         check(assembly.last_result.isEmpty(), "no Event 15 means no result line");
 
         const DartView dart = dart_view(empty);
-        check(!dart.gate && !dart.target_id && !dart.match_sec,
-              "an empty snapshot leaves the dart view missing");
+        check(!dart.gate && !dart.target_id && !dart.match_sec, "an empty snapshot leaves the dart view missing");
 
         Snapshot filled;
         filled.self = RobotId{1};
@@ -622,17 +578,14 @@ namespace
         const AssemblyView built = assembly_view(filled);
         check(built.maximum_difficulty == 4 && built.basic_state == 3, "tech core fields land");
         // 0 和缺失必须分开:move_state 的真实 0 要是 false,不是 nullopt。
-        check(built.putin == true && built.move == false && built.rotate == false,
-              "a protocol zero reads as false, not as missing");
+        check(built.putin == true && built.move == false && built.rotate == false, "a protocol zero reads as false, not as missing");
         check(!built.remain_time_all, "a field the server never sent stays missing");
         check(built.modular_42mm == true, "the 42mm permission comes from the self robot");
         // 只取最新一条 Event 15,不是第一条。
-        check(built.last_result == QStringLiteral("装配失败：超时") && built.last_result_at == 5000,
-              "the newest Event 15 wins");
+        check(built.last_result == QStringLiteral("装配失败：超时") && built.last_result_at == 5000, "the newest Event 15 wins");
 
         const DartView built_dart = dart_view(filled);
-        check(built_dart.gate == 1 && built_dart.target_id == 4 && built_dart.match_sec == 95,
-              "dart fields land");
+        check(built_dart.gate == 1 && built_dart.target_id == 4 && built_dart.match_sec == 95, "dart fields land");
         filled.game.current_stage = present<std::uint32_t>(5);
         check(!dart_view(filled).match_sec, "match time only counts during the match");
     }
@@ -647,8 +600,7 @@ namespace
         dart.setLinkUp(true);
         dart.tick(1000);
         settle(dart, 320, 240);
-        check(dart.minimumSizeHint().width() <= kNarrowBody,
-              "the dart pane fits a 302 px wide card body");
+        check(dart.minimumSizeHint().width() <= kNarrowBody, "the dart pane fits a 302 px wide card body");
 
         SentryPane sentry;
         SentryView priced = full_sentry();
@@ -659,28 +611,23 @@ namespace
         sentry.setLinkUp(true);
         sentry.tick(1000);
         settle(sentry, 320, 240);
-        check(sentry.minimumSizeHint().width() <= kNarrowBody,
-              "the sentry pane fits a 302 px wide card body even with prices on the action buttons");
+        check(sentry.minimumSizeHint().width() <= kNarrowBody, "the sentry pane fits a 302 px wide card body even with prices on the action buttons");
 
         // 姿态按钮只写名字:单价在卡片标题右边说一次。
-        check(!button(sentry, "sentryPosture7")->text().contains(QStringLiteral("金")),
-              "a posture button shows its name only, no repeated fee");
-        check(sentry.headerText() == QStringLiteral("干预 50 金/次"),
-              "an automatic sentry names the intervention fee once, in the card header");
+        check(!button(sentry, "sentryPosture7")->text().contains(QStringLiteral("金")), "a posture button shows its name only, no repeated fee");
+        check(sentry.headerText() == QStringLiteral("干预 50 金/次"), "an automatic sentry names the intervention fee once, in the card header");
         SentryView semi = priced;
         semi.automatic = false;
         sentry.setView(semi);
-        check(sentry.headerText() == QStringLiteral("半自动 · 不花金币"),
-              "a semi-automatic sentry says so in the header");
+        check(sentry.headerText() == QStringLiteral("半自动 · 不花金币"), "a semi-automatic sentry says so in the header");
 
         // 等数据时说人话,不报协议消息名。
         SentryPane waiting;
         waiting.setLinkUp(true);
-        waiting.setSender([](const char*, const std::string&)
-                          { return true; });
+        waiting.setSender([](const char*, const std::string&) { return true;
+        });
         waiting.tick(1000);
-        check(waiting.statusText() == QStringLiteral("等待哨兵数据"),
-              "the waiting state is plain Chinese, not a protocol message name");
+        check(waiting.statusText() == QStringLiteral("等待哨兵数据"), "the waiting state is plain Chinese, not a protocol message name");
     }
 
     void panes_degrade_at_small_sizes()
@@ -719,9 +666,7 @@ namespace
             for (int x = 0; x < shot.width(); ++x)
             {
                 const QRgb pixel = shot.pixel(x, y);
-                const int distance = std::abs(qRed(pixel) - qRed(background)) +
-                                     std::abs(qGreen(pixel) - qGreen(background)) +
-                                     std::abs(qBlue(pixel) - qBlue(background));
+                const int distance = std::abs(qRed(pixel) - qRed(background)) + std::abs(qGreen(pixel) - qGreen(background)) + std::abs(qBlue(pixel) - qBlue(background));
                 if (distance > 18)
                     ++lit;
             }
@@ -737,8 +682,7 @@ namespace
 
     // 自己铺一张底再让面板画上去:不给父窗口的 QWidget 用 grab() 得到的底色是未初始化的,
     // 量出来的「有内容」会跟着上一次的内存变。底色取面板在界面里真正坐着的那块玻璃色。
-    template <class Pane>
-    QImage pane_shot(Pane& pane, int w, int h)
+    template <class Pane> QImage pane_shot(Pane& pane, int w, int h)
     {
         pane.resize(w, h);
         QApplication::processEvents();
@@ -850,20 +794,18 @@ namespace
         check(theme::paneScale(QSizeF(264, 152), design) == 0.8, "a smaller pane scales below 1");
         // 宽高各算一遍取小的:窄的那一边决定能放多大,放大时才不会溢出。
         check(theme::paneScale(QSizeF(3300, 380), design) == 2.0, "the smaller axis decides the scale");
-        check(theme::paneScale(QSizeF(9900, 9900), design) == theme::kMaxPaneScale,
-              "growth stops at the shared upper bound");
+        check(theme::paneScale(QSizeF(9900, 9900), design) == theme::kMaxPaneScale, "growth stops at the shared upper bound");
         check(theme::paneScale(QSizeF(1, 1), design, 0.6) == 0.6, "shrinking stops at the requested floor");
         check(theme::kMaxPaneScale >= 2.5, "panes may grow to at least 2.5x the design size");
 
-        const auto label = [](int px)
-        { return theme::labelPx(px); };
+        const auto label = [](int px) { return theme::labelPx(px);
+        };
         const QString text = QStringLiteral("允许发弹量");
         const int wide = theme::fitFontPx(text, 20, theme::kMinLabelPx, 1000, label);
         check(wide == 20, "a box with room keeps the wanted size");
         const int narrow = theme::fitFontPx(text, 20, theme::kMinLabelPx, 40, label);
         check(narrow < 20 && narrow >= theme::kMinLabelPx, "a narrow box shrinks the font, never below the floor");
-        check(theme::fitFontPx(text, 20, theme::kMinLabelPx, 1, label) == theme::kMinLabelPx,
-              "an impossible box stops at the floor instead of vanishing");
+        check(theme::fitFontPx(text, 20, theme::kMinLabelPx, 1, label) == theme::kMinLabelPx, "an impossible box stops at the floor instead of vanishing");
         check(theme::kMinLabelPx >= 11 && theme::kMinNumberPx >= 12, "labels floor at 11px and numbers at 12px");
     }
 
@@ -875,8 +817,7 @@ namespace
         pane.setEntry(self_status_entry());
         pane.show();
         int previous_height = 0;
-        for (const auto [w, h] : {std::pair{300, 150}, std::pair{340, 220}, std::pair{560, 420},
-                                  std::pair{560, 960}, std::pair{1080, 650}, std::pair{1400, 260}})
+        for (const auto [w, h] : {std::pair{300, 150}, std::pair{340, 220}, std::pair{560, 420}, std::pair{560, 960}, std::pair{1080, 650}, std::pair{1400, 260}})
         {
             const Ink ink = ink_rows(pane_shot(pane, w, h));
             check(ink.top >= 0, "the self status pane paints something at every size");
@@ -891,8 +832,7 @@ namespace
         // 字跟着长:同样的宽度,面板高一倍,本机名字那一行的字就更大(高度进内容,不进空白)。
         const QImage small = pane_shot(pane, 560, 200);
         const QImage large = pane_shot(pane, 560, 600);
-        check(ink_rows(large).widest > ink_rows(small).widest,
-              "a taller self status pane draws more ink per row, so its fonts grew");
+        check(ink_rows(large).widest > ink_rows(small).widest, "a taller self status pane draws more ink per row, so its fonts grew");
     }
 
     // 战场数据分析:几块按权重分走整块高度。以前多出来的高度一半当间隔、一半上下居中,
@@ -905,8 +845,7 @@ namespace
         pane.setZoneBoard(analysis_board());
         pane.setFortress(FortressStatus{0, 6});
         pane.show();
-        for (const auto [w, h] : {std::pair{300, 150}, std::pair{340, 220}, std::pair{560, 420},
-                                  std::pair{560, 960}, std::pair{1080, 650}, std::pair{1400, 260}})
+        for (const auto [w, h] : {std::pair{300, 150}, std::pair{340, 220}, std::pair{560, 420}, std::pair{560, 960}, std::pair{1080, 650}, std::pair{1400, 260}})
         {
             const Ink ink = ink_rows(pane_shot(pane, w, h));
             check(ink.top >= 0, "the analysis pane paints something at every size");
@@ -926,8 +865,7 @@ namespace
 
         const QImage small = pane_shot(pane, 560, 200);
         const QImage large = pane_shot(pane, 560, 600);
-        check(ink_rows(large).widest > ink_rows(small).widest,
-              "a taller analysis pane draws more ink per row, so its fonts grew");
+        check(ink_rows(large).widest > ink_rows(small).widest, "a taller analysis pane draws more ink per row, so its fonts grew");
     }
 
     // 下一步:只画真有的事,几件就分几份,一块空白都不留。以前不够三件时补虚线占位卡
@@ -940,8 +878,7 @@ namespace
         for (std::size_t count : {std::size_t{1}, std::size_t{2}, std::size_t{3}})
         {
             pane.setCards(next_cards(count));
-            for (const auto [w, h] : {std::pair{300, 150}, std::pair{340, 220}, std::pair{560, 420},
-                                      std::pair{560, 960}, std::pair{1080, 650}, std::pair{1400, 260}})
+            for (const auto [w, h] : {std::pair{300, 150}, std::pair{340, 220}, std::pair{560, 420}, std::pair{560, 960}, std::pair{1080, 650}, std::pair{1400, 260}})
             {
                 const Ink ink = ink_rows(pane_shot(pane, w, h));
                 check(ink.top >= 0, "the next step pane paints something at every size");
@@ -983,8 +920,7 @@ namespace
         check(std::abs(large_centre - 650 / 2) <= 650 / 10, "the empty line sits in the middle of a large pane");
 
         // 那句话的字号按面板大小只算一次:拖成别的大小必须重算,画出来和一块新建的面板一样。
-        const auto fresh_shot = [](int w, int h)
-        {
+        const auto fresh_shot = [](int w, int h) {
             NextStepPane fresh;
             fresh.show();
             return pane_shot(fresh, w, h);
@@ -1037,30 +973,24 @@ namespace
         settle(pane, 232, 200);
         pane.tick(1000);
         check(!pane.preMatch(), "in the 7-minute stage the infantry sees the match buttons");
-        check(button(pane, "selfExchange")->text() == QStringLiteral("兑换 50发 · 50金"),
-              "17mm exchange defaults to 50 rounds for 50 coins");
+        check(button(pane, "selfExchange")->text() == QStringLiteral("兑换 50发 · 50金"), "17mm exchange defaults to 50 rounds for 50 coins");
         std::vector<std::pair<PurchaseKind, std::uint32_t>> asked;
-        pane.setPurchaseRequest([&asked](PurchaseKind kind, std::uint32_t rounds)
-                                { asked.emplace_back(kind, rounds); });
+        pane.setPurchaseRequest([&asked](PurchaseKind kind, std::uint32_t rounds) { asked.emplace_back(kind, rounds);
+        });
         button(pane, "selfExchange")->click();
-        check(asked.size() == 1 && asked[0].first == PurchaseKind::Supply && asked[0].second == 50 &&
-                  capture.sent.empty(),
-              "like the official client a click only asks for a confirmation, nothing is sent yet");
+        check(asked.size() == 1 && asked[0].first == PurchaseKind::Supply && asked[0].second == 50 && capture.sent.empty(), "like the official client a click only asks for a confirmation, nothing is sent yet");
         const SelfCommandView view = infantry_in_match();
-        check(pane.sendPurchase(supply_offer(view, true, Caliber::Small, 50)) && capture.sent.size() == 1,
-              "the confirmed exchange goes out once");
+        check(pane.sendPurchase(supply_offer(view, true, Caliber::Small, 50)) && capture.sent.size() == 1, "the confirmed exchange goes out once");
         auto parsed = common(capture.sent[0]);
         check(parsed.cmd_type() == 1 && parsed.param() == 50, "infantry buys 17mm: cmd 1, param = rounds");
-        check(!pane.sendPurchase(supply_offer(view, true, Caliber::Small, 50)) && capture.sent.size() == 1,
-              "a second exchange inside 100ms is dropped (10Hz)");
+        check(!pane.sendPurchase(supply_offer(view, true, Caliber::Small, 50)) && capture.sent.size() == 1, "a second exchange inside 100ms is dropped (10Hz)");
         button(pane, "selfExchangeMore")->click();
         button(pane, "selfExchangeMore")->click();
         check(pane.exchangeRounds() == 200, "+ walks the ladder 50 -> 100 -> 200");
 
         pane.tick(1200);
         button(pane, "selfRemoteAmmo")->click();
-        check(asked.back().first == PurchaseKind::RemoteAmmo && asked.back().second == 100,
-              "remote ammo asks for one 100-round unit");
+        check(asked.back().first == PurchaseKind::RemoteAmmo && asked.back().second == 100, "remote ammo asks for one 100-round unit");
         check(pane.sendPurchase(remote_ammo_offer(view, true, Caliber::Small)), "remote ammo goes out after the Y");
         parsed = common(capture.sent.back());
         check(parsed.cmd_type() == 5 && parsed.param() == 100, "remote ammo sends one 100-round unit");
@@ -1077,30 +1007,24 @@ namespace
         pane.tick(1500);
         check(pane.statusText() == QStringLiteral("远程回血 · 已确认"), "spent coins confirm the command");
         pane.setPurchaseText(QStringLiteral("远程回血 · 已兑换，6 秒后生效"), false);
-        check(pane.statusText() == QStringLiteral("远程回血 · 已兑换，6 秒后生效"),
-              "the purchase result takes the status line");
+        check(pane.statusText() == QStringLiteral("远程回血 · 已兑换，6 秒后生效"), "the purchase result takes the status line");
         pane.setPurchaseText(QString(), false);
         SelfCommandView full = healed;
         full.hp = 200;
         pane.setView(full);
         pane.tick(1600);
-        check(!button(pane, "selfRemoteHeal")->isEnabled() &&
-                  button(pane, "selfRemoteHeal")->toolTip() == QStringLiteral("满血，不用回血"),
-              "full HP: remote heal would only waste coins, the tooltip says so");
+        check(!button(pane, "selfRemoteHeal")->isEnabled() && button(pane, "selfRemoteHeal")->toolTip() == QStringLiteral("满血，不用回血"), "full HP: remote heal would only waste coins, the tooltip says so");
         SelfCommandView away = healed;
         away.at_exchange_point = false;
         pane.setView(away);
         pane.tick(1700);
-        check(!button(pane, "selfExchange")->isEnabled() &&
-                  button(pane, "selfExchange")->toolTip() == QStringLiteral("未在兑换点"),
-              "off the exchange point the exchange button is grey and says why");
+        check(!button(pane, "selfExchange")->isEnabled() && button(pane, "selfExchange")->toolTip() == QStringLiteral("未在兑换点"), "off the exchange point the exchange button is grey and says why");
         check(button(pane, "selfRemoteAmmo")->isEnabled(), "remote ammo does not need the exchange point");
         away.shooter_online = false;
         away.at_exchange_point = true;
         pane.setView(away);
         pane.tick(1800);
-        check(button(pane, "selfExchange")->toolTip() == QStringLiteral("17mm发射机构未连接"),
-              "a disconnected launcher blocks the exchange like the official client");
+        check(button(pane, "selfExchange")->toolTip() == QStringLiteral("17mm发射机构未连接"), "a disconnected launcher blocks the exchange like the official client");
         button(pane, "selfExchange")->click();
         check(asked.back().first != PurchaseKind::Supply, "a grey button asks nothing");
 
@@ -1133,8 +1057,7 @@ namespace
         pane.setLinkUp(true);
         settle(pane, 232, 200);
         pane.tick(1000);
-        check(pane.findChild<QPushButton*>(QStringLiteral("selfRevive")) == nullptr,
-              "the panel has no revive button: like the official client, revive lives in a popup");
+        check(pane.findChild<QPushButton*>(QStringLiteral("selfRevive")) == nullptr, "the panel has no revive button: like the official client, revive lives in a popup");
         check(!pane.confirmRevive() && !pane.payRevive() && capture.sent.empty(), "alive: Y and the popup send nothing");
 
         SelfCommandView dead = infantry_in_match();
@@ -1146,22 +1069,18 @@ namespace
         dead.can_pay_revive = true;
         pane.setView(dead);
         pane.tick(1100);
-        check(!button(pane, "selfExchange")->isEnabled() && !button(pane, "selfRemoteAmmo")->isEnabled(),
-              "a dead robot cannot exchange");
+        check(!button(pane, "selfExchange")->isEnabled() && !button(pane, "selfRemoteAmmo")->isEnabled(), "a dead robot cannot exchange");
         check(pane.contextText().startsWith(QStringLiteral("阵亡 读条 5/20")), "the context line shows the bar");
-        check(pane.statusText() == pane.contextText(),
-              "dead with nothing pending: the one status line shows the bar and the revive price");
+        check(pane.statusText() == pane.contextText(), "dead with nothing pending: the one status line shows the bar and the revive price");
         check(!pane.confirmRevive() && capture.sent.empty(), "Y before the bar fills sends nothing");
-        check(pane.payRevive() && capture.sent.size() == 1 && common(capture.sent[0]).cmd_type() == 4,
-              "one click pays for the revive (cmd 4), no hold, like the official client");
+        check(pane.payRevive() && capture.sent.size() == 1 && common(capture.sent[0]).cmd_type() == 4, "one click pays for the revive (cmd 4), no hold, like the official client");
         check(!pane.payRevive() && capture.sent.size() == 1, "a second click inside 100ms is dropped (10Hz)");
         check(pane.reviveEchoText() == QStringLiteral("金币复活 · 等待回显"), "the popup shows the echo");
 
         dead.can_free_revive = true;
         pane.setView(dead);
         pane.tick(1300);
-        check(pane.confirmRevive() && capture.sent.size() == 2 && common(capture.sent[1]).cmd_type() == 3,
-              "bar complete: Y confirms the free revive (cmd 3)");
+        check(pane.confirmRevive() && capture.sent.size() == 2 && common(capture.sent[1]).cmd_type() == 3, "bar complete: Y confirms the free revive (cmd 3)");
 
         dead.can_free_revive = false;
         dead.can_pay_revive = false;
@@ -1176,9 +1095,9 @@ namespace
         RevivePopup popup(&host);
         int confirms = 0;
         int pays = 0;
-        popup.setActions([&confirms]
-                         { ++confirms; }, [&pays]
-                         { ++pays; });
+        popup.setActions([&confirms] { ++confirms;
+        }, [&pays] { ++pays;
+        });
         popup.setLinkUp(true);
         popup.setView(infantry_in_match());
         QApplication::processEvents();
@@ -1190,8 +1109,7 @@ namespace
         check(popup.isVisible() && popup.titleText() == QStringLiteral("复活中 15s"), "dead: the popup counts down");
         auto* pay = popup.findChild<QPushButton*>(QStringLiteral("revivePay"));
         auto* free = popup.findChild<QPushButton*>(QStringLiteral("reviveFree"));
-        check(pay->isEnabled() && pay->text() == QStringLiteral("金币复活 · 100金 [F1]"),
-              "paid revive shows its price and the official F1 key");
+        check(pay->isEnabled() && pay->text() == QStringLiteral("金币复活 · 100金 [F1]"), "paid revive shows its price and the official F1 key");
         check(!free->isEnabled() && free->text() == QStringLiteral("免费复活 [Y]"), "free revive waits for the bar");
         pay->click();
         check(pays == 1, "clicking 金币复活 calls the pay action once");
@@ -1205,8 +1123,7 @@ namespace
         popup.setLinkUp(false);
         check(!free->isEnabled() && !pay->isEnabled(), "link down: the popup buttons are greyed out");
         const QRect box = popup.geometry();
-        check(host.rect().contains(box) && std::abs(box.center().x() - host.width() / 2) <= 1,
-              "the popup sits centred inside the window");
+        check(host.rect().contains(box) && std::abs(box.center().x() - host.width() / 2) <= 1, "the popup sits centred inside the window");
     }
 
     void self_pane_rune_needs_a_hold_and_an_idle_rune()
@@ -1226,8 +1143,7 @@ namespace
         rune->pressed();
         pane.tick(2600);
         rune->released();
-        check(capture.sent.size() == 1 && capture.sent[0].first == "RuneActivateCommand",
-              "a full second opens the rune");
+        check(capture.sent.size() == 1 && capture.sent[0].first == "RuneActivateCommand", "a full second opens the rune");
         rm::RuneActivateCommand parsed;
         check(parsed.ParseFromString(capture.sent[0].second) && parsed.activate() == 1, "activate = 1");
         SelfCommandView active = infantry_in_match();
@@ -1255,23 +1171,17 @@ namespace
         check(pane.preMatch(), "the infantry sees the performance page before the match");
         check(!button(pane, "selfExchange")->isVisible(), "exchange buttons are hidden before the match");
         button(pane, "selfChassisPower")->click();
-        check(capture.sent.size() == 1 && capture.sent[0].first == "RobotPerformanceSelectionCommand",
-              "a chassis click sends RobotPerformanceSelectionCommand");
+        check(capture.sent.size() == 1 && capture.sent[0].first == "RobotPerformanceSelectionCommand", "a chassis click sends RobotPerformanceSelectionCommand");
         rm::RobotPerformanceSelectionCommand parsed;
-        check(parsed.ParseFromString(capture.sent[0].second) && parsed.chassis() == 2 && parsed.shooter() == 1,
-              "power-first chassis; the unchosen shooter goes out as the rule default (cooling-first)");
-        check(pane.performanceChosen() && pane.performanceEcho() == QStringLiteral("等待回显") &&
-                  pane.shownChassis() == std::optional<std::uint32_t>(2),
-              "the P panel sees the pick and its echo before the sync comes back");
+        check(parsed.ParseFromString(capture.sent[0].second) && parsed.chassis() == 2 && parsed.shooter() == 1, "power-first chassis; the unchosen shooter goes out as the rule default (cooling-first)");
+        check(pane.performanceChosen() && pane.performanceEcho() == QStringLiteral("等待回显") && pane.shownChassis() == std::optional<std::uint32_t>(2), "the P panel sees the pick and its echo before the sync comes back");
         prep.chassis = 2;
         prep.shooter = 1;
         pane.setView(prep);
         pane.tick(1200);
-        check(button(pane, "selfChassisPower")->isChecked() && !button(pane, "selfChassisHp")->isChecked(),
-              "the synced choice is checked");
+        check(button(pane, "selfChassisPower")->isChecked() && !button(pane, "selfChassisHp")->isChecked(), "the synced choice is checked");
         button(pane, "selfShooterBurst")->click();
-        check(parsed.ParseFromString(capture.sent.back().second) && parsed.shooter() == 2 && parsed.chassis() == 2,
-              "changing the shooter keeps the chosen chassis");
+        check(parsed.ParseFromString(capture.sent.back().second) && parsed.shooter() == 2 && parsed.chassis() == 2, "changing the shooter keeps the chosen chassis");
 
         // 连点两项、同步(1Hz)还没回来:第二条必须带上第一条的选择,不能拿旧同步值把它改回去。
         SelfCommandPane quick;
@@ -1286,14 +1196,10 @@ namespace
         button(quick, "selfChassisPower")->click();
         quick.tick(1150);
         button(quick, "selfShooterBurst")->click();
-        check(quick_capture.sent.size() == 2 && parsed.ParseFromString(quick_capture.sent[1].second) &&
-                  parsed.chassis() == 2 && parsed.shooter() == 2,
-              "a quick second pick keeps the first one before the sync arrives");
-        check(button(quick, "selfChassisPower")->isChecked() && button(quick, "selfShooterBurst")->isChecked(),
-              "both picks show as chosen while waiting for the sync");
+        check(quick_capture.sent.size() == 2 && parsed.ParseFromString(quick_capture.sent[1].second) && parsed.chassis() == 2 && parsed.shooter() == 2, "a quick second pick keeps the first one before the sync arrives");
+        check(button(quick, "selfChassisPower")->isChecked() && button(quick, "selfShooterBurst")->isChecked(), "both picks show as chosen while waiting for the sync");
         quick.tick(4000);
-        check(button(quick, "selfChassisHp")->isChecked(),
-              "no sync within the echo timeout: the buttons fall back to what the server reports");
+        check(button(quick, "selfChassisHp")->isChecked(), "no sync within the echo timeout: the buttons fall back to what the server reports");
 
         prep.stage = 0;
         pane.setView(prep);
@@ -1302,11 +1208,9 @@ namespace
         prep.stage = 4;
         pane.setView(prep);
         pane.tick(1500);
-        check(!pane.preMatch() && button(pane, "selfExchange")->isVisible(),
-              "once the match starts the performance page is gone");
+        check(!pane.preMatch() && button(pane, "selfExchange")->isVisible(), "once the match starts the performance page is gone");
         const std::size_t sent_before = capture.sent.size();
-        check(!pane.choosePerformance(2, 2) && capture.sent.size() == sent_before,
-              "after the match starts the P panel cannot change it either");
+        check(!pane.choosePerformance(2, 2) && capture.sent.size() == sent_before, "after the match starts the P panel cannot change it either");
 
         // 准备阶段点的就是现在生效的那一个(确认用默认):不发指令,但算选过了,提醒收起来。
         SelfCommandPane keep;
@@ -1318,8 +1222,7 @@ namespace
         keep.setLinkUp(true);
         keep.tick(1000);
         check(!keep.performanceChosen(), "nothing chosen yet in this preparation stage");
-        check(keep.choosePerformance(std::nullopt, 1) && keep_capture.sent.empty() && keep.performanceChosen(),
-              "picking the choice already in force sends nothing and counts as chosen");
+        check(keep.choosePerformance(std::nullopt, 1) && keep_capture.sent.empty() && keep.performanceChosen(), "picking the choice already in force sends nothing and counts as chosen");
 
         SelfCommandPane hero;
         SelfCommandView hero_view = infantry_in_match();
@@ -1330,8 +1233,7 @@ namespace
         hero.setLinkUp(true);
         settle(hero, 232, 200);
         hero.tick(1000);
-        check(!hero.preMatch() && !button(hero, "selfExchange")->isEnabled(),
-              "the hero has no performance system: match buttons, greyed out until the match");
+        check(!hero.preMatch() && !button(hero, "selfExchange")->isEnabled(), "the hero has no performance system: match buttons, greyed out until the match");
     }
 
     void self_pane_drops_clicks_while_the_link_is_down()
@@ -1348,28 +1250,23 @@ namespace
         pane.tick(2500);
         button(pane, "selfRune")->released();
         check(capture.sent.empty(), "a hold that spans a disconnect never fires");
-        check(!button(pane, "selfExchange")->isEnabled() && !button(pane, "selfRemoteHeal")->isEnabled(),
-              "link down: every command button is greyed out");
+        check(!button(pane, "selfExchange")->isEnabled() && !button(pane, "selfRemoteHeal")->isEnabled(), "link down: every command button is greyed out");
         button(pane, "selfExchange")->click();
         check(capture.sent.empty(), "link down: clicks are dropped, not queued");
         check(pane.statusText() == QStringLiteral("断线，指令不会发送"), "link down is said in words");
         pane.setKeyboardMouseState(true, QStringLiteral("W A"));
         pane.setLinkUp(true);
-        check(pane.statusText() == QStringLiteral("键鼠控制中，Esc 退出 · W A"),
-              "keyboard/mouse control shows in the status line");
+        check(pane.statusText() == QStringLiteral("键鼠控制中，Esc 退出 · W A"), "keyboard/mouse control shows in the status line");
     }
 
     void write_review_pngs()
     {
-        const auto build = [](QWidget* pane, const QString& heading)
-        {
-            return carded(pane, heading);
+        const auto build = [](QWidget* pane, const QString& heading) { return carded(pane, heading);
         };
 
         // 本车指令在花名册那一列:列宽 250,卡片内约 232;高度按 1440x900 和 1920x1080 两档。
         Capture self_capture;
-        const auto self_card = [&](const SelfCommandView& view, const QString& name)
-        {
+        const auto self_card = [&](const SelfCommandView& view, const QString& name) {
             auto* pane = new SelfCommandPane;
             pane->setView(view);
             pane->setSender(self_capture.sender());
@@ -1410,9 +1307,7 @@ namespace
 
         Capture capture;
         // 飞镖的几步各出一张:赛外、可开闸、闸门开着倒计时、本局用完。
-        const auto dart_card_for = [&](const DartView& first, const std::vector<DartView>& feed,
-                                       const QString& name)
-        {
+        const auto dart_card_for = [&](const DartView& first, const std::vector<DartView>& feed, const QString& name) {
             auto* pane = new DartPane;
             pane->setSender(capture.sender());
             pane->setLinkUp(true);
@@ -1449,9 +1344,7 @@ namespace
         in_match.remaining_sec = 120;
         in_match.automatic = true;
         in_match.result.reset();
-        const auto sentry_card_for = [&](const SentryView& view, const QString& name,
-                                         const std::function<void(SentryPane&)>& act = {})
-        {
+        const auto sentry_card_for = [&](const SentryView& view, const QString& name, const std::function<void(SentryPane&)>& act = {}) {
             auto* pane = new SentryPane;
             pane->setView(view);
             pane->setSender(capture.sender());
@@ -1468,8 +1361,8 @@ namespace
             return card;
         };
         sentry_card_for(in_match, QStringLiteral("sentry-in-match"));
-        sentry_card_for(in_match, QStringLiteral("sentry-armed"), [](SentryPane& pane)
-                        { pane.findChild<QPushButton*>(QStringLiteral("sentryGoldRevive"))->click(); });
+        sentry_card_for(in_match, QStringLiteral("sentry-armed"), [](SentryPane& pane) { pane.findChild<QPushButton*>(QStringLiteral("sentryGoldRevive"))->click();
+        });
         SentryView cooling = in_match;
         cooling.result = SentryCtrlOutcome{8, 0, 9000};
         {
@@ -1495,8 +1388,7 @@ namespace
         shoot(*sentry_card, QStringLiteral("sentry"), 320, 240, true);
 
         // 标记工具条:默认、转发给哨兵开着、出错三张。放在地图卡片那样的深色底上量间距。
-        const auto toolbar_shot = [](const QString& name, const std::function<void(MarkToolbar&)>& act)
-        {
+        const auto toolbar_shot = [](const QString& name, const std::function<void(MarkToolbar&)>& act) {
             auto* host = new QWidget;
             host->setStyleSheet(QStringLiteral("background:#0b1120;"));
             auto* column = new QVBoxLayout(host);
@@ -1514,13 +1406,13 @@ namespace
             shoot(*host, name, 640, 70);
         };
         toolbar_shot(QStringLiteral("mark-toolbar"), {});
-        toolbar_shot(QStringLiteral("mark-toolbar-sentry-on"), [](MarkToolbar& bar)
-                     {
-        auto* toggle = bar.findChild<QPushButton*>(QStringLiteral("markSentry"));
-        toggle->click();
-        toggle->click(); });
-        toolbar_shot(QStringLiteral("mark-toolbar-error"), [](MarkToolbar& bar)
-                     { bar.setStatus(mark_rejection_text(MarkRejection::TooSoon), true); });
+        toolbar_shot(QStringLiteral("mark-toolbar-sentry-on"), [](MarkToolbar& bar) {
+                         auto* toggle = bar.findChild<QPushButton*>(QStringLiteral("markSentry"));
+                         toggle->click();
+                         toggle->click();
+        });
+        toolbar_shot(QStringLiteral("mark-toolbar-error"), [](MarkToolbar& bar) { bar.setStatus(mark_rejection_text(MarkRejection::TooSoon), true);
+        });
 
         // 空数据出一张:这种状态在赛前调试时最常见,也最容易画错。
         auto* waiting = new SentryPane;

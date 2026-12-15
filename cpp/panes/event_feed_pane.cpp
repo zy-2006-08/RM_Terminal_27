@@ -88,15 +88,13 @@ namespace rm_terminal
         {
         case EventBanner::Red: return QStringLiteral(":/images/message/message_red.png");
         case EventBanner::Blue: return QStringLiteral(":/images/message/message_blue.png");
-        case EventBanner::Positive:
-            return QStringLiteral(":/images/message/message_green.png");
+        case EventBanner::Positive: return QStringLiteral(":/images/message/message_green.png");
         case EventBanner::Neutral: break;
         }
         return QString();
     }
 
-    std::vector<EventFeedRow> build_event_rows(const Snapshot& snapshot, std::size_t max,
-                                               const std::map<MonotonicMs, std::uint32_t>* rune_sides)
+    std::vector<EventFeedRow> build_event_rows(const Snapshot& snapshot, std::size_t max, const std::map<MonotonicMs, std::uint32_t>* rune_sides)
     {
         const std::vector<EventRecord> records = snapshot.events.recent(max);
         std::vector<EventFeedRow> rows;
@@ -104,12 +102,7 @@ namespace rm_terminal
         for (const EventRecord& record : records)
         {
             // 时间列是收到事件时的比赛倒计时,和顶栏时钟同一种读法;比赛外收到的显示 --。
-            const QString time =
-                record.countdown_sec
-                    ? QStringLiteral("%1:%2")
-                          .arg(*record.countdown_sec / 60, 2, 10, QLatin1Char('0'))
-                          .arg(*record.countdown_sec % 60, 2, 10, QLatin1Char('0'))
-                    : QStringLiteral("--");
+            const QString time = record.countdown_sec ? QStringLiteral("%1:%2").arg(*record.countdown_sec / 60, 2, 10, QLatin1Char('0')).arg(*record.countdown_sec % 60, 2, 10, QLatin1Char('0')) : QStringLiteral("--");
             QString text = QString::fromStdString(record.text);
             EventBanner banner = event_banner(record);
             // 协议的能量机关事件不带是哪一方的;增益推算分出来以后补上,敌方的按敌方配色。
@@ -117,8 +110,7 @@ namespace rm_terminal
                 if (const auto side = rune_sides->find(record.received_at); side != rune_sides->end())
                 {
                     const bool ours = side->second == faction_of(snapshot.self->value);
-                    text = (ours ? QStringLiteral("我方") : QStringLiteral("敌方")) + text +
-                           (ours ? QString() : QStringLiteral("（推算）"));
+                    text = (ours ? QStringLiteral("我方") : QStringLiteral("敌方")) + text + (ours ? QString() : QStringLiteral("（推算）"));
                     if (!ours)
                         banner = side->second == kBlue ? EventBanner::Blue : EventBanner::Red;
                 }
@@ -145,10 +137,7 @@ namespace rm_terminal
 
     // 宽度提示必须减掉所在卡片的左右内边距。报满花名册列宽时,卡片会在提示之外再加边距,
     // 把这一列顶宽。事件文字过长由省略号收尾,不靠宽提示撑开。
-    QSize EventFeedPane::sizeHint() const
-    {
-        return QSize(kRosterColumnWidth - kCardHorizontalMargins, rowHeight());
-    }
+    QSize EventFeedPane::sizeHint() const { return QSize(kRosterColumnWidth - kCardHorizontalMargins, rowHeight()); }
 
     void EventFeedPane::paintEvent(QPaintEvent*)
     {
@@ -159,8 +148,7 @@ namespace rm_terminal
         {
             painter.setFont(row_font());
             painter.setPen(theme::kTextMuted);
-            painter.drawText(QRect(kTimeLeft, 0, width() - kTimeLeft, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("暂无赛事事件"));
+            painter.drawText(QRect(kTimeLeft, 0, width() - kTimeLeft, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("暂无赛事事件"));
             return;
         }
 
@@ -185,8 +173,7 @@ namespace rm_terminal
             }
             painter.setFont(event_time_font());
             painter.setPen(newest ? theme::kTextBright : theme::kTextMuted);
-            painter.drawText(QRectF(kTimeLeft, line.top(), kEventTimeWidth, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             row.time);
+            painter.drawText(QRectF(kTimeLeft, line.top(), kEventTimeWidth, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, row.time);
 
             const qreal mark_x = kTimeLeft + kEventTimeWidth + kMarkGap;
             painter.setPen(Qt::NoPen);
@@ -207,20 +194,17 @@ namespace rm_terminal
                     while (!cut.isEmpty() && x + theme::mixedTextWidth(cut, text_font, number_font) + ellipsis > right)
                         cut.chop(1);
                     if (!cut.isEmpty())
-                        x += theme::paintMixedText(painter, QRectF(x, line.top(), right - x, kRowHeight),
-                                                   Qt::AlignLeft | Qt::AlignVCenter, cut, text_font, number_font, run.colour);
+                        x += theme::paintMixedText(painter, QRectF(x, line.top(), right - x, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, cut, text_font, number_font, run.colour);
                     clipped = true;
                     break;
                 }
-                x += theme::paintMixedText(painter, QRectF(x, line.top(), width + 1, kRowHeight),
-                                           Qt::AlignLeft | Qt::AlignVCenter, run.text, text_font, number_font, run.colour);
+                x += theme::paintMixedText(painter, QRectF(x, line.top(), width + 1, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, run.text, text_font, number_font, run.colour);
             }
             if (clipped)
             {
                 painter.setFont(text_font);
                 painter.setPen(theme::kTextSecondary);
-                painter.drawText(QRectF(x, line.top(), ellipsis + 2, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                                 QStringLiteral("…"));
+                painter.drawText(QRectF(x, line.top(), ellipsis + 2, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("…"));
             }
             y += kRowHeight + kRowGap;
         }
@@ -230,8 +214,7 @@ namespace rm_terminal
             painter.setFont(theme::labelPx(13));
             painter.setPen(theme::kTextMuted);
             const qreal left = kTimeLeft + kEventTimeWidth + kMarkGap + 3 + kMarkGap;
-            painter.drawText(QRectF(left, y, width() - left, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("… 更早 %1 条已滚出缓冲").arg(dropped_));
+            painter.drawText(QRectF(left, y, width() - left, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("… 更早 %1 条已滚出缓冲").arg(dropped_));
         }
     }
 

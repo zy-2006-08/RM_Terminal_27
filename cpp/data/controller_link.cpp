@@ -57,8 +57,7 @@ namespace rm_terminal
         {
             const QDir folder(dir);
             QStringList out;
-            for (const QString& name :
-                 folder.entryList(patterns, QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot, QDir::Name))
+            for (const QString& name : folder.entryList(patterns, QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot, QDir::Name))
                 out << folder.filePath(name);
             return out;
         }
@@ -67,8 +66,7 @@ namespace rm_terminal
         QStringList usb_serial_ports()
         {
 #if defined(Q_OS_MACOS)
-            return device_files(QStringLiteral("/dev"), {QStringLiteral("cu.usbserial*"), QStringLiteral("cu.usbmodem*"),
-                                                         QStringLiteral("cu.wchusbserial*")});
+            return device_files(QStringLiteral("/dev"), {QStringLiteral("cu.usbserial*"), QStringLiteral("cu.usbmodem*"), QStringLiteral("cu.wchusbserial*")});
 #else
             QStringList ports = device_files(QStringLiteral("/dev/serial/by-id"), {QStringLiteral("*")});
             if (ports.isEmpty())
@@ -79,8 +77,7 @@ namespace rm_terminal
 
     } // namespace
 
-    ControllerLink::ControllerLink(QString path, int baud, QObject* parent)
-        : QObject(parent), path_(std::move(path)), baud_(baud)
+    ControllerLink::ControllerLink(QString path, int baud, QObject* parent) : QObject(parent), path_(std::move(path)), baud_(baud)
     {
         stats_.configured = !path_.isEmpty();
         stats_.path = path_;
@@ -143,8 +140,7 @@ namespace rm_terminal
             *reason = open_error_text(errno, path);
             return -1;
         }
-        const auto fail = [fd, reason](const QString& why)
-        {
+        const auto fail = [fd, reason](const QString& why) {
             ::close(fd);
             *reason = why;
             return -1;
@@ -204,9 +200,7 @@ namespace rm_terminal
         stats_.path = port_;
         stats_.error.clear();
         logged_error_.clear();
-        StructuredLog::write(LogLevel::info, QStringLiteral("controller_link"),
-                             {QStringLiteral("state=open"), QStringLiteral("path=%1").arg(port_),
-                              QStringLiteral("baud=%1").arg(baud_)});
+        StructuredLog::write(LogLevel::info, QStringLiteral("controller_link"), {QStringLiteral("state=open"), QStringLiteral("path=%1").arg(port_), QStringLiteral("baud=%1").arg(baud_)});
     }
 
     void ControllerLink::retryLater(const QString& reason)
@@ -214,9 +208,7 @@ namespace rm_terminal
         stats_.error = reason;
         if (reason != logged_error_)
         {
-            StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"),
-                                 {QStringLiteral("state=open_failed"), QStringLiteral("path=%1").arg(path_),
-                                  QStringLiteral("reason=%1").arg(reason)});
+            StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"), {QStringLiteral("state=open_failed"), QStringLiteral("path=%1").arg(path_), QStringLiteral("reason=%1").arg(reason)});
             logged_error_ = reason;
         }
         retry_.start(kRetryMs);
@@ -240,9 +232,7 @@ namespace rm_terminal
             probe_.start(kProbeMs);
             return;
         }
-        retryLater(candidates_.isEmpty()
-                       ? QStringLiteral("没找到 USB 串口：插上控制器的串口线")
-                       : QStringLiteral("插着 %1 个串口，都没收到控制器的数据").arg(candidates_.size()));
+        retryLater(candidates_.isEmpty() ? QStringLiteral("没找到 USB 串口：插上控制器的串口线") : QStringLiteral("插着 %1 个串口，都没收到控制器的数据").arg(candidates_.size()));
     }
 
     // 这个口听满 kProbeMs 也没有控制器的帧,或者听的时候断了:不是它,换下一个。
@@ -282,10 +272,7 @@ namespace rm_terminal
             if (got < 0 && errno == EINTR)
                 continue;
             // read 返回 0(对端关了)或 EIO/ENXIO(USB 被拔):设备已经没了,只能关掉重开。
-            const QString reason =
-                got == 0 ? QStringLiteral("串口断开")
-                         : QStringLiteral("串口断开：%1")
-                               .arg(QString::fromLocal8Bit(std::strerror(errno)));
+            const QString reason = got == 0 ? QStringLiteral("串口断开") : QStringLiteral("串口断开：%1").arg(QString::fromLocal8Bit(std::strerror(errno)));
             drainFrames();
             if (probing_)
                 probeFailed();
@@ -302,9 +289,7 @@ namespace rm_terminal
         const MonotonicMs now = monotonic_now();
         if (bad != logged_bad_frames_ && (!bad_logged_at_ || now - *bad_logged_at_ >= 1000))
         {
-            StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"),
-                                 {QStringLiteral("state=bad_frames"),
-                                  QStringLiteral("total=%1").arg(bad)});
+            StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"), {QStringLiteral("state=bad_frames"), QStringLiteral("total=%1").arg(bad)});
             logged_bad_frames_ = bad;
             bad_logged_at_ = now;
         }
@@ -314,8 +299,7 @@ namespace rm_terminal
     {
         while (const auto frame = parser_.next())
         {
-            if (frame->cmd_id != kCustomControllerCmd ||
-                frame->data.size() != kCustomControllerDataBytes)
+            if (frame->cmd_id != kCustomControllerCmd || frame->data.size() != kCustomControllerDataBytes)
                 continue;
             if (probing_)
             { // 收到第一帧控制器数据:就是这个口
@@ -326,8 +310,7 @@ namespace rm_terminal
             ++stats_.frames;
             stats_.last_frame_at = monotonic_now();
             for (std::size_t index = 0; index < stats_.joints.size(); ++index)
-                stats_.joints[index] =
-                    qFromLittleEndian<float>(frame->data.constData() + index * sizeof(float));
+                stats_.joints[index] = qFromLittleEndian<float>(frame->data.constData() + index * sizeof(float));
             Q_EMIT frameReceived(frame->data);
         }
     }
@@ -338,9 +321,7 @@ namespace rm_terminal
         stats_.open = false;
         stats_.error = reason;
         logged_error_ = reason;
-        StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"),
-                             {QStringLiteral("state=closed"), QStringLiteral("path=%1").arg(port_),
-                              QStringLiteral("reason=%1").arg(reason)});
+        StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"), {QStringLiteral("state=closed"), QStringLiteral("path=%1").arg(port_), QStringLiteral("reason=%1").arg(reason)});
         retry_.start(kRetryMs);
     }
 

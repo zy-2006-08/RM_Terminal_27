@@ -15,11 +15,7 @@ namespace rm_terminal
     // 且双方相等,前者不能显示成「均势」。
     enum class MetricStance
     {
-        Unknown,
-        Ahead,
-        Even,
-        Behind
-    };
+        Unknown, Ahead, Even, Behind };
 
     struct AnalysisMetric
     {
@@ -44,22 +40,17 @@ namespace rm_terminal
     // 我方视角:经济(只有我方)、总伤害、击杀(Event 1 本机累计)、能量机关(只有我方)。
     // 阵营取自开机选定的席位;没有席位时双方数值一律为空,不默认按红方算。
     // 给了 buffs 时,能量机关那一格写我方这次增益还剩几秒,敌方的写在右边(推算的带「约」)。
-    std::vector<AnalysisMetric> build_analysis_metrics(const Snapshot& snapshot, const BuffBoard* buffs = nullptr,
-                                                       MonotonicMs now = 0);
+    std::vector<AnalysisMetric> build_analysis_metrics(const Snapshot& snapshot, const BuffBoard* buffs = nullptr, MonotonicMs now = 0);
 
     // 堡垒(2027):双方基地区各有一个堡垒增益点,对方激活满 10 秒,这一方的基地护甲展开。
     struct FortressStatus
     {
         std::optional<std::int32_t> ours_by_enemy; // 我方堡垒正被敌方激活了几秒,0 = 没人在激活
-        std::optional<std::int32_t> theirs_by_us;  // 敌方堡垒正被我方激活了几秒
+        std::optional<std::int32_t> theirs_by_us; // 敌方堡垒正被我方激活了几秒
     };
     enum class FortressTone
     {
-        Unknown,
-        Danger,
-        Good,
-        Quiet
-    };
+        Unknown, Danger, Good, Quiet };
 
     FortressStatus fortress_status(const Snapshot& snapshot);
     QString fortress_status_text(const FortressStatus& status);
@@ -74,13 +65,7 @@ namespace rm_terminal
     // Unknown 是「没收到这一帧」,与真实的未控(协议明确给了 0)必须分开。
     enum class ZoneControl
     {
-        Unknown,
-        Neutral,
-        RedTemporary,
-        RedFull,
-        BlueTemporary,
-        BlueFull
-    };
+        Unknown, Neutral, RedTemporary, RedFull, BlueTemporary, BlueFull };
 
     struct ZoneStatus
     {

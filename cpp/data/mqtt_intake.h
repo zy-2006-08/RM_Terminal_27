@@ -14,8 +14,7 @@ namespace rm_terminal
     {
         Q_OBJECT
     public:
-        MqttIntake(Store& store, QString host, int port, int self_robot_id,
-                   QObject* parent = nullptr);
+        MqttIntake(Store& store, QString host, int port, int self_robot_id, QObject* parent = nullptr);
         ~MqttIntake() override;
         bool start();
 
@@ -46,8 +45,7 @@ namespace rm_terminal
 
         // 录制钩子:解码前拿到原始 topic/payload。回调跑在 mosquitto 网络线程上,
         // 因此必须线程安全(Recorder 自带互斥)。必须在 start() 之前设置。
-        void setMessageObserver(
-            std::function<void(const QString&, const QByteArray&)> observer);
+        void setMessageObserver(std::function<void(const QString&, const QByteArray&)> observer);
 
     Q_SIGNALS:
         void diagnostic(QString text);

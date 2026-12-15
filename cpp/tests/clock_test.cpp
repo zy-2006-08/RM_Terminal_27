@@ -23,11 +23,7 @@ namespace
     // QDateTime::currentMSecsSinceEpoch() as the MonotonicMs source.
     constexpr MonotonicMs kEpochOrderOfMagnitude = 1'000'000'000;
 
-    void clock_is_process_relative_not_wall_clock()
-    {
-        check(monotonic_now() < kEpochOrderOfMagnitude,
-              "monotonic_now is process-relative, not epoch-based");
-    }
+    void clock_is_process_relative_not_wall_clock() { check(monotonic_now() < kEpochOrderOfMagnitude, "monotonic_now is process-relative, not epoch-based"); }
 
     void clock_never_moves_backward()
     {

@@ -26,8 +26,7 @@ namespace
         ++failures;
     }
 
-    template <class T>
-    void set(rm_terminal::Field<T>& field, T value)
+    template <class T> void set(rm_terminal::Field<T>& field, T value)
     {
         field.value = value;
         field.quality = rm_terminal::Quality::Valid;
@@ -35,8 +34,7 @@ namespace
     }
 
     // 红方 3 号的终端。阵地编码:1 红临时 2 红完全 3 蓝临时 4 蓝完全。
-    Snapshot at(std::uint32_t stage, std::int32_t elapsed, std::uint32_t red_control, std::uint32_t blue_control,
-                std::array<std::uint32_t, 4> zones = {2, 4, 2, 4}, std::uint32_t red_base = 10000)
+    Snapshot at(std::uint32_t stage, std::int32_t elapsed, std::uint32_t red_control, std::uint32_t blue_control, std::array<std::uint32_t, 4> zones = {2, 4, 2, 4}, std::uint32_t red_base = 10000)
     {
         Snapshot s;
         s.self = RobotId{3};
@@ -121,8 +119,7 @@ namespace
         const rm_terminal::Overview o = rm_terminal::build_overview(now, rm_terminal::BuffBoard{}, log, 0);
         check(o.now.text == QStringLiteral("敌方赢 · 控制度 50:80"), "now: behind on control");
         check(o.at_end.text == QStringLiteral("敌方赢 · 控制度 50:400"), "at 7:00: 80 + 320 x 1");
-        check(o.flip.contains(QStringLiteral("临时控制敌方基地阵地")) && o.flip.contains(QStringLiteral("1:57")),
-              "the base zone flips it with the most room: 350 / 3 + 1 = 117 s");
+        check(o.flip.contains(QStringLiteral("临时控制敌方基地阵地")) && o.flip.contains(QStringLiteral("1:57")), "the base zone flips it with the most room: 350 / 3 + 1 = 117 s");
         check(o.flip_urgent, "losing is urgent");
         check(o.projection == -1.0 && o.trend.size() == 11 && o.trend.back().second == -30, "trend and slope");
         check(o.rates == QStringLiteral("控制度每秒 我 +0 · 敌 +1"), "header rates");
@@ -138,8 +135,7 @@ namespace
             log.observe(at(4, t, 100, 0, {2, 1, 2, 4}, static_cast<std::uint32_t>(3200 - (t - 200) * 20)));
         const Snapshot now = at(4, 260, 100, 0, {2, 1, 2, 4}, 2000);
         const rm_terminal::Overview o = rm_terminal::build_overview(now, rm_terminal::BuffBoard{}, log, 0);
-        check(o.at_end.leader == Leader::Theirs && o.at_end.text.contains(QStringLiteral("我方基地被打掉")),
-              "projected base loss beats the control lead");
+        check(o.at_end.leader == Leader::Theirs && o.at_end.text.contains(QStringLiteral("我方基地被打掉")), "projected base loss beats the control lead");
         check(o.flip.startsWith(QStringLiteral("守基地：照现在 100 秒后被打掉")), "defend the base");
     }
 
@@ -158,10 +154,8 @@ namespace
         context.self_id = 3;
         context.recording = QStringLiteral("/tmp/x.rmrec");
         const QString html = rm_terminal::match_report_html(log, context);
-        check(html.contains(QStringLiteral("第 1 局复盘")) && html.contains(QStringLiteral("裁判系统：红方胜（控制度）")),
-              "report header and referee result");
-        check(html.contains(QStringLiteral("蓝方前哨区")) && html.contains(QStringLiteral("蓝方完全 → 红方临时")),
-              "zone change listed");
+        check(html.contains(QStringLiteral("第 1 局复盘")) && html.contains(QStringLiteral("裁判系统：红方胜（控制度）")), "report header and referee result");
+        check(html.contains(QStringLiteral("蓝方前哨区")) && html.contains(QStringLiteral("蓝方完全 → 红方临时")), "zone change listed");
         check(html.contains(QStringLiteral("从隧道进入我方半场")) && html.contains(QStringLiteral("<svg")), "notes and charts");
         check(html.contains(QStringLiteral("/tmp/x.rmrec")), "recording path");
     }
@@ -182,8 +176,7 @@ namespace
         context.recording = QStringLiteral("/tmp/x.rmrec");
         context.finished_at = QDateTime(QDate(2026, 11, 16), QTime(14, 35, 42));
         const auto clips = rm_terminal::report_clips(log, context);
-        check(clips.size() == 1 && clips[0].from_s == 15 && clips[0].to_s == 31 && clips[0].mp4 == QStringLiteral("clips/片段-01.mp4"),
-              "a clip from 10 s before to 5 s after, file name numbered");
+        check(clips.size() == 1 && clips[0].from_s == 15 && clips[0].to_s == 31 && clips[0].mp4 == QStringLiteral("clips/片段-01.mp4"), "a clip from 10 s before to 5 s after, file name numbered");
         context.recording.clear();
         check(rm_terminal::report_clips(log, context).empty(), "no recording: no clips");
         context.recording = QStringLiteral("/tmp/x.rmrec");
@@ -194,11 +187,9 @@ namespace
         const QString page = rm_terminal::write_match_report(dir, log, context, &error);
         check(page.endsWith(QStringLiteral("2026-11-16_14-35-42_第1局.html")), "report file name");
         QFile json(QDir(dir).filePath(QStringLiteral("2026-11-16_14-35-42_第1局.json")));
-        check(json.open(QIODevice::ReadOnly) && QString::fromUtf8(json.readAll()).contains(QStringLiteral("clips/2026-11-16_14-35-42_第1局-01.mp4")),
-              "the summary lists the clip under the report's own name");
+        check(json.open(QIODevice::ReadOnly) && QString::fromUtf8(json.readAll()).contains(QStringLiteral("clips/2026-11-16_14-35-42_第1局-01.mp4")), "the summary lists the clip under the report's own name");
         QFile index(QDir(dir).filePath(QStringLiteral("index.html")));
-        check(index.open(QIODevice::ReadOnly) && QString::fromUtf8(index.readAll()).contains(QStringLiteral("2026-11-16_14-35-42_第1局.html")),
-              "the comparison page links the report");
+        check(index.open(QIODevice::ReadOnly) && QString::fromUtf8(index.readAll()).contains(QStringLiteral("2026-11-16_14-35-42_第1局.html")), "the comparison page links the report");
         QDir(dir).removeRecursively();
     }
 

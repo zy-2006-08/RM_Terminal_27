@@ -97,30 +97,21 @@ namespace
         require(s.game.winner.value == 255u, "game_result lands in winner");
         require(s.game.red_score.value == 0u && s.game.red_score.quality == Quality::Valid, "zero score is a value");
         require(s.game.red_base_hp.value == 8000u && s.game.blue_base_hp.value == 9000u, "base hp by side");
-        require(s.game.red_base_max_hp.value == 10000u && s.game.blue_base_max_hp.value == 10000u,
-                "base max hp comes from the rules");
+        require(s.game.red_base_max_hp.value == 10000u && s.game.blue_base_max_hp.value == 10000u, "base max hp comes from the rules");
         require(s.game.red_base_status.value == 1u && s.game.blue_base_status.value == 0u, "base status by side");
-        require(s.game.red_outpost_hp.value == 600u && s.game.blue_outpost_hp.value == 0u,
-                "R/B outpost hp is absolute");
+        require(s.game.red_outpost_hp.value == 600u && s.game.blue_outpost_hp.value == 0u, "R/B outpost hp is absolute");
         require(s.game.red_outpost_max_hp.value == 1000u, "outpost max hp comes from the rules");
         require(s.game.red_outpost_zone.value == 3u, "R outpost zone: enemy temp -> blue temp");
         require(s.game.blue_outpost_zone.value == 1u, "B outpost zone: ally temp -> red temp");
         require(s.game.red_base_zone.value == 3u, "own base zone: enemy temp -> blue temp");
         require(s.game.blue_base_zone.value == 4u, "enemy base zone: enemy full -> blue full");
-        require(s.game.red_total_damage.value == 1200u && s.game.blue_total_damage.value == 0u &&
-                    s.game.blue_total_damage.quality == Quality::Valid,
-                "damage by side, zero kept");
-        require(s.game.red_control_points.value == 30u && s.game.blue_control_points.value == 45u,
-                "control points by side");
+        require(s.game.red_total_damage.value == 1200u && s.game.blue_total_damage.value == 0u && s.game.blue_total_damage.quality == Quality::Valid, "damage by side, zero kept");
+        require(s.game.red_control_points.value == 30u && s.game.blue_control_points.value == 45u, "control points by side");
         require(s.robot_health.size() == 8, "eight robots from robot_health");
-        require(health_of(s, 1)->current_hp.value == 400u && health_of(s, 7)->current_hp.value == 400u,
-                "ally slots are 1,3,4,7");
-        require(health_of(s, 101)->current_hp.value == 450u && health_of(s, 107)->current_hp.value == 350u,
-                "enemy slots are 101,103,104,107");
-        require(health_of(s, 4)->current_hp.value == 0u && health_of(s, 4)->current_hp.quality == Quality::Valid,
-                "zero hp is dead, not missing");
-        require(health_of(s, 3)->bullets.value == 200 && health_of(s, 7)->bullets.value == 300,
-                "bullets follow the ally order");
+        require(health_of(s, 1)->current_hp.value == 400u && health_of(s, 7)->current_hp.value == 400u, "ally slots are 1,3,4,7");
+        require(health_of(s, 101)->current_hp.value == 450u && health_of(s, 107)->current_hp.value == 350u, "enemy slots are 101,103,104,107");
+        require(health_of(s, 4)->current_hp.value == 0u && health_of(s, 4)->current_hp.quality == Quality::Valid, "zero hp is dead, not missing");
+        require(health_of(s, 3)->bullets.value == 200 && health_of(s, 7)->bullets.value == 300, "bullets follow the ally order");
         require(!health_of(s, 103)->bullets.value, "enemy bullets are never reported");
         require(health_of(s, 101)->max_hp.value == 450u, "max hp rises to the highest hp seen");
         require(health_of(s, 103)->max_hp.value == 150u, "max hp never falls below the class floor");
@@ -141,10 +132,8 @@ namespace
         require(s.game.blue_outpost_zone.value == 3u, "blue: B outpost ally temp -> blue temp");
         require(s.game.blue_base_zone.value == 1u, "blue: own base enemy temp -> red temp");
         require(s.game.red_base_zone.value == 2u, "blue: enemy base enemy full -> red full");
-        require(s.game.blue_control_points.value == 30u && s.game.red_control_points.value == 45u,
-                "blue: control points mirrored");
-        require(health_of(s, 101)->current_hp.value == 400u && health_of(s, 1)->current_hp.value == 450u,
-                "blue: ally slots are 101,103,104,107");
+        require(s.game.blue_control_points.value == 30u && s.game.red_control_points.value == 45u, "blue: control points mirrored");
+        require(health_of(s, 101)->current_hp.value == 400u && health_of(s, 1)->current_hp.value == 450u, "blue: ally slots are 101,103,104,107");
         require(health_of(s, 103)->bullets.value == 200, "blue: bullets on blue ids");
     }
 
@@ -162,9 +151,7 @@ namespace
         require(s.game.red_fortress_activation_sec.value == 4, "own fortress activated by the enemy");
         require(s.game.blue_fortress_activation_sec.value == 0, "unlisted fortress timer is zero");
         require(s.game.red_outpost_zone_progress.value == -6, "enemy pushing R outpost -> blue pushing");
-        require(s.game.blue_base_zone_progress.value == 0 &&
-                    s.game.blue_base_zone_progress.quality == Quality::Valid,
-                "unlisted progress is a real zero");
+        require(s.game.blue_base_zone_progress.value == 0 && s.game.blue_base_zone_progress.quality == Quality::Valid, "unlisted progress is a real zero");
         rm::GlobalSpecialMechanism bad;
         bad.add_mechanism_id(2);
         require(!decoder.accept("GlobalSpecialMechanism", bad.SerializeAsString(), 2), "mismatched arrays flagged");
@@ -256,9 +243,7 @@ namespace
         rm::Event unknown;
         unknown.set_event_id(99);
         require(!decoder.accept("Event", unknown.SerializeAsString(), at + 3), "unknown event id is flagged");
-        require(!store.snapshot(at + 3).events.recent(1).empty() &&
-                    store.snapshot(at + 3).events.recent(1).front().text.find("99") != std::string::npos,
-                "unknown event still shows up verbatim");
+        require(!store.snapshot(at + 3).events.recent(1).empty() && store.snapshot(at + 3).events.recent(1).front().text.find("99") != std::string::npos, "unknown event still shows up verbatim");
     }
 
     void launcher_installed_lasts_one_round()
@@ -283,15 +268,13 @@ namespace
     {
         Store store(500);
         Decoder decoder(store, RobotId{3});
-        require(store.snapshot(0).blind.self_base_blinded.freshness == Freshness::NeverReceived,
-                "no stream, no blind knowledge");
+        require(store.snapshot(0).blind.self_base_blinded.freshness == Freshness::NeverReceived, "no stream, no blind knowledge");
         rm::GameStatus game;
         game.set_current_stage(4);
         require(decoder.accept("GameStatus", game.SerializeAsString(), 0), "stream alive");
         require(store.snapshot(100).blind.self_base_blinded.freshness == Freshness::Fresh, "live stream: fresh");
         require(store.snapshot(100).blind.self_base_blinded.value == false, "live stream, no hit: clear");
-        require(store.snapshot(600).blind.self_base_blinded.freshness == Freshness::Stale,
-                "stream silent: a missed hit is possible");
+        require(store.snapshot(600).blind.self_base_blinded.freshness == Freshness::Stale, "stream silent: a missed hit is possible");
     }
 
     void radar_positions_in_both_encodings()
@@ -321,8 +304,7 @@ namespace
         require(map_of(s, 101) && map_of(s, 101)->position.x.value == 20.0, "cm -> m");
         require(map_of(s, 101)->highlight == 1u && map_of(s, 101)->from_radar, "radar flag kept");
         require(map_of(s, 103) && !map_of(s, 103)->position.x.value, "0,0 means not seen");
-        require(map_of(s, 3)->is_self && map_of(s, 3)->position.x.value == 14.5 && !map_of(s, 3)->from_radar,
-                "self coordinates only come from RobotPosition");
+        require(map_of(s, 3)->is_self && map_of(s, 3)->position.x.value == 14.5 && !map_of(s, 3)->from_radar, "self coordinates only come from RobotPosition");
         require(map_of(s, 7)->position.y.value == 7.0, "ally sentry from radar");
 
         // 扁平编码:x、y、标识三个一组。这一帧没看到对方 1 号(0,0),上一次的位置保留下来。
@@ -337,8 +319,7 @@ namespace
         require(decoder.accept("RadarInfoToClient", flat_radar(flat), 900), "flat radar");
         s = store.snapshot(900);
         require(map_of(s, 103)->position.x.value == 15.0, "flat encoding decodes");
-        require(map_of(s, 101)->position.x.value == 20.0 && map_of(s, 101)->position.x.freshness == Freshness::Stale,
-                "an unseen robot keeps its last position and ages");
+        require(map_of(s, 101)->position.x.value == 20.0 && map_of(s, 101)->position.x.freshness == Freshness::Stale, "an unseen robot keeps its last position and ages");
         require(!decoder.accept("RadarInfoToClient", "\x0a\x02\x08", 901), "garbage radar rejected");
     }
 
@@ -352,8 +333,7 @@ namespace
         sentry.set_robot_id(7);
         require(commander.accept("RobotPosition", sentry.SerializeAsString(), 1), "commander gets the sentry");
         auto s = store.snapshot(1);
-        require(map_of(s, 7) && map_of(s, 7)->position.x.value == 10.0 && !map_of(s, 7)->is_self,
-                "sentry drawn from the server position");
+        require(map_of(s, 7) && map_of(s, 7)->position.x.value == 10.0 && !map_of(s, 7)->is_self, "sentry drawn from the server position");
         sentry.set_robot_id(107);
         require(!commander.accept("RobotPosition", sentry.SerializeAsString(), 2), "enemy sentry rejected");
         sentry.set_robot_id(4);
@@ -420,13 +400,11 @@ namespace
         const auto& point = s.robots.at(RobotId{3}).buffs.can_exchange_ammo;
         require(point.value == true && point.freshness == Freshness::Fresh, "standing on an exchange point");
         s = store.snapshot(503);
-        require(s.robots.at(RobotId{3}).buffs.can_exchange_ammo.freshness == Freshness::Stale,
-                "no buff for a whole stale window: the robot left the point");
+        require(s.robots.at(RobotId{3}).buffs.can_exchange_ammo.freshness == Freshness::Stale, "no buff for a whole stale window: the robot left the point");
         rm::Buff untyped;
         untyped.set_robot_id(3);
         require(!decoder.accept("Buff", untyped.SerializeAsString(), 504), "a buff without a type is rejected");
-        require(std::find(Decoder::topics().begin(), Decoder::topics().end(), "Buff") != Decoder::topics().end(),
-                "terminal subscribes Buff");
+        require(std::find(Decoder::topics().begin(), Decoder::topics().end(), "Buff") != Decoder::topics().end(), "terminal subscribes Buff");
     }
 
     // 每一类 Buff 都按车号记下(没填车号的是自机);同类型、同最大时长的新一条替掉旧的,过了时效窗口就没了。
@@ -434,9 +412,7 @@ namespace
     {
         Store store(500);
         Decoder decoder(store, RobotId{3});
-        const auto send = [&decoder](std::uint32_t robot, std::uint32_t type, std::int32_t level, std::uint32_t max_time,
-                                     std::uint32_t left, MonotonicMs at)
-        {
+        const auto send = [&decoder](std::uint32_t robot, std::uint32_t type, std::int32_t level, std::uint32_t max_time, std::uint32_t left, MonotonicMs at) {
             rm::Buff buff;
             if (robot != 0)
                 buff.set_robot_id(robot);
@@ -458,11 +434,9 @@ namespace
         auto s = store.snapshot(20);
         require(s.buffs.at(3).size() == 6, "two defense sources plus attack, cooling, heal, pre-buff");
         require(s.buffs.at(4).size() == 1 && s.buffs.at(4).front().level == -15, "teammate kept under its own id");
-        const auto rune = std::find_if(s.buffs.at(3).begin(), s.buffs.at(3).end(),
-                                       [](const BuffRecord& r)
-                                       { return r.type == 2 && r.max_time == 45; });
-        require(rune != s.buffs.at(3).end() && rune->left_time == 39u && rune->received_at == 18,
-                "the refreshed record replaced the old one");
+        const auto rune = std::find_if(s.buffs.at(3).begin(), s.buffs.at(3).end(), [](const BuffRecord& r) { return r.type == 2 && r.max_time == 45;
+        });
+        require(rune != s.buffs.at(3).end() && rune->left_time == 39u && rune->received_at == 18, "the refreshed record replaced the old one");
         s = store.snapshot(530);
         require(s.buffs.empty(), "no refresh for a whole stale window: the buffs are gone");
     }
@@ -477,12 +451,9 @@ namespace
         sync.set_sentry_control(1);
         require(decoder.accept("RobotPerformanceSelectionSync", sync.SerializeAsString(), 1), "performance sync");
         const auto s = store.snapshot(1);
-        require(s.game.selected_shooter.value == 2u && s.game.selected_chassis.value == 1u,
-                "performance selection lands in game fields");
+        require(s.game.selected_shooter.value == 2u && s.game.selected_chassis.value == 1u, "performance selection lands in game fields");
         require(s.game.sentry_control.value == 1u, "sentry control (semi-automatic) lands in game fields");
-        require(std::find(Decoder::topics().begin(), Decoder::topics().end(),
-                          "RobotPerformanceSelectionSync") != Decoder::topics().end(),
-                "terminal subscribes RobotPerformanceSelectionSync");
+        require(std::find(Decoder::topics().begin(), Decoder::topics().end(), "RobotPerformanceSelectionSync") != Decoder::topics().end(), "terminal subscribes RobotPerformanceSelectionSync");
     }
 
     void commander_and_hero_messages()
@@ -528,15 +499,11 @@ namespace
         const auto s = store.snapshot(6);
         require(s.dart.target_id.value == 4u && s.dart.gate.value == 2u, "dart values");
         require(s.sentry.posture.value == 2u && s.sentry.powered.value == true, "sentry values");
-        require(s.sentry_result && s.sentry_result->command_id == 8 && s.sentry_result->result_code == 3,
-                "sentry result kept");
+        require(s.sentry_result && s.sentry_result->command_id == 8 && s.sentry_result->result_code == 3, "sentry result kept");
         require(s.sentry_path && s.sentry_path->points.size() == 50, "start + 49 path points");
         require(s.sentry_path->points[0].first == 10.0 && s.sentry_path->points[0].second == 5.0, "start in dm");
-        require(s.sentry_path->points[2].first == 12.0 && s.sentry_path->points[2].second == 4.0,
-                "offsets accumulate from the previous point");
-        require(s.map_marks.size() == 1 && s.map_marks[0].recipients[0] == 101u &&
-                    s.map_marks[0].recipients[1] == 103u && s.map_marks[0].x == 12.5,
-                "mark values");
+        require(s.sentry_path->points[2].first == 12.0 && s.sentry_path->points[2].second == 4.0, "offsets accumulate from the previous point");
+        require(s.map_marks.size() == 1 && s.map_marks[0].recipients[0] == 101u && s.map_marks[0].recipients[1] == 103u && s.map_marks[0].x == 12.5, "mark values");
         require(s.tech_core.maximum_difficulty.value == 3u && s.tech_core.putin_state.value == 1u, "tech core");
     }
 
@@ -560,8 +527,7 @@ namespace
         require(s.robots.at(RobotId{3}).position.x.value == 14.5, "preserved value");
         require(s.robots.at(RobotId{3}).position.x.quality == Quality::Invalid, "invalid quality");
         require(s.robots.at(RobotId{3}).position.x.freshness == Freshness::Stale, "stale freshness");
-        require(s.game.red_outpost_zone.quality == Quality::Invalid && !s.game.red_outpost_zone.value,
-                "unknown zone code is never drawn");
+        require(s.game.red_outpost_zone.quality == Quality::Invalid && !s.game.red_outpost_zone.value, "unknown zone code is never drawn");
     }
 
 } // namespace

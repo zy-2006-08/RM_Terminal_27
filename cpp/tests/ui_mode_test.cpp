@@ -19,14 +19,8 @@ namespace
 
     // Shorthands: the three blind-signal shapes the machine must distinguish.
     // A fresh assertion is the only thing allowed to ENTER video mode.
-    ModeDecision feed_fresh_blind(UiModeMachine& m, MonotonicMs now)
-    {
-        return m.step(true, Freshness::Fresh, now);
-    }
-    ModeDecision feed_fresh_clear(UiModeMachine& m, MonotonicMs now)
-    {
-        return m.step(false, Freshness::Fresh, now);
-    }
+    ModeDecision feed_fresh_blind(UiModeMachine& m, MonotonicMs now) { return m.step(true, Freshness::Fresh, now); }
+    ModeDecision feed_fresh_clear(UiModeMachine& m, MonotonicMs now) { return m.step(false, Freshness::Fresh, now); }
     ModeDecision feed_stale(UiModeMachine& m, MonotonicMs now)
     {
         // Value is deliberately `true` to prove staleness, not the value, drives the
@@ -34,11 +28,7 @@ namespace
         return m.step(true, Freshness::Stale, now);
     }
 
-    UiModeMachine make_machine(MonotonicMs hysteresis = kHysteresis,
-                               MonotonicMs stale_fallback = kStaleFallback)
-    {
-        return UiModeMachine(hysteresis, stale_fallback);
-    }
+    UiModeMachine make_machine(MonotonicMs hysteresis = kHysteresis, MonotonicMs stale_fallback = kStaleFallback) { return UiModeMachine(hysteresis, stale_fallback); }
 
     // (1) A terminal that boots into video mode would hide the map for no reason.
     void starts_in_info_mode()
@@ -67,12 +57,10 @@ namespace
         feed_fresh_blind(m, 0);
         feed_fresh_clear(m, 1000); // clear observed at t=1000, timer starts here
 
-        check(feed_fresh_clear(m, 1000 + 2999).mode == UiMode::Video,
-              "still Video at 2999ms after clear");
+        check(feed_fresh_clear(m, 1000 + 2999).mode == UiMode::Video, "still Video at 2999ms after clear");
         const ModeDecision at_limit = feed_fresh_clear(m, 1000 + 3000);
         check(at_limit.mode == UiMode::Info, "returns to Info at exactly 3000ms");
-        check(at_limit.reason == ModeReason::BlindClearedHysteresis,
-              "exit reason is BlindClearedHysteresis");
+        check(at_limit.reason == ModeReason::BlindClearedHysteresis, "exit reason is BlindClearedHysteresis");
     }
 
     // (5) The anti-flap core. A single re-assert must RESET the window, not extend
@@ -90,10 +78,8 @@ namespace
 
         const MonotonicMs resumed = 100 + 2999;
         feed_fresh_clear(m, resumed + 1);
-        check(feed_fresh_clear(m, resumed + 2999).mode == UiMode::Video,
-              "still Video 5998ms after first clear (timer reset, not accumulated)");
-        check(feed_fresh_clear(m, resumed + 1 + 3000).mode == UiMode::Info,
-              "exits a full hysteresis after the re-assert");
+        check(feed_fresh_clear(m, resumed + 2999).mode == UiMode::Video, "still Video 5998ms after first clear (timer reset, not accumulated)");
+        check(feed_fresh_clear(m, resumed + 1 + 3000).mode == UiMode::Info, "exits a full hysteresis after the re-assert");
     }
 
     // (6) Repeated clear samples must not emit repeated transitions. The GUI logs on
@@ -167,8 +153,7 @@ namespace
         check(forced.reason == ModeReason::ForcedByCli, "forced reason is ForcedByCli");
 
         m.forceMode(std::nullopt);
-        check(m.step(false, Freshness::Fresh, 200).mode == UiMode::Info,
-              "releasing force returns to the automatic conclusion");
+        check(m.step(false, Freshness::Fresh, 200).mode == UiMode::Info, "releasing force returns to the automatic conclusion");
     }
 
     // The accessors must agree with what step() returned. They are a second way to read
@@ -201,12 +186,9 @@ namespace
         UiModeMachine m = make_machine();
         feed_fresh_blind(m, 10000);
         feed_fresh_clear(m, 11000);
-        check(feed_fresh_clear(m, 5000).mode == UiMode::Video,
-              "backward time does not trigger exit");
-        check(feed_fresh_clear(m, 11000 + 2999).mode == UiMode::Video,
-              "backward time did not corrupt the window");
-        check(feed_fresh_clear(m, 11000 + 3000).mode == UiMode::Info,
-              "window still completes correctly after a backward step");
+        check(feed_fresh_clear(m, 5000).mode == UiMode::Video, "backward time does not trigger exit");
+        check(feed_fresh_clear(m, 11000 + 2999).mode == UiMode::Video, "backward time did not corrupt the window");
+        check(feed_fresh_clear(m, 11000 + 3000).mode == UiMode::Info, "window still completes correctly after a backward step");
     }
 
     // (11) The hysteresis is configurable, so the boundary must hold at any value.
@@ -227,14 +209,12 @@ namespace
         feed_fresh_blind(m, 0);
         feed_fresh_clear(m, 1000);
         feed_fresh_clear(m, 3000); // 2000ms accumulated
-        feed_stale(m, 3100);       // must void it
+        feed_stale(m, 3100); // must void it
         check(!m.pendingExitSince().has_value(), "stale clears the pending exit timer");
 
         feed_fresh_clear(m, 3200); // fresh window starts here
-        check(feed_fresh_clear(m, 3200 + 2999).mode == UiMode::Video,
-              "prior 2000ms is not credited after a stale gap");
-        check(feed_fresh_clear(m, 3200 + 3000).mode == UiMode::Info,
-              "requires a full window after the stale gap");
+        check(feed_fresh_clear(m, 3200 + 2999).mode == UiMode::Video, "prior 2000ms is not credited after a stale gap");
+        check(feed_fresh_clear(m, 3200 + 3000).mode == UiMode::Info, "requires a full window after the stale gap");
     }
 
     // (13) Recovery from stale into a live assertion is a real re-assertion.
@@ -270,12 +250,9 @@ namespace
         feed_fresh_clear(m, 1000);
 
         const MonotonicMs after_wake = 1000 + kHysteresis * 10;
-        check(feed_fresh_clear(m, after_wake).mode == UiMode::Video,
-              "a long pause does not itself complete the window");
-        check(feed_fresh_clear(m, after_wake + 2999).mode == UiMode::Video,
-              "window restarted at wake time");
-        check(feed_fresh_clear(m, after_wake + 3000).mode == UiMode::Info,
-              "full window required after wake");
+        check(feed_fresh_clear(m, after_wake).mode == UiMode::Video, "a long pause does not itself complete the window");
+        check(feed_fresh_clear(m, after_wake + 2999).mode == UiMode::Video, "window restarted at wake time");
+        check(feed_fresh_clear(m, after_wake + 3000).mode == UiMode::Info, "full window required after wake");
     }
 
     // (16) The stuck-forever guard. Without it, a dead blind topic pins the terminal
@@ -285,8 +262,7 @@ namespace
         UiModeMachine m = make_machine();
         feed_fresh_blind(m, 0);
         feed_stale(m, 1000);
-        check(feed_stale(m, 1000 + 14999).mode == UiMode::Video,
-              "still Video just before the fallback deadline");
+        check(feed_stale(m, 1000 + 14999).mode == UiMode::Video, "still Video just before the fallback deadline");
         const ModeDecision d = feed_stale(m, 1000 + 15000);
         check(d.mode == UiMode::Info, "falls back to Info after 15000ms of stale");
         check(d.reason == ModeReason::BlindSignalLost, "fallback reason is BlindSignalLost");
@@ -299,8 +275,7 @@ namespace
         UiModeMachine m = make_machine(kHysteresis, 0);
         feed_fresh_blind(m, 0);
         feed_stale(m, 100);
-        check(feed_stale(m, 60000).mode == UiMode::Video,
-              "fallback disabled: still Video after 60000ms of stale");
+        check(feed_stale(m, 60000).mode == UiMode::Video, "fallback disabled: still Video after 60000ms of stale");
     }
 
 } // namespace

@@ -36,22 +36,7 @@ namespace rm_terminal
 #endif
 
         constexpr std::array<KeyBit, 16> kKeyBits{{
-            {Qt::Key_W, "W"},
-            {Qt::Key_S, "S"},
-            {Qt::Key_A, "A"},
-            {Qt::Key_D, "D"},
-            {Qt::Key_Shift, "Shift"},
-            {kCtrlKey, "Ctrl"},
-            {Qt::Key_Q, "Q"},
-            {Qt::Key_E, "E"},
-            {Qt::Key_R, "R"},
-            {Qt::Key_F, "F"},
-            {Qt::Key_G, "G"},
-            {Qt::Key_Z, "Z"},
-            {Qt::Key_X, "X"},
-            {Qt::Key_C, "C"},
-            {Qt::Key_V, "V"},
-            {Qt::Key_B, "B"},
+            {Qt::Key_W, "W"}, {Qt::Key_S, "S"}, {Qt::Key_A, "A"}, {Qt::Key_D, "D"}, {Qt::Key_Shift, "Shift"}, {kCtrlKey, "Ctrl"}, {Qt::Key_Q, "Q"}, {Qt::Key_E, "E"}, {Qt::Key_R, "R"}, {Qt::Key_F, "F"}, {Qt::Key_G, "G"}, {Qt::Key_Z, "Z"}, {Qt::Key_X, "X"}, {Qt::Key_C, "C"}, {Qt::Key_V, "V"}, {Qt::Key_B, "B"},
         }};
 
         constexpr int kWheelStep = 120;
@@ -147,12 +132,11 @@ namespace rm_terminal
     KmCapture::KmCapture(QWidget* window, QObject* parent) : QObject(parent), window_(window)
     {
         const QString platform = QGuiApplication::platformName();
-        pointer_lock_ = platform == QLatin1String("xcb") || platform == QLatin1String("cocoa") ||
-                        platform == QLatin1String("windows");
+        pointer_lock_ = platform == QLatin1String("xcb") || platform == QLatin1String("cocoa") || platform == QLatin1String("windows");
         timer_.setSingleShot(true);
         timer_.setTimerType(Qt::PreciseTimer);
-        QObject::connect(&timer_, &QTimer::timeout, this, [this]
-                         { tick(); });
+        QObject::connect(&timer_, &QTimer::timeout, this, [this] { tick();
+        });
         elapsed_.start();
     }
 
@@ -162,11 +146,7 @@ namespace rm_terminal
 
     void KmCapture::setPassthroughKeys(std::vector<int> qt_keys) { passthrough_ = std::move(qt_keys); }
 
-    bool KmCapture::passes(int qt_key) const
-    {
-        return km_key_bit(qt_key) == 0 &&
-               std::find(passthrough_.begin(), passthrough_.end(), qt_key) != passthrough_.end();
-    }
+    bool KmCapture::passes(int qt_key) const { return km_key_bit(qt_key) == 0 && std::find(passthrough_.begin(), passthrough_.end(), qt_key) != passthrough_.end(); }
 
     void KmCapture::setLinkUp(bool up)
     {
@@ -351,8 +331,7 @@ namespace rm_terminal
             if (key->key() == Qt::Key_Escape || key->key() == Qt::Key_F9)
             {
                 if (press && !key->isAutoRepeat())
-                    stop(key->key() == Qt::Key_Escape ? QStringLiteral("按 Esc 退出")
-                                                      : QStringLiteral("按 F9 退出"));
+                    stop(key->key() == Qt::Key_Escape ? QStringLiteral("按 Esc 退出") : QStringLiteral("按 F9 退出"));
                 return true;
             }
             if (passes(key->key()))
@@ -370,9 +349,7 @@ namespace rm_terminal
                 return false;
             event->accept();
             return true;
-        case QEvent::MouseMove:
-            move(static_cast<QMouseEvent*>(event)->globalPosition());
-            return true;
+        case QEvent::MouseMove: move(static_cast<QMouseEvent*>(event)->globalPosition()); return true;
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonDblClick:
         case QEvent::MouseButtonRelease:
@@ -387,22 +364,17 @@ namespace rm_terminal
             }
             return true;
         }
-        case QEvent::Wheel:
-            state_.wheel(static_cast<QWheelEvent*>(event)->angleDelta().y());
-            return true;
-        case QEvent::ContextMenu:
-            return true;
+        case QEvent::Wheel: state_.wheel(static_cast<QWheelEvent*>(event)->angleDelta().y()); return true;
+        case QEvent::ContextMenu: return true;
         case QEvent::WindowDeactivate:
-            if (watched == window_.data() ||
-                (window_ && watched == static_cast<QObject*>(window_->windowHandle())))
+            if (watched == window_.data() || (window_ && watched == static_cast<QObject*>(window_->windowHandle())))
                 stop(QStringLiteral("窗口失去焦点"));
             return false;
         case QEvent::ApplicationStateChange:
             if (QGuiApplication::applicationState() != Qt::ApplicationActive)
                 stop(QStringLiteral("窗口失去焦点"));
             return false;
-        default:
-            return false;
+        default: return false;
         }
     }
 

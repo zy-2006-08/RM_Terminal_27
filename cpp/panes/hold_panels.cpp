@@ -25,8 +25,7 @@ namespace rm_terminal
         constexpr int kTeamWidth = 1040;
         constexpr int kTeamRowHeight = 50;
 
-        template <class T>
-        std::optional<T> valid(const Field<T>& field)
+        template <class T> std::optional<T> valid(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || !field.value)
                 return std::nullopt;
@@ -45,10 +44,7 @@ namespace rm_terminal
             }
         }
 
-        QString number_or_dash(std::optional<std::uint32_t> value)
-        {
-            return value ? QString::number(*value) : QStringLiteral("-");
-        }
+        QString number_or_dash(std::optional<std::uint32_t> value) { return value ? QString::number(*value) : QStringLiteral("-"); }
 
         void place_left(QWidget* panel)
         {
@@ -56,8 +52,7 @@ namespace rm_terminal
             if (!host)
                 return;
             const QSize size = panel->sizeHint();
-            panel->setGeometry(24, std::max(0, (host->height() - size.height()) / 2), size.width(),
-                               std::min(size.height(), host->height()));
+            panel->setGeometry(24, std::max(0, (host->height() - size.height()) / 2), size.width(), std::min(size.height(), host->height()));
         }
 
         void place_centre(QWidget* panel)
@@ -67,8 +62,7 @@ namespace rm_terminal
                 return;
             const QSize size = panel->sizeHint();
             const int width = std::min(size.width(), host->width() - 40);
-            panel->setGeometry((host->width() - width) / 2, std::max(0, (host->height() - size.height()) / 2), width,
-                               std::min(size.height(), host->height()));
+            panel->setGeometry((host->width() - width) / 2, std::max(0, (host->height() - size.height()) / 2), width, std::min(size.height(), host->height()));
         }
 
     } // namespace
@@ -85,34 +79,16 @@ namespace rm_terminal
                 self = &found->second;
         }
         const auto injury = [self](auto member) -> std::optional<std::uint32_t>
-        {
-            return self ? valid(self->injury.*member) : std::nullopt;
+        { return self ? valid(self->injury.*member) : std::nullopt;
         };
         using Injury = InjuryFields<Field>;
         view.total = injury(&Injury::total);
-        view.rows = {{QStringLiteral("17mm 弹丸"), injury(&Injury::small_projectile)},
-                     {QStringLiteral("42mm 弹丸"), injury(&Injury::large_projectile)},
-                     {QStringLiteral("撞击"), injury(&Injury::collision)},
-                     {QStringLiteral("飞镖溅射"), injury(&Injury::dart_splash)},
-                     {QStringLiteral("模块离线"), injury(&Injury::module_offline)},
-                     {QStringLiteral("异常离线"), injury(&Injury::offline)},
-                     {QStringLiteral("判罚"), injury(&Injury::penalty)},
-                     {QStringLiteral("服务器判定战亡"), injury(&Injury::server_kill)}};
+        view.rows = {{QStringLiteral("17mm 弹丸"), injury(&Injury::small_projectile)}, {QStringLiteral("42mm 弹丸"), injury(&Injury::large_projectile)}, {QStringLiteral("撞击"), injury(&Injury::collision)}, {QStringLiteral("飞镖溅射"), injury(&Injury::dart_splash)}, {QStringLiteral("模块离线"), injury(&Injury::module_offline)}, {QStringLiteral("异常离线"), injury(&Injury::offline)}, {QStringLiteral("判罚"), injury(&Injury::penalty)}, {QStringLiteral("服务器判定战亡"), injury(&Injury::server_kill)}};
         const auto module = [self](auto member) -> std::optional<std::uint32_t>
-        {
-            return self ? valid(self->modules.*member) : std::nullopt;
+        { return self ? valid(self->modules.*member) : std::nullopt;
         };
         using Modules = ModuleFields<Field>;
-        view.modules = {{QStringLiteral("装甲"), module(&Modules::armor)},
-                        hero ? InjuryView::Module{QStringLiteral("42mm 测速"), module(&Modules::big_shooter)}
-                             : InjuryView::Module{QStringLiteral("17mm 测速"), module(&Modules::small_shooter)},
-                        {QStringLiteral("图传"), module(&Modules::video_transmission)},
-                        {QStringLiteral("RFID"), module(&Modules::rfid)},
-                        {QStringLiteral("灯条"), module(&Modules::light_strip)},
-                        {QStringLiteral("电容"), module(&Modules::capacitor)},
-                        {QStringLiteral("UWB 定位"), module(&Modules::uwb)},
-                        {QStringLiteral("电源管理"), module(&Modules::power_manager)},
-                        {QStringLiteral("主控"), module(&Modules::main_controller)}};
+        view.modules = {{QStringLiteral("装甲"), module(&Modules::armor)}, hero ? InjuryView::Module{QStringLiteral("42mm 测速"), module(&Modules::big_shooter)} : InjuryView::Module{QStringLiteral("17mm 测速"), module(&Modules::small_shooter)}, {QStringLiteral("图传"), module(&Modules::video_transmission)}, {QStringLiteral("RFID"), module(&Modules::rfid)}, {QStringLiteral("灯条"), module(&Modules::light_strip)}, {QStringLiteral("电容"), module(&Modules::capacitor)}, {QStringLiteral("UWB 定位"), module(&Modules::uwb)}, {QStringLiteral("电源管理"), module(&Modules::power_manager)}, {QStringLiteral("主控"), module(&Modules::main_controller)}};
         return view;
     }
 
@@ -155,8 +131,7 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         const int inner = width() - kPad * 2;
         int y = kPad;
         painter.setFont(theme::labelPx(16, QFont::Bold));
@@ -167,8 +142,7 @@ namespace rm_terminal
         painter.drawText(QRect(kPad, y, inner, 26), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("这条命受到的伤害，复活后清零"));
         y += 30;
         const std::uint32_t total = view_.total.value_or(0);
-        const auto line = [&](const QString& name, std::optional<std::uint32_t> value, bool bold)
-        {
+        const auto line = [&](const QString& name, std::optional<std::uint32_t> value, bool bold) {
             painter.setFont(theme::labelPx(13, bold ? QFont::Bold : QFont::Medium));
             painter.setPen(theme::kTextBright);
             painter.drawText(QRect(kPad, y, inner, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter, name);
@@ -201,10 +175,8 @@ namespace rm_terminal
         for (std::size_t index = 0; index < view_.modules.size(); ++index)
         {
             const auto& module = view_.modules[index];
-            const QRectF box(kPad + static_cast<int>(index % 2) * (column_width + 8),
-                             y + static_cast<int>(index / 2) * (kModuleHeight + 6), column_width, kModuleHeight);
-            const QColor stroke = !module.state ? theme::kOffline : *module.state == 1 ? theme::kOk
-                                                                                       : theme::kDanger;
+            const QRectF box(kPad + static_cast<int>(index % 2) * (column_width + 8), y + static_cast<int>(index / 2) * (kModuleHeight + 6), column_width, kModuleHeight);
+            const QColor stroke = !module.state ? theme::kOffline : *module.state == 1 ? theme::kOk : theme::kDanger;
             theme::paintGlass(painter, box, 4, false, theme::kTile, stroke);
             painter.setFont(theme::labelPx(13, QFont::DemiBold));
             painter.setPen(module.state ? theme::kTextPrimary : theme::kTextMuted);
@@ -238,9 +210,8 @@ namespace rm_terminal
                 TeamView::Row row;
                 row.id = faction == kRed ? number : number + 100;
                 row.type = type_name(number);
-                const auto health = std::find_if(snapshot.robot_health.begin(), snapshot.robot_health.end(),
-                                                 [&](const RobotHealth& robot)
-                                                 { return robot.id.value == row.id; });
+                const auto health = std::find_if(snapshot.robot_health.begin(), snapshot.robot_health.end(), [&](const RobotHealth& robot) { return robot.id.value == row.id;
+                });
                 if (health != snapshot.robot_health.end())
                 {
                     row.hp = valid(health->current_hp);
@@ -308,8 +279,7 @@ namespace rm_terminal
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay,
-                          theme::kBorderBright, true);
+        theme::paintGlass(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10, false, theme::kOverlay, theme::kBorderBright, true);
         const int inner = width() - kPad * 2;
 
         // 总伤害对比:红方 N ✕ 蓝方 N。
@@ -317,30 +287,21 @@ namespace rm_terminal
         theme::paintGlass(painter, QRectF(score), 6, false, theme::kTile, theme::kRowBorder);
         painter.setFont(theme::numericPx(26, QFont::Bold));
         painter.setPen(theme::kRedText);
-        painter.drawText(QRect(score.left(), score.top(), 130, score.height()), Qt::AlignRight | Qt::AlignVCenter,
-                         number_or_dash(view_.red_damage));
+        painter.drawText(QRect(score.left(), score.top(), 130, score.height()), Qt::AlignRight | Qt::AlignVCenter, number_or_dash(view_.red_damage));
         painter.setPen(theme::kBlueText);
-        painter.drawText(QRect(score.right() - 130, score.top(), 130, score.height()), Qt::AlignLeft | Qt::AlignVCenter,
-                         number_or_dash(view_.blue_damage));
+        painter.drawText(QRect(score.right() - 130, score.top(), 130, score.height()), Qt::AlignLeft | Qt::AlignVCenter, number_or_dash(view_.blue_damage));
         painter.setFont(theme::labelPx(12));
         painter.setPen(theme::kTextSecondary);
         painter.drawText(score, Qt::AlignCenter, QStringLiteral("总伤害"));
         painter.setFont(theme::labelPx(13));
         painter.setPen(theme::kTextBright);
-        painter.drawText(QRect(score.right() + 24, score.top(), width() - score.right() - 24 - kPad, score.height()),
-                         Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("己方机器人总剩余血量 %1　　飞镖命中 %2")
-                             .arg(number_or_dash(view_.own_hp_total))
-                             .arg(view_.own_dart_hits));
+        painter.drawText(QRect(score.right() + 24, score.top(), width() - score.right() - 24 - kPad, score.height()), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("己方机器人总剩余血量 %1　　飞镖命中 %2").arg(number_or_dash(view_.own_hp_total)).arg(view_.own_dart_hits));
 
         const int top = kPad + 54;
         const int half = (inner - 16) / 2;
-        const std::array<QString, 6> headers{QStringLiteral("#"), QStringLiteral("机器人"),
-                                             QStringLiteral("底盘功率上限"), QStringLiteral("热量上限"),
-                                             QStringLiteral("热量冷却"), QStringLiteral("射速上限")};
+        const std::array<QString, 6> headers{QStringLiteral("#"), QStringLiteral("机器人"), QStringLiteral("底盘功率上限"), QStringLiteral("热量上限"), QStringLiteral("热量冷却"), QStringLiteral("射速上限")};
         const std::array<int, 6> widths{28, 180, 0, 0, 0, 0};
-        const auto table = [&](const std::vector<TeamView::Row>& rows, int left, const QColor& tone)
-        {
+        const auto table = [&](const std::vector<TeamView::Row>& rows, int left, const QColor& tone) {
             const int rest = (half - widths[0] - widths[1]) / 4;
             const auto column_x = [&](int column)
             {
@@ -350,7 +311,9 @@ namespace rm_terminal
                 return x;
             };
             const auto column_w = [&](int column)
-            { return column < 2 ? widths[static_cast<std::size_t>(column)] : rest; };
+            {
+                return column < 2 ? widths[static_cast<std::size_t>(column)] : rest;
+            };
             painter.setFont(theme::labelPx(12));
             painter.setPen(theme::kTextSecondary);
             for (int column = 0; column < 6; ++column)
@@ -383,7 +346,8 @@ namespace rm_terminal
                 }
                 painter.setFont(theme::numericPx(12, QFont::DemiBold));
                 painter.setPen(theme::kTextBright);
-                painter.drawText(QRect(static_cast<int>(bar.right()) + 6, y + 22, 64, 18), Qt::AlignLeft | Qt::AlignVCenter,
+                painter.drawText(QRect(static_cast<int>(bar.right()) + 6, y + 22, 64, 18),
+                                 Qt::AlignLeft | Qt::AlignVCenter,
                                  QStringLiteral("%1/%2").arg(number_or_dash(row.hp), number_or_dash(row.max_hp)));
                 const QString cooling = row.cooling ? QString::number(*row.cooling, 'f', 0) : QStringLiteral("-");
                 const std::array<QString, 4> values{number_or_dash(row.power), number_or_dash(row.max_heat), cooling,
@@ -393,7 +357,8 @@ namespace rm_terminal
                 {
                     const QString& text = values[static_cast<std::size_t>(column - 2)];
                     painter.setPen(text == QStringLiteral("-") ? theme::kTextMuted : theme::kTextPrimary);
-                    painter.drawText(QRect(column_x(column), y, column_w(column), kTeamRowHeight), Qt::AlignCenter, text);
+                    painter.drawText(QRect(column_x(column), y, column_w(column), kTeamRowHeight), Qt::AlignCenter,
+                                     text);
                 }
                 y += kTeamRowHeight + 6;
             }
@@ -402,8 +367,7 @@ namespace rm_terminal
         table(view_.blue, kPad + half + 16, theme::kFillBlue);
         painter.setFont(theme::labelPx(11));
         painter.setPen(theme::kTextMuted);
-        painter.drawText(QRect(kPad, height() - kPad - 22, inner, 22), Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("上限值协议只发本机的，别的车只有血量；射速上限协议不发。飞镖命中从终端打开时数起。松开 Tab 收起"));
+        painter.drawText(QRect(kPad, height() - kPad - 22, inner, 22), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("上限值协议只发本机的，别的车只有血量；射速上限协议不发。飞镖命中从终端打开时数起。松开 Tab 收起"));
     }
 
     HoldKeyFilter::HoldKeyFilter(QObject* parent) : QObject(parent) {}
@@ -447,8 +411,7 @@ namespace rm_terminal
         if (InputMethodGuard::takesText(QGuiApplication::focusObject()))
             return false;
         const bool down = type == QEvent::KeyPress;
-        const auto flip = [&](bool& state, void (HoldKeyFilter::*signal)(bool))
-        {
+        const auto flip = [&](bool& state, void (HoldKeyFilter::*signal)(bool)) {
             if (!key->isAutoRepeat() && state != down)
             {
                 state = down;
@@ -458,18 +421,11 @@ namespace rm_terminal
         switch (key->key())
         {
         case Qt::Key_Tab:
-        case Qt::Key_Backtab:
-            flip(tab_, &HoldKeyFilter::tabChanged);
-            return true;
+        case Qt::Key_Backtab: flip(tab_, &HoldKeyFilter::tabChanged); return true;
         case Qt::Key_QuoteLeft:
-        case Qt::Key_AsciiTilde:
-            flip(tilde_, &HoldKeyFilter::tildeChanged);
-            return true;
-        case Qt::Key_F:
-            flip(rune_, &HoldKeyFilter::runeKeyChanged);
-            return false;
-        default:
-            return false;
+        case Qt::Key_AsciiTilde: flip(tilde_, &HoldKeyFilter::tildeChanged); return true;
+        case Qt::Key_F: flip(rune_, &HoldKeyFilter::runeKeyChanged); return false;
+        default: return false;
         }
     }
 

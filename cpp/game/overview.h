@@ -26,8 +26,8 @@ namespace rm_terminal
         std::optional<std::uint32_t> red_outpost, blue_outpost;
         std::optional<std::uint32_t> red_damage, blue_damage;
         std::optional<std::uint32_t> red_hp, blue_hp; // 4 台车血量加起来
-        std::optional<std::uint32_t> economy;         // 我方剩余金币
-        std::optional<std::uint32_t> enemy_gold;      // 雷达情报里的敌方剩余金币
+        std::optional<std::uint32_t> economy; // 我方剩余金币
+        std::optional<std::uint32_t> enemy_gold; // 雷达情报里的敌方剩余金币
         // 红前哨、蓝前哨、红基地、蓝基地阵地,编码同 GameFields:1 红临时 2 红完全 3 蓝临时 4 蓝完全
         std::array<std::optional<std::uint32_t>, 4> zones{};
     };
@@ -77,11 +77,7 @@ namespace rm_terminal
 
     enum class Leader
     {
-        Unknown,
-        Ours,
-        Theirs,
-        Even
-    };
+        Unknown, Ours, Theirs, Even };
 
     struct Verdict
     {
@@ -92,11 +88,11 @@ namespace rm_terminal
     struct Overview
     {
         bool in_match = false;
-        Verdict now;              // 现在结束
-        Verdict at_end;           // 照这样打到 7:00
-        QString flip;             // 翻盘点
+        Verdict now; // 现在结束
+        Verdict at_end; // 照这样打到 7:00
+        QString flip; // 翻盘点
         bool flip_urgent = false; // 照这样我方输:标红
-        QString buffs;            // 双方能量机关还剩几秒、堡垒有没有人偷
+        QString buffs; // 双方能量机关还剩几秒、堡垒有没有人偷
         QString next_mark;
         // 控制度差(我方减敌方),每秒一个点:(比赛第几秒, 差)。projection 是照现在的速度每秒多多少。
         std::vector<std::pair<std::int32_t, std::int64_t>> trend;

@@ -21,8 +21,7 @@ namespace
     {
         rm_terminal::RefereeSample sample;
         check(rm_terminal::referee_status(sample).level == LinkLevel::Down, "disconnected is down");
-        check(rm_terminal::referee_status(sample).summary == QStringLiteral("重连中"),
-              "disconnected says it is reconnecting");
+        check(rm_terminal::referee_status(sample).summary == QStringLiteral("重连中"), "disconnected says it is reconnecting");
 
         // 网线被拔:连接还没超时,但数据已经停了。
         sample.connected = true;
@@ -45,8 +44,7 @@ namespace
         sample.freshness = rm_terminal::Freshness::Stale;
         sample.silent_ms = 3000;
         sample.referee_down = true;
-        check(rm_terminal::car_status(sample).hint.contains(QStringLiteral("裁判数据")),
-              "with the referee link down the car hint points at it");
+        check(rm_terminal::car_status(sample).hint.contains(QStringLiteral("裁判数据")), "with the referee link down the car hint points at it");
         sample.referee_down = false;
         const auto stale = rm_terminal::car_status(sample);
         check(stale.level == LinkLevel::Down, "stale car data is down");
@@ -59,29 +57,24 @@ namespace
     {
         rm_terminal::VideoSample video;
         video.silent_ms = 12000;
-        check(rm_terminal::video_status(video).detail.contains(QStringLiteral("12 秒")),
-              "video says how long it has been dark");
+        check(rm_terminal::video_status(video).detail.contains(QStringLiteral("12 秒")), "video says how long it has been dark");
         video.enabled = false;
         check(rm_terminal::video_status(video).level == LinkLevel::Off, "replay video is off");
 
         rm_terminal::ControllerSample arm;
-        check(rm_terminal::controller_status(arm).level == LinkLevel::Off,
-              "no serial configured is off, not an error");
+        check(rm_terminal::controller_status(arm).level == LinkLevel::Off, "no serial configured is off, not an error");
         arm.configured = true;
         arm.error = QStringLiteral("找不到串口 /dev/ttyUSB0");
         const auto missing = rm_terminal::controller_status(arm);
-        check(missing.level == LinkLevel::Down && missing.detail == arm.error,
-              "a missing port is down and names the path");
+        check(missing.level == LinkLevel::Down && missing.detail == arm.error, "a missing port is down and names the path");
         arm.open = true;
         arm.silent_ms = 250;
-        check(rm_terminal::controller_status(arm).summary == QStringLiteral("无数据"),
-              "an open but silent port is down after 200ms");
+        check(rm_terminal::controller_status(arm).summary == QStringLiteral("无数据"), "an open but silent port is down after 200ms");
         arm.silent_ms = 30;
         arm.frames_per_s = 25;
         arm.joints = {0.0f, 1.5707964f, 0, 0, 0, 0};
         const auto blocked = rm_terminal::controller_status(arm);
-        check(blocked.level == LinkLevel::Warn && blocked.summary == QStringLiteral("发不出"),
-              "frames that cannot be forwarded are a warning");
+        check(blocked.level == LinkLevel::Warn && blocked.summary == QStringLiteral("发不出"), "frames that cannot be forwarded are a warning");
         arm.can_forward = true;
         arm.bad_frames = 2;
         const auto ok = rm_terminal::controller_status(arm);
@@ -90,35 +83,29 @@ namespace
         check(ok.detail.contains(QStringLiteral("坏帧 2")), "bad frames are disclosed");
         check(!ok.detail.contains(QStringLiteral("回传")), "no feedback line before the car sends any");
         arm.feedback_per_s = 10;
-        check(rm_terminal::controller_status(arm).detail.contains(QStringLiteral("车的回传每秒 10 帧")),
-              "the relayed feedback rate is shown");
+        check(rm_terminal::controller_status(arm).detail.contains(QStringLiteral("车的回传每秒 10 帧")), "the relayed feedback rate is shown");
     }
 
     void the_commander_light_follows_the_wall()
     {
         using rm_terminal::WallLinkSample;
         check(rm_terminal::wall_status({}).level == LinkLevel::Off, "no wall is off");
-        std::vector<WallLinkSample> feeds{{QStringLiteral("1 号 · 重装"), true},
-                                          {QStringLiteral("3 号 · 步兵"), true},
-                                          {QStringLiteral("4 号 · 步兵"), true}};
+        std::vector<WallLinkSample> feeds{{QStringLiteral("1 号 · 重装"), true}, {QStringLiteral("3 号 · 步兵"), true}, {QStringLiteral("4 号 · 步兵"), true}};
         const auto all = rm_terminal::wall_status(feeds);
         check(all.level == LinkLevel::Ok && all.summary.isEmpty(), "every feed live is ok");
         feeds[2].online = false;
         const auto one = rm_terminal::wall_status(feeds);
         check(one.level == LinkLevel::Warn && one.summary == QStringLiteral("缺 1 路"), "a missing feed is a warning");
-        check(one.detail.contains(QStringLiteral("4 号 · 步兵")) && !one.detail.contains(QStringLiteral("3 号")),
-              "the warning names only the missing robot");
+        check(one.detail.contains(QStringLiteral("4 号 · 步兵")) && !one.detail.contains(QStringLiteral("3 号")), "the warning names only the missing robot");
         for (WallLinkSample& feed : feeds)
             feed.online = false;
         const auto none = rm_terminal::wall_status(feeds);
-        check(none.level == LinkLevel::Down && none.hint.contains(QStringLiteral("video_relay_host")),
-              "no feed at all is down and points at the relay setting");
+        check(none.level == LinkLevel::Down && none.hint.contains(QStringLiteral("video_relay_host")), "no feed at all is down and points at the relay setting");
     }
 
     void silence_restarts_at_reconnect()
     {
-        check(!rm_terminal::silence(std::nullopt, std::nullopt, 5000).has_value(),
-              "nothing yet is not a duration");
+        check(!rm_terminal::silence(std::nullopt, std::nullopt, 5000).has_value(), "nothing yet is not a duration");
         check(rm_terminal::silence(1000, std::nullopt, 5000) == 4000, "since the last event");
         // 断线前最后一条在 1000,9000 时重连:不能报「沉默了 9 秒」。
         check(rm_terminal::silence(1000, 9000, 9200) == 200, "a reconnect restarts the clock");
@@ -146,9 +133,7 @@ namespace
         inputs.free_bytes = 120LL * 1000 * 1000 * 1000;
         inputs.speech_available = false;
         auto report = rm_terminal::build_self_check(inputs);
-        check(report.rows.front().detail == QStringLiteral("蓝方 3 号 步兵 · 未核对") &&
-                  report.rows.front().level == rm_terminal::CheckLevel::Warn,
-              "an unchecked seat is a warning, not a failure");
+        check(report.rows.front().detail == QStringLiteral("蓝方 3 号 步兵 · 未核对") && report.rows.front().level == rm_terminal::CheckLevel::Warn, "an unchecked seat is a warning, not a failure");
         check(report.failures == 0, "warnings and off rows do not block");
         check(report.verdict == QStringLiteral("全部正常"), "all clear only states the result");
 
@@ -162,16 +147,11 @@ namespace
         inputs.links.video.level = LinkLevel::Ok;
         inputs.server_robot_id = 103;
         report = rm_terminal::build_self_check(inputs);
-        check(report.rows.front().level == rm_terminal::CheckLevel::Ok &&
-                  report.rows.front().detail.contains(QStringLiteral("席位正确")),
-              "a matching seat is confirmed");
+        check(report.rows.front().level == rm_terminal::CheckLevel::Ok && report.rows.front().detail.contains(QStringLiteral("席位正确")), "a matching seat is confirmed");
         inputs.server_robot_id = 3;
         report = rm_terminal::build_self_check(inputs);
-        check(report.rows.front().level == rm_terminal::CheckLevel::Fail && report.failures == 1,
-              "a wrong seat blocks going on");
-        check(report.rows.front().detail ==
-                  QStringLiteral("席位选错：选的是蓝方 3 号 步兵，服务器说是红方 3 号 步兵"),
-              "the mismatch names both seats");
+        check(report.rows.front().level == rm_terminal::CheckLevel::Fail && report.failures == 1, "a wrong seat blocks going on");
+        check(report.rows.front().detail == QStringLiteral("席位选错：选的是蓝方 3 号 步兵，服务器说是红方 3 号 步兵"), "the mismatch names both seats");
     }
 
 } // namespace

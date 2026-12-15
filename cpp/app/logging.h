@@ -7,11 +7,7 @@ namespace rm_terminal
 
     enum class LogLevel
     {
-        debug,
-        info,
-        warning,
-        error
-    };
+        debug, info, warning, error };
 
     // Emits one greppable record per event:
     //   ts=<ISO8601 with ms> level=<level> event=<token> key=value ...
@@ -26,8 +22,7 @@ namespace rm_terminal
         static bool isOpen();
         static void write(LogLevel level, const QString& event, const QStringList& fields = {});
         static QString levelName(LogLevel level);
-        static QString format(const QString& timestamp, LogLevel level, const QString& event,
-                              const QStringList& fields);
+        static QString format(const QString& timestamp, LogLevel level, const QString& event, const QStringList& fields);
     };
 
     // Indirection so terminal_domain and terminal_video can report events without

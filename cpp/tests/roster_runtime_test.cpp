@@ -23,8 +23,7 @@ namespace
 
     void messages(QtMsgType type, const QMessageLogContext&, const QString& message)
     {
-        if ((type == QtWarningMsg || type == QtCriticalMsg) &&
-            (message.contains("qrc:/") || message.contains("QQml")))
+        if ((type == QtWarningMsg || type == QtCriticalMsg) && (message.contains("qrc:/") || message.contains("QQml")))
             qml_error = true;
         std::cerr << message.toStdString() << '\n';
     }
@@ -63,8 +62,7 @@ namespace
             std::cerr << component.errorString().toStdString();
         std::unique_ptr<QObject> item(component.create());
         check(item != nullptr, "actual RosterRow QML creates without errors");
-        const auto eligible = [&](int hp, int max, int live, bool has, bool ally, bool known)
-        {
+        const auto eligible = [&](int hp, int max, int live, bool has, bool ally, bool known) {
             item->setProperty("currentHp", hp);
             item->setProperty("maxHp", max);
             item->setProperty("liveState", live);
@@ -118,8 +116,7 @@ namespace
 
         QQuickItem* root = panel.rootObject();
         check(root != nullptr, "the roster panel root object exists");
-        const auto rows = [&]
-        {
+        const auto rows = [&] {
             std::vector<QQuickItem*> found;
             const std::function<void(QQuickItem*)> walk = [&](QQuickItem* item)
             {
@@ -194,11 +191,9 @@ namespace
         check(first && first->property("lowHealthAlert").toBool(), "enemy panel forwards allegiance");
         auto* ring = first->findChild<QQuickItem*>("lowHealthGlow");
         check(ring != nullptr, "one observable low-health glow exists");
-        check(first->findChildren<QQuickItem*>("lowHealthGlow").size() == 1,
-              "exactly one low-health glow exists");
+        check(first->findChildren<QQuickItem*>("lowHealthGlow").size() == 1, "exactly one low-health glow exists");
         const QString directory = qEnvironmentVariable("RM_UI_EVIDENCE_DIR");
-        const auto capture = [&](const QString& name)
-        {
+        const auto capture = [&](const QString& name) {
             const QImage shot = panel.grabFramebuffer();
             check(!shot.isNull(), "native QML framebuffer is rendered");
             if (!directory.isEmpty())

@@ -70,20 +70,16 @@ namespace rm_terminal
         root->setProperty("blueHasHp", model.blue.has_base_hp());
 
         root->setProperty("redOutpostHp", model.red.outpost_hp ? *model.red.outpost_hp : 0u);
-        root->setProperty("redOutpostMaxHp",
-                          model.red.outpost_max_hp ? *model.red.outpost_max_hp : 0u);
+        root->setProperty("redOutpostMaxHp", model.red.outpost_max_hp ? *model.red.outpost_max_hp : 0u);
         root->setProperty("redOutpostHasHp", model.red.has_outpost_hp());
         root->setProperty("redOutpostBlue", model.red.outpost_owned_by_blue);
         root->setProperty("blueOutpostHp", model.blue.outpost_hp ? *model.blue.outpost_hp : 0u);
-        root->setProperty("blueOutpostMaxHp",
-                          model.blue.outpost_max_hp ? *model.blue.outpost_max_hp : 0u);
+        root->setProperty("blueOutpostMaxHp", model.blue.outpost_max_hp ? *model.blue.outpost_max_hp : 0u);
         root->setProperty("blueOutpostHasHp", model.blue.has_outpost_hp());
         root->setProperty("blueOutpostBlue", model.blue.outpost_owned_by_blue);
 
         // -1 = 没有数据,QML 整行不画。
-        const auto code = [](const std::optional<std::uint32_t>& value)
-        {
-            return value ? static_cast<int>(*value) : -1;
+        const auto code = [](const std::optional<std::uint32_t>& value) { return value ? static_cast<int>(*value) : -1;
         };
         root->setProperty("redBaseStatus", code(model.red.base_status));
         root->setProperty("blueBaseStatus", code(model.blue.base_status));

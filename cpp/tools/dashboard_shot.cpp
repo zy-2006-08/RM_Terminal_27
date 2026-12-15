@@ -13,8 +13,7 @@ using namespace rm_terminal;
 namespace
 {
 
-    template <class T>
-    Field<T> present(T value, Freshness freshness = Freshness::Fresh)
+    template <class T> Field<T> present(T value, Freshness freshness = Freshness::Fresh)
     {
         Field<T> field;
         field.value = value;
@@ -23,8 +22,7 @@ namespace
         return field;
     }
 
-    void add_health(Snapshot& snapshot, std::uint32_t id, std::uint32_t faction,
-                    std::uint32_t hp, std::uint32_t max_hp, bool has_data = true)
+    void add_health(Snapshot& snapshot, std::uint32_t id, std::uint32_t faction, std::uint32_t hp, std::uint32_t max_hp, bool has_data = true)
     {
         RobotHealth health;
         health.id = RobotId{id};
@@ -37,8 +35,7 @@ namespace
         snapshot.robot_health.push_back(health);
     }
 
-    void add_map_robot(Snapshot& snapshot, std::uint32_t id, std::uint32_t faction,
-                       double x, double y, double yaw, bool is_self = false)
+    void add_map_robot(Snapshot& snapshot, std::uint32_t id, std::uint32_t faction, double x, double y, double yaw, bool is_self = false)
     {
         MapRobot robot;
         robot.id = RobotId{id};
@@ -99,21 +96,13 @@ namespace
         snapshot.robots.emplace(RobotId{3}, self);
 
         const char* lines[] = {
-            "蓝方 3 号步兵被击毁",
-            "我方前哨站受到攻击",
-            "红方 4 号装甲板 2 命中",
-            "增益点占领 · 火力增益激活",
-            "蓝方基地护盾剩余 60%",
-            "我方 2 号哨兵失去数据链",
-            "红方 1 号补给完成",
-            "飞镖发射架进入锁定",
+            "蓝方 3 号步兵被击毁", "我方前哨站受到攻击", "红方 4 号装甲板 2 命中", "增益点占领 · 火力增益激活", "蓝方基地护盾剩余 60%", "我方 2 号哨兵失去数据链", "红方 1 号补给完成", "飞镖发射架进入锁定",
         };
         std::uint64_t at = 1000;
         std::uint32_t level = 0;
         for (const char* line : lines)
         {
-            snapshot.events.push(
-                EventRecord{at, level % 4, std::string(line), static_cast<MonotonicMs>(at)});
+            snapshot.events.push(EventRecord{at, level % 4, std::string(line), static_cast<MonotonicMs>(at)});
             at += 900;
             ++level;
         }
@@ -131,8 +120,7 @@ int main(int argc, char** argv)
 {
     QApplication app(argc, argv);
 
-    const QString path = argc > 1 ? QString::fromLocal8Bit(argv[1])
-                                  : QStringLiteral("/tmp/dashboard_info.png");
+    const QString path = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral("/tmp/dashboard_info.png");
     const int width = argc > 3 ? QString::fromLocal8Bit(argv[2]).toInt() : 1280;
     const int height = argc > 3 ? QString::fromLocal8Bit(argv[3]).toInt() : 720;
 
@@ -155,8 +143,6 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "failed to save %s\n", qPrintable(path));
         return 1;
     }
-    std::printf("saved %s (%dx%d, dashboard %dx%d, mode=%d)\n", qPrintable(path),
-                shot.width(), shot.height(), dashboard.width(), dashboard.height(),
-                static_cast<int>(dashboard.mode()));
+    std::printf("saved %s (%dx%d, dashboard %dx%d, mode=%d)\n", qPrintable(path), shot.width(), shot.height(), dashboard.width(), dashboard.height(), static_cast<int>(dashboard.mode()));
     return 0;
 }

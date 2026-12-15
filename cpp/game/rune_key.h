@@ -22,7 +22,7 @@ namespace rm_terminal
         struct Display
         {
             bool visible = false;
-            bool lit = false;      // 现在长按就能开
+            bool lit = false; // 现在长按就能开
             double progress = 0.0; // 按住的进度 0–1
             QString text;
             QString tooltip;

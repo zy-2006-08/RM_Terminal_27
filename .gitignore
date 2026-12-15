@@ -15,6 +15,7 @@ rm_terminal.log
 # macOS 开发启动器，本机用 scripts/make_mac_launchers.sh 生成
 /RM 模拟器.app/
 /RM 终端.app/
+/RM 配置.app/
 
 # Editor / IDE
 # 只跟踪团队共享的两份 VSCode 配置，其余本机文件忽略

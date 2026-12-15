@@ -35,11 +35,7 @@ namespace rm_terminal
                 out.append(static_cast<char>((value >> shift) & 0xff));
         }
 
-        quint16 read_u16(const char* data)
-        {
-            return static_cast<quint16>(static_cast<quint8>(data[0])) |
-                   static_cast<quint16>(static_cast<quint8>(data[1]) << 8);
-        }
+        quint16 read_u16(const char* data) { return static_cast<quint16>(static_cast<quint8>(data[0])) | static_cast<quint16>(static_cast<quint8>(data[1]) << 8); }
 
         quint32 read_u32(const char* data)
         {
@@ -75,8 +71,7 @@ namespace rm_terminal
     Recorder::Recorder() = default;
     Recorder::~Recorder() { stop(); }
 
-    bool Recorder::start(const QString& directory, const RecordingMetadata& metadata,
-                         QString* error)
+    bool Recorder::start(const QString& directory, const RecordingMetadata& metadata, QString* error)
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (active_)
@@ -103,9 +98,7 @@ namespace rm_terminal
         }
 
         const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
-        const QString base = QStringLiteral("%1_self%2")
-                                 .arg(stamp)
-                                 .arg(metadata.self_robot_id);
+        const QString base = QStringLiteral("%1_self%2").arg(stamp).arg(metadata.self_robot_id);
         QString path = dir.filePath(base + QStringLiteral(".rmrec"));
         for (int suffix = 1; QFile::exists(path); ++suffix)
             path = dir.filePath(QStringLiteral("%1_%2.rmrec").arg(base).arg(suffix));
@@ -126,8 +119,7 @@ namespace rm_terminal
         meta[QStringLiteral("format")] = QStringLiteral("rmrec");
         meta[QStringLiteral("version")] = static_cast<int>(kVersion);
         meta[QStringLiteral("self_robot_id")] = metadata.self_robot_id;
-        meta[QStringLiteral("started_wall")] =
-            QDateTime::currentDateTime().toString(Qt::ISODate);
+        meta[QStringLiteral("started_wall")] = QDateTime::currentDateTime().toString(Qt::ISODate);
         meta[QStringLiteral("mqtt_host")] = metadata.mqtt_host;
         meta[QStringLiteral("mqtt_port")] = metadata.mqtt_port;
         meta[QStringLiteral("udp_port")] = metadata.udp_port;
@@ -201,20 +193,14 @@ namespace rm_terminal
         std::lock_guard<std::mutex> lock(mutex_);
         if (failed_)
         {
-            return error_.isEmpty() ? QStringLiteral("录制失败")
-                                    : QStringLiteral("录制失败：%1").arg(error_);
+            return error_.isEmpty() ? QStringLiteral("录制失败") : QStringLiteral("录制失败：%1").arg(error_);
         }
         if (!active_)
             return QString();
 
-        const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-                                 std::chrono::steady_clock::now() - started_)
-                                 .count();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - started_).count();
         const double megabytes = static_cast<double>(bytes_) / (1024.0 * 1024.0);
-        return QStringLiteral("● REC %1:%2 · %3 MB")
-            .arg(elapsed / 60, 2, 10, QLatin1Char('0'))
-            .arg(elapsed % 60, 2, 10, QLatin1Char('0'))
-            .arg(megabytes, 0, 'f', 1);
+        return QStringLiteral("● REC %1:%2 · %3 MB").arg(elapsed / 60, 2, 10, QLatin1Char('0')).arg(elapsed % 60, 2, 10, QLatin1Char('0')).arg(megabytes, 0, 'f', 1);
     }
 
     std::uint64_t Recorder::records() const
@@ -241,23 +227,19 @@ namespace rm_terminal
         writeLocked(static_cast<std::uint8_t>(RecordingRecord::Kind::Video), QString(), datagram);
     }
 
-    void Recorder::writeLocked(std::uint8_t kind, const QString& topic,
-                               const QByteArray& payload)
+    void Recorder::writeLocked(std::uint8_t kind, const QString& topic, const QByteArray& payload)
     {
         if (!active_ || !file_)
             return;
 
         const QByteArray topic_bytes = topic.toUtf8();
-        if (topic_bytes.size() > kMaxTopicBytes ||
-            static_cast<quint64>(payload.size()) > kMaxPayloadBytes)
+        if (topic_bytes.size() > kMaxTopicBytes || static_cast<quint64>(payload.size()) > kMaxPayloadBytes)
         {
             failLocked(QStringLiteral("record too large"));
             return;
         }
 
-        const auto time_us = std::chrono::duration_cast<std::chrono::microseconds>(
-                                 std::chrono::steady_clock::now() - started_)
-                                 .count();
+        const auto time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started_).count();
         QByteArray header;
         header.reserve(15 + topic_bytes.size());
         append_u64(header, static_cast<quint64>(time_us));
@@ -265,9 +247,7 @@ namespace rm_terminal
         append_u16(header, static_cast<quint16>(topic_bytes.size()));
         append_u32(header, static_cast<quint32>(payload.size()));
 
-        if (file_->write(header) != header.size() ||
-            (!topic_bytes.isEmpty() && file_->write(topic_bytes) != topic_bytes.size()) ||
-            (!payload.isEmpty() && file_->write(payload) != payload.size()))
+        if (file_->write(header) != header.size() || (!topic_bytes.isEmpty() && file_->write(topic_bytes) != topic_bytes.size()) || (!payload.isEmpty() && file_->write(payload) != payload.size()))
         {
             const QString reason = file_->errorString();
             failLocked(reason.isEmpty() ? QStringLiteral("write failed") : reason);
@@ -279,9 +259,7 @@ namespace rm_terminal
 
         // ponytail: 每秒 flush 到操作系统,不做 fsync。进程崩溃最多丢约 1s,整机断电
         // 可能丢得更多;需要抗断电时再改成每条记录 fsync。
-        const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                std::chrono::steady_clock::now() - started_)
-                                .count();
+        const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started_).count();
         if (now_ms - last_flush_ms_ >= 1000)
         {
             last_flush_ms_ = now_ms;
@@ -323,8 +301,7 @@ namespace rm_terminal
         }
 
         char magic[sizeof(kMagic)];
-        if (!read_exact(file_, magic, sizeof(magic)) ||
-            std::memcmp(magic, kMagic, sizeof(kMagic)) != 0)
+        if (!read_exact(file_, magic, sizeof(magic)) || std::memcmp(magic, kMagic, sizeof(kMagic)) != 0)
         {
             error_ = QStringLiteral("not an rmrec recording");
             if (error)

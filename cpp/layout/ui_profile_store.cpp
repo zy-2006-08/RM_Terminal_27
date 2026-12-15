@@ -63,10 +63,7 @@ namespace rm_terminal
 
     UiProfileRepository::UiProfileRepository(QString directory) : directory_(std::move(directory)) {}
 
-    QString UiProfileRepository::defaultDirectory()
-    {
-        return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    }
+    QString UiProfileRepository::defaultDirectory() { return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation); }
 
     QString UiProfileRepository::filePath() const { return QDir(directory_).filePath(QString::fromLatin1(kFileName)); }
 
@@ -133,8 +130,7 @@ namespace rm_terminal
         return QString();
     }
 
-    UiProfileController::UiProfileController(UiProfileRepository repository, Role role, QObject* parent)
-        : QObject(parent), repository_(std::move(repository)), role_(role)
+    UiProfileController::UiProfileController(UiProfileRepository repository, Role role, QObject* parent) : QObject(parent), repository_(std::move(repository)), role_(role)
     {
         UiProfileLoad loaded = repository_.load();
         load_result_ = loaded.result;
@@ -151,12 +147,7 @@ namespace rm_terminal
             set_aside_pending_ = true;
             problem_ = QStringLiteral("设置文件读不懂，先用默认画面。原文件没动，第一次保存时会改名留底。");
         }
-        StructuredLog::write(loaded.result == UiProfileLoadResult::Invalid ? LogLevel::warning : LogLevel::info,
-                             QStringLiteral("ui_profile"),
-                             {QStringLiteral("state=%1").arg(load_result_name(loaded.result)),
-                              QStringLiteral("file=%1").arg(repository_.filePath()),
-                              QStringLiteral("operator=%1").arg(book_.last_operator),
-                              QStringLiteral("error=%1").arg(loaded.error)});
+        StructuredLog::write(loaded.result == UiProfileLoadResult::Invalid ? LogLevel::warning : LogLevel::info, QStringLiteral("ui_profile"), {QStringLiteral("state=%1").arg(load_result_name(loaded.result)), QStringLiteral("file=%1").arg(repository_.filePath()), QStringLiteral("operator=%1").arg(book_.last_operator), QStringLiteral("error=%1").arg(loaded.error)});
     }
 
     QStringList UiProfileController::operatorNames() const
@@ -231,8 +222,7 @@ namespace rm_terminal
                 return;
             }
             set_aside_pending_ = false;
-            StructuredLog::write(LogLevel::warning, QStringLiteral("ui_profile"),
-                                 {QStringLiteral("state=set_aside"), QStringLiteral("file=%1").arg(aside)});
+            StructuredLog::write(LogLevel::warning, QStringLiteral("ui_profile"), {QStringLiteral("state=set_aside"), QStringLiteral("file=%1").arg(aside)});
         }
         if (repository_.save(book_, &error))
         {
@@ -241,8 +231,7 @@ namespace rm_terminal
         else
         {
             problem_ = QStringLiteral("保存失败：%1").arg(error);
-            StructuredLog::write(LogLevel::warning, QStringLiteral("ui_profile"),
-                                 {QStringLiteral("state=save_failed"), QStringLiteral("error=%1").arg(error)});
+            StructuredLog::write(LogLevel::warning, QStringLiteral("ui_profile"), {QStringLiteral("state=save_failed"), QStringLiteral("error=%1").arg(error)});
         }
         Q_EMIT changed();
     }
@@ -252,8 +241,7 @@ namespace rm_terminal
         if (locked_ || name == book_.last_operator || !operatorNames().contains(name))
             return false;
         book_.last_operator = name;
-        StructuredLog::write(LogLevel::info, QStringLiteral("ui_profile"),
-                             {QStringLiteral("state=operator"), QStringLiteral("operator=%1").arg(name)});
+        StructuredLog::write(LogLevel::info, QStringLiteral("ui_profile"), {QStringLiteral("state=operator"), QStringLiteral("operator=%1").arg(name)});
         commit();
         return true;
     }
@@ -303,9 +291,8 @@ namespace rm_terminal
             return QStringLiteral("比赛中不能改");
         if (book_.operators.size() <= 1)
             return QStringLiteral("至少要留一个操作手");
-        const auto found = std::find_if(book_.operators.begin(), book_.operators.end(),
-                                        [&](const OperatorProfile& p)
-                                        { return p.name == name; });
+        const auto found = std::find_if(book_.operators.begin(), book_.operators.end(), [&](const OperatorProfile& p) { return p.name == name;
+        });
         if (found == book_.operators.end())
             return QStringLiteral("没有叫「%1」的操作手").arg(name);
         book_.operators.erase(found);
@@ -322,9 +309,8 @@ namespace rm_terminal
         RoleSetup& setup = mutableSetup();
         if (setup.active == id)
             return false;
-        const bool exists = std::any_of(setup.schemes.begin(), setup.schemes.end(),
-                                        [&](const UiScheme& scheme)
-                                        { return scheme.id == id; });
+        const bool exists = std::any_of(setup.schemes.begin(), setup.schemes.end(), [&](const UiScheme& scheme) { return scheme.id == id;
+        });
         if (!exists)
             return false;
         setup.active = id;
@@ -395,11 +381,8 @@ namespace rm_terminal
             if (scheme.name == name)
                 return QStringLiteral("已经有叫「%1」的方案了").arg(name);
         int n = 1;
-        const auto taken = [&](const QString& id)
-        {
-            return std::any_of(setup.schemes.begin(), setup.schemes.end(),
-                               [&](const UiScheme& scheme)
-                               { return scheme.id == id; });
+        const auto taken = [&](const QString& id) { return std::any_of(setup.schemes.begin(), setup.schemes.end(), [&](const UiScheme& scheme) { return scheme.id == id;
+                                                    });
         };
         while (taken(QStringLiteral("custom-%1").arg(n)))
             ++n;
@@ -442,9 +425,8 @@ namespace rm_terminal
         if (is_builtin_scheme(id))
             return QStringLiteral("自带的方案不能删，可以恢复默认");
         RoleSetup& setup = mutableSetup();
-        const auto found = std::find_if(setup.schemes.begin(), setup.schemes.end(),
-                                        [&](const UiScheme& scheme)
-                                        { return scheme.id == id; });
+        const auto found = std::find_if(setup.schemes.begin(), setup.schemes.end(), [&](const UiScheme& scheme) { return scheme.id == id;
+        });
         if (found == setup.schemes.end())
             return QStringLiteral("没有这个方案");
         setup.schemes.erase(found);
@@ -486,8 +468,7 @@ namespace rm_terminal
         if (loaded.result != UiProfileLoadResult::Loaded)
         {
             if (error)
-                *error = loaded.result == UiProfileLoadResult::Missing ? QStringLiteral("文件不存在")
-                                                                       : QStringLiteral("文件读不懂：%1").arg(loaded.error);
+                *error = loaded.result == UiProfileLoadResult::Missing ? QStringLiteral("文件不存在") : QStringLiteral("文件读不懂：%1").arg(loaded.error);
             return {};
         }
         QStringList names;
@@ -509,9 +490,8 @@ namespace rm_terminal
         QStringList swapped;
         for (const OperatorProfile& incoming : loaded.book.operators)
         {
-            const auto found = std::find_if(merged.operators.begin(), merged.operators.end(),
-                                            [&](const OperatorProfile& p)
-                                            { return p.name == incoming.name; });
+            const auto found = std::find_if(merged.operators.begin(), merged.operators.end(), [&](const OperatorProfile& p) { return p.name == incoming.name;
+            });
             if (found != merged.operators.end())
             {
                 *found = incoming;
@@ -531,9 +511,7 @@ namespace rm_terminal
         book_ = std::move(merged);
         if (replaced)
             *replaced = swapped;
-        StructuredLog::write(LogLevel::info, QStringLiteral("ui_profile"),
-                             {QStringLiteral("state=imported"), QStringLiteral("file=%1").arg(path),
-                              QStringLiteral("count=%1").arg(loaded.book.operators.size())});
+        StructuredLog::write(LogLevel::info, QStringLiteral("ui_profile"), {QStringLiteral("state=imported"), QStringLiteral("file=%1").arg(path), QStringLiteral("count=%1").arg(loaded.book.operators.size())});
         commit();
         return {};
     }

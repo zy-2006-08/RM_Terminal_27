@@ -20,10 +20,7 @@ namespace rm_terminal
         return {side + 1, side + 3, side + 4};
     }
 
-    QString wall_label(std::uint32_t robot_id)
-    {
-        return QStringLiteral("%1 号 · %2").arg(display_robot_number(robot_id)).arg(robot_class_name(robot_id));
-    }
+    QString wall_label(std::uint32_t robot_id) { return QStringLiteral("%1 号 · %2").arg(display_robot_number(robot_id)).arg(robot_class_name(robot_id)); }
 
     WallFeed wall_feed(std::uint32_t robot_id, const VideoReceiver* receiver)
     {
@@ -36,8 +33,7 @@ namespace rm_terminal
         }
         else if (receiver->online())
         {
-            feed.frame = frame_to_image(receiver->latestFrame(), receiver->frameWidth(), receiver->frameHeight())
-                             .copy();
+            feed.frame = frame_to_image(receiver->latestFrame(), receiver->frameWidth(), receiver->frameHeight()).copy();
         }
         else if (receiver->state() == QLatin1String("bind_failed"))
         {
@@ -100,8 +96,7 @@ namespace rm_terminal
             const int row = i / chosen->columns;
             const int in_row = std::min(chosen->columns, count - row * chosen->columns);
             const int shift = (chosen->columns - in_row) * (width + gap) / 2;
-            tiles.emplace_back(left + shift + (i % chosen->columns) * (width + gap), top + row * (height + gap), width,
-                               height);
+            tiles.emplace_back(left + shift + (i % chosen->columns) * (width + gap), top + row * (height + gap), width, height);
         }
         return tiles;
     }
@@ -111,8 +106,7 @@ namespace rm_terminal
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setMinimumSize(mode == Mode::Full ? QSize(320, 180) : QSize(160, 72));
         setCursor(Qt::PointingHandCursor);
-        setToolTip(mode == Mode::Full ? QStringLiteral("点击返回自动视图（致盲时保持全屏）")
-                                      : QStringLiteral("点击放大，看所有队友的图传"));
+        setToolTip(mode == Mode::Full ? QStringLiteral("点击返回自动视图（致盲时保持全屏）") : QStringLiteral("点击放大，看所有队友的图传"));
     }
 
     void VideoWall::setFeeds(std::vector<WallFeed> feeds)
@@ -181,13 +175,11 @@ namespace rm_terminal
             }
             // 左上角写是哪台车,左边一道阵营色。格子太矮就不写,免得盖住半个画面。
             const int pad = full ? 8 : 5;
-            const QRectF chip(box.left() + pad, box.top() + pad, label_metrics.horizontalAdvance(feed.label) + 2 * pad + 3,
-                              label_metrics.height() + (full ? 6 : 2));
+            const QRectF chip(box.left() + pad, box.top() + pad, label_metrics.horizontalAdvance(feed.label) + 2 * pad + 3, label_metrics.height() + (full ? 6 : 2));
             if (box.height() >= chip.height() * 2.5)
             {
                 painter.fillRect(chip, QColor(0, 0, 0, 150));
-                painter.fillRect(QRectF(chip.left(), chip.top(), 3, chip.height()),
-                                 feed.robot_id > 100 ? theme::kBlue : theme::kRed);
+                painter.fillRect(QRectF(chip.left(), chip.top(), 3, chip.height()), feed.robot_id > 100 ? theme::kBlue : theme::kRed);
                 painter.setFont(label_font);
                 painter.setPen(Qt::white);
                 painter.drawText(chip.adjusted(3, 0, 0, 0), Qt::AlignCenter, feed.label);
@@ -201,8 +193,7 @@ namespace rm_terminal
         const QRectF line(4, height() - 22, width() - 8, 22);
         painter.setFont(theme::labelPx(13));
         painter.setPen(theme::kTextPrimary);
-        painter.drawText(line, Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("队友图传 · %1/%2 路有画面").arg(live).arg(feeds_.size()));
+        painter.drawText(line, Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("队友图传 · %1/%2 路有画面").arg(live).arg(feeds_.size()));
         painter.setPen(theme::kTextSecondary);
         painter.drawText(line, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("点击放大"));
     }

@@ -49,12 +49,14 @@ namespace rm_terminal
         column->addLayout(buttons);
         column->addSpacing(kLineHeight * 2 + 4);
 
-        QObject::connect(pay_button_, &QPushButton::clicked, this, [this]
-                         {
-        if (pay_) pay_(); });
-        QObject::connect(free_button_, &QPushButton::clicked, this, [this]
-                         {
-        if (confirm_free_) confirm_free_(); });
+        QObject::connect(pay_button_, &QPushButton::clicked, this, [this] {
+                             if (pay_)
+                                 pay_();
+        });
+        QObject::connect(free_button_, &QPushButton::clicked, this, [this] {
+                             if (confirm_free_)
+                                 confirm_free_();
+        });
         if (host)
             host->installEventFilter(this);
         setVisible(false);
@@ -109,8 +111,7 @@ namespace rm_terminal
         const bool dead = view_.dead.value_or(false);
         const bool can_pay = view_.can_pay_revive.value_or(true);
         const QString cost = view_.revive_cost ? QString::number(*view_.revive_cost) : QStringLiteral("--");
-        pay_button_->setText(can_pay ? QStringLiteral("金币复活 · %1金 [F1]").arg(cost)
-                                     : QStringLiteral("%1 金币不足").arg(cost));
+        pay_button_->setText(can_pay ? QStringLiteral("金币复活 · %1金 [F1]").arg(cost) : QStringLiteral("%1 金币不足").arg(cost));
         pay_button_->setEnabled(link_up_ && can_pay);
         free_button_->setText(QStringLiteral("免费复活 [Y]"));
         free_button_->setEnabled(link_up_ && view_.can_free_revive.value_or(false));
@@ -135,10 +136,7 @@ namespace rm_terminal
         setGeometry((host->width() - width) / 2, std::max(0, host->height() / 2 - height / 2), width, height);
     }
 
-    QSize RevivePopup::sizeHint() const
-    {
-        return QSize(kWidth, kPad * 2 + kTitleHeight + kBarHeight + 10 + 42 + 8 + kLineHeight * 2 + 4);
-    }
+    QSize RevivePopup::sizeHint() const { return QSize(kWidth, kPad * 2 + kTitleHeight + kBarHeight + 10 + 42 + 8 + kLineHeight * 2 + 4); }
 
     bool RevivePopup::eventFilter(QObject* watched, QEvent* event)
     {
@@ -165,8 +163,7 @@ namespace rm_terminal
         painter.drawPath(theme::skewBar(QRectF(track), -24));
         if (view_.revive_total && *view_.revive_total > 0)
         {
-            const double ratio =
-                std::clamp(static_cast<double>(view_.revive_current.value_or(0)) / *view_.revive_total, 0.0, 1.0);
+            const double ratio = std::clamp(static_cast<double>(view_.revive_current.value_or(0)) / *view_.revive_total, 0.0, 1.0);
             painter.setBrush(theme::kOk);
             painter.drawPath(theme::skewBar(QRectF(track.left(), track.top(), track.width() * ratio, track.height()), -24));
         }
@@ -174,18 +171,10 @@ namespace rm_terminal
         const int text_top = pay_button_->geometry().bottom() + 10;
         painter.setFont(theme::labelPx(13));
         painter.setPen(theme::kTextSecondary);
-        painter.drawText(QRect(kPad, text_top, inner, kLineHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                         painter.fontMetrics().elidedText(
-                             QStringLiteral("免费复活后 10% 血量、进入虚弱(发射机构锁定),占增益点解除"),
-                             Qt::ElideRight, inner));
-        const QString second = !link_up_            ? QStringLiteral("断线，指令不会发送")
-                               : !window_active_    ? QStringLiteral("终端窗口不在前台：先点一下终端，再按 Y")
-                               : !status_.isEmpty() ? status_
-                                                    : QStringLiteral("金币复活满血，3 秒后解除虚弱");
-        painter.setPen(!link_up_ ? theme::kDanger : !window_active_ ? theme::kWarn
-                                                                    : theme::kTextMuted);
-        painter.drawText(QRect(kPad, text_top + kLineHeight, inner, kLineHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                         painter.fontMetrics().elidedText(second, Qt::ElideRight, inner));
+        painter.drawText(QRect(kPad, text_top, inner, kLineHeight), Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(QStringLiteral("免费复活后 10% 血量、进入虚弱(发射机构锁定),占增益点解除"), Qt::ElideRight, inner));
+        const QString second = !link_up_ ? QStringLiteral("断线，指令不会发送") : !window_active_ ? QStringLiteral("终端窗口不在前台：先点一下终端，再按 Y") : !status_.isEmpty() ? status_ : QStringLiteral("金币复活满血，3 秒后解除虚弱");
+        painter.setPen(!link_up_ ? theme::kDanger : !window_active_ ? theme::kWarn : theme::kTextMuted);
+        painter.drawText(QRect(kPad, text_top + kLineHeight, inner, kLineHeight), Qt::AlignLeft | Qt::AlignVCenter, painter.fontMetrics().elidedText(second, Qt::ElideRight, inner));
     }
 
 } // namespace rm_terminal

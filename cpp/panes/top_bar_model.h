@@ -45,10 +45,7 @@ namespace rm_terminal
         std::array<TopBarSlot, kTopBarSlotsPerSide> cards{};
 
         bool has_base_hp() const { return base_hp.has_value() && base_max_hp.has_value(); }
-        bool has_outpost_hp() const
-        {
-            return outpost_hp.has_value() && outpost_max_hp.has_value();
-        }
+        bool has_outpost_hp() const { return outpost_hp.has_value() && outpost_max_hp.has_value(); }
     };
 
     struct TopBarModel

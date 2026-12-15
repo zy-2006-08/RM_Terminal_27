@@ -17,10 +17,7 @@ namespace rm_terminal
     // 相反的决策,所以类型层面就把它们分开,不给渲染层「顺手合并」的机会。
     enum class LiveState
     {
-        NoData,
-        Alive,
-        Kia
-    };
+        NoData, Alive, Kia };
 
     // One row in the ally/enemy column: id, faction, and whatever we actually
     // receive for that robot.
@@ -94,8 +91,7 @@ namespace rm_terminal
 
     private:
         void paintRow(QPainter& painter, const RosterEntry& entry, const QRect& box) const;
-        void paintHealth(QPainter& painter, const RosterEntry& entry, const QRect& area,
-                         const QColor& faction, const QColor& faction_dim) const;
+        void paintHealth(QPainter& painter, const RosterEntry& entry, const QRect& area, const QColor& faction, const QColor& faction_dim) const;
 
         bool mirrored_;
         std::vector<RosterEntry> entries_;

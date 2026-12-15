@@ -25,8 +25,7 @@ namespace
         ++failures;
     }
 
-    template <class T>
-    void set(rm_terminal::Field<T>& field, T value)
+    template <class T> void set(rm_terminal::Field<T>& field, T value)
     {
         field.value = value;
         field.quality = rm_terminal::Quality::Valid;
@@ -64,8 +63,7 @@ namespace
         return s;
     }
 
-    void push_event(Snapshot& s, std::int32_t id, MonotonicMs at, std::uint32_t kind = 0, std::uint32_t arms = 0,
-                    double rings = 0, std::uint32_t hitter = 0, std::uint32_t target = 0)
+    void push_event(Snapshot& s, std::int32_t id, MonotonicMs at, std::uint32_t kind = 0, std::uint32_t arms = 0, double rings = 0, std::uint32_t hitter = 0, std::uint32_t target = 0)
     {
         EventRecord record;
         record.event_id = id;
@@ -110,8 +108,7 @@ namespace
         push_event(s, 4, 9800, 1);
         BuffBoard board = tracker.update(s, 10000);
         check(board.red.rune && !board.red.rune->big && !board.red.rune->estimated, "our small rune is ours, not guessed");
-        check(board.red.structure_defense == 25 && board.red.structure_source == QStringLiteral("小能量机关"),
-              "base and outpost get 25% from the small rune");
+        check(board.red.structure_defense == 25 && board.red.structure_source == QStringLiteral("小能量机关"), "base and outpost get 25% from the small rune");
         check(has_chip(board, 4, QStringLiteral("防御25% 45秒"), BuffTone::Good), "a teammate shows the rune defense and time");
         check(!board.blue.rune, "the enemy did not activate anything");
         board = tracker.update(s, 14000);
@@ -136,8 +133,7 @@ namespace
         check(has_chip(board, 103, QStringLiteral("约防御25% 42秒"), BuffTone::Good), "enemy chips say it is estimated");
         check(board.blue.structure_defense == 25 && board.blue.structure_estimated, "enemy base defense is estimated");
         check(board.chips.count(3) == 0, "our robots get nothing from the enemy rune");
-        check(board.rune_event_sides.count(20000) == 1 && board.rune_event_sides.at(20000) == rm_terminal::kBlue,
-              "the event feed learns the event was the enemy's");
+        check(board.rune_event_sides.count(20000) == 1 && board.rune_event_sides.at(20000) == rm_terminal::kBlue, "the event feed learns the event was the enemy's");
     }
 
     // 我方能量机关状态断了:分不出是谁的,不归给敌方。
@@ -162,9 +158,7 @@ namespace
         push_event(s, 4, 100100, 2);
         const BuffBoard board = tracker.update(s, 104000);
         check(board.blue.rune && board.blue.rune->big, "events 3 and 4 make one big rune");
-        check(board.blue.rune && board.blue.rune->attack_percent == 200 && board.blue.rune->defense_percent == 25 &&
-                  board.blue.rune->cooling_times == 3,
-              "8.5 rings: attack x2, defense 25%, cooling x3");
+        check(board.blue.rune && board.blue.rune->attack_percent == 200 && board.blue.rune->defense_percent == 25 && board.blue.rune->cooling_times == 3, "8.5 rings: attack x2, defense 25%, cooling x3");
         check(board.blue.rune && board.blue.rune->until == 145000, "8 arms last 45 seconds");
         check(chip_starts(board, 104, QStringLiteral("约攻击×2")), "enemy chip shows the attack buff");
         check(chip_starts(board, 104, QStringLiteral("约冷却×3")), "enemy chip shows the cooling buff");
@@ -172,15 +166,13 @@ namespace
 
     void rune_tables()
     {
-        const auto rune = [](double rings, std::uint32_t arms)
-        { return rm_terminal::make_rune_buff(true, arms, rings, 0, false); };
+        const auto rune = [](double rings, std::uint32_t arms) { return rm_terminal::make_rune_buff(true, arms, rings, 0, false);
+        };
         check(rune(2.0, 5).attack_percent == 150 && rune(2.0, 5).cooling_times == 1, "[1,3] rings: 150%, no cooling");
         check(rune(5.0, 5).cooling_times == 2, "(3,7] rings: cooling x2");
         check(rune(7.5, 5).attack_percent == 200, "(7,8] rings: attack 200%");
-        check(rune(9.6, 10).attack_percent == 300 && rune(9.6, 10).defense_percent == 50 && rune(9.6, 10).cooling_times == 5,
-              "(9,10] rings: 300% / 50% / x5");
-        check(rune(9.6, 5).until == 30000 && rune(9.6, 7).until == 40000 && rune(9.6, 10).until == 60000,
-              "arms 5/7/10 last 30/40/60 seconds");
+        check(rune(9.6, 10).attack_percent == 300 && rune(9.6, 10).defense_percent == 50 && rune(9.6, 10).cooling_times == 5, "(9,10] rings: 300% / 50% / x5");
+        check(rune(9.6, 5).until == 30000 && rune(9.6, 7).until == 40000 && rune(9.6, 10).until == 60000, "arms 5/7/10 last 30/40/60 seconds");
         check(rm_terminal::make_rune_buff(false, 0, 0, 0, false).until == 45000, "small rune lasts 45 seconds");
     }
 
@@ -201,8 +193,7 @@ namespace
         push_event(s, 3, 3300, 2, 6, 7.5);
         push_event(s, 4, 3400, 2);
         board = tracker.update(s, 3500);
-        check(board.red.rune && board.red.rune->attack_percent == 200 && board.red.rune->until == 3000 + 35000,
-              "event 3 corrects ours: 7.5 rings and 6 arms");
+        check(board.red.rune && board.red.rune->attack_percent == 200 && board.red.rune->until == 3000 + 35000, "event 3 corrects ours: 7.5 rings and 6 arms");
         board = tracker.update(s, 8000);
         check(!board.blue.rune, "our own events are not mistaken for the enemy");
     }
@@ -212,8 +203,7 @@ namespace
     {
         BuffTracker tracker;
         Snapshot s = match();
-        const auto add = [&s](std::uint32_t type, std::int32_t level, std::uint32_t max_time, std::uint32_t left)
-        {
+        const auto add = [&s](std::uint32_t type, std::int32_t level, std::uint32_t max_time, std::uint32_t left) {
             BuffRecord record;
             record.type = type;
             record.level = level;
@@ -315,8 +305,7 @@ namespace
         tracker.update(s, 23100);
         push_event(s, 9, 24000, 0, 0, 0, 1, 3);
         BuffBoard board = tracker.update(s, 25000);
-        check(board.blue.rune && rm_terminal::rune_buff_text(*board.blue.rune, 25000) == QStringLiteral("暂停 9秒"),
-              "the enemy rune is paused");
+        check(board.blue.rune && rm_terminal::rune_buff_text(*board.blue.rune, 25000) == QStringLiteral("暂停 9秒"), "the enemy rune is paused");
         check(!chip_starts(board, 103, QStringLiteral("约防御")), "paused buffs do not show on robots");
         board = tracker.update(s, 34500);
         check(chip_starts(board, 103, QStringLiteral("约防御25%")), "after the pause it is back");
@@ -363,8 +352,7 @@ namespace
         set<std::uint32_t>(s.game.tech_level, 3);
         const BuffBoard board = tracker.update(s, 1000);
         check(has_chip(board, 104, QStringLiteral("被标记"), BuffTone::Bad), "a radar-marked enemy");
-        check(board.red.structure_defense == 25 && board.red.structure_source == QStringLiteral("装配三级"),
-              "level 3 assembly: 25% for structures");
+        check(board.red.structure_defense == 25 && board.red.structure_source == QStringLiteral("装配三级"), "level 3 assembly: 25% for structures");
         check(has_chip(board, 4, QStringLiteral("防御25%"), BuffTone::Good), "level 3 assembly: 25% for ground robots");
         check(board.chips.count(103) == 0, "enemy robots get nothing from our assembly");
     }
@@ -377,8 +365,7 @@ namespace
         set<std::uint32_t>(s.game.rune_status, 3);
         const BuffBoard board = tracker.update(s, 1000);
         check(board.red.rune && !board.red.rune->timed, "no start time: untimed");
-        check(board.red.rune && rm_terminal::rune_buff_text(*board.red.rune, 1000) == QStringLiteral("小 生效中"),
-              "untimed text");
+        check(board.red.rune && rm_terminal::rune_buff_text(*board.red.rune, 1000) == QStringLiteral("小 生效中"), "untimed text");
         check(has_chip(board, 4, QStringLiteral("防御25%"), BuffTone::Good), "untimed chips carry no seconds");
     }
 
@@ -394,8 +381,7 @@ namespace
         check(board.red.rune && !board.red.rune->timed, "ours stays untimed");
         board = tracker.update(s, 6000);
         check(board.blue.rune && board.blue.rune->estimated, "the event right after opening goes to the enemy");
-        check(board.rune_event_sides.count(2500) == 1 && board.rune_event_sides.at(2500) == rm_terminal::kBlue,
-              "the feed names it the enemy's");
+        check(board.rune_event_sides.count(2500) == 1 && board.rune_event_sides.at(2500) == rm_terminal::kBlue, "the feed names it the enemy's");
     }
 
     void outside_match_is_empty()
@@ -429,20 +415,18 @@ namespace
     {
         BuffTracker tracker;
         Snapshot s = match();
-        place(s, 4, 10.6, 7.5);    // 队友在红方中央高地增益点上
-        place(s, 103, 17.4, 7.5);  // 敌方在蓝方中央高地增益点上
-        place(s, 7, 2.46, 7.5);    // 我方哨兵在基地增益点上
+        place(s, 4, 10.6, 7.5); // 队友在红方中央高地增益点上
+        place(s, 103, 17.4, 7.5); // 敌方在蓝方中央高地增益点上
+        place(s, 7, 2.46, 7.5); // 我方哨兵在基地增益点上
         place(s, 101, 27.0, 14.0); // 敌方重装在蓝方补给区
-        place(s, 104, 6.5, 7.4);   // 敌方 4 号在偷我方堡垒
+        place(s, 104, 6.5, 7.4); // 敌方 4 号在偷我方堡垒
         set<std::int32_t>(s.game.red_fortress_activation_sec, 3);
         set<std::uint32_t>(s.game.red_base_status, 1u);
         const BuffBoard board = tracker.update(s, 1000);
         check(has_chip(board, 4, QStringLiteral("约防御25%"), BuffTone::Good), "teammate on the central highland strip");
         check(has_chip(board, 103, QStringLiteral("约防御25%"), BuffTone::Good), "enemy on its central highland strip");
         check(has_chip(board, 7, QStringLiteral("约防御50%"), BuffTone::Good), "our sentry on the base buff point");
-        check(has_chip(board, 101, QStringLiteral("约无敌"), BuffTone::Good) &&
-                  has_chip(board, 101, QStringLiteral("约回血10%"), BuffTone::Good),
-              "enemy hero in its supply zone is invincible");
+        check(has_chip(board, 101, QStringLiteral("约无敌"), BuffTone::Good) && has_chip(board, 101, QStringLiteral("约回血10%"), BuffTone::Good), "enemy hero in its supply zone is invincible");
         check(has_chip(board, 104, QStringLiteral("约易伤100%"), BuffTone::Bad), "the robot stealing our fortress");
         check(board.chips.count(3) == 0, "self never uses position guesses");
     }

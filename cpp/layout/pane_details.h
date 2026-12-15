@@ -30,14 +30,7 @@ namespace rm_terminal
     public:
         enum class Page
         {
-            Map,
-            EnemyRoster,
-            NextStep,
-            Analysis,
-            OwnVideo,
-            Video,
-            Alerts
-        };
+            Map, EnemyRoster, NextStep, Analysis, OwnVideo, Video, Alerts };
 
         explicit PaneDetails(UiProfileController* controller, QWidget* parent = nullptr);
 

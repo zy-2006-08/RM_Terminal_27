@@ -34,16 +34,14 @@ namespace rm_terminal
 
         const QString kDash = QStringLiteral("--");
 
-        template <class T>
-        std::optional<T> present(const Field<T>& field)
+        template <class T> std::optional<T> present(const Field<T>& field)
         {
             if (field.quality != Quality::Valid || !field.value)
                 return std::nullopt;
             return field.value;
         }
 
-        GlassButton* make_button(QWidget* parent, const QString& text, const char* name,
-                                 GlassButton::Kind kind = GlassButton::Kind::Command)
+        GlassButton* make_button(QWidget* parent, const QString& text, const char* name, GlassButton::Kind kind = GlassButton::Kind::Command)
         {
             auto* button = new GlassButton(text, parent, kind);
             button->setObjectName(QString::fromLatin1(name));
@@ -51,8 +49,7 @@ namespace rm_terminal
         }
 
         // 一块信息小牌子:左边说明,右边数值。数值里的数字用数字字体。
-        void paint_chip(QPainter& painter, const QRectF& box, const QString& label, const QString& value,
-                        const QColor& ink)
+        void paint_chip(QPainter& painter, const QRectF& box, const QString& label, const QString& value, const QColor& ink)
         {
             theme::paintGlass(painter, box, 4, false, theme::kChip, theme::kRowBorder);
             const QRectF inner = box.adjusted(10, 0, -10, 0);
@@ -186,45 +183,50 @@ namespace rm_terminal
         match->addWidget(rune_, 2, 0, 1, 2);
         column->addWidget(match_page_);
 
-        QObject::connect(chassis_hp_, &QPushButton::clicked, this, [this]
-                         { choosePerformance(std::nullopt, 1); });
-        QObject::connect(chassis_power_, &QPushButton::clicked, this, [this]
-                         { choosePerformance(std::nullopt, 2); });
-        QObject::connect(shooter_cooling_, &QPushButton::clicked, this, [this]
-                         { choosePerformance(1, std::nullopt); });
-        QObject::connect(shooter_burst_, &QPushButton::clicked, this, [this]
-                         { choosePerformance(2, std::nullopt); });
-        QObject::connect(minus_, &QPushButton::clicked, this, [this]
-                         {
-        if (rounds_index_ > 0) --rounds_index_;
-        refreshButtons();
-        update(); });
-        QObject::connect(plus_, &QPushButton::clicked, this, [this]
-                         {
-        if (rounds_index_ + 1 < ladder().size()) ++rounds_index_;
-        refreshButtons();
-        update(); });
-        QObject::connect(exchange_, &QPushButton::clicked, this, [this]
-                         {
-        if (purchase_request_) purchase_request_(PurchaseKind::Supply, exchangeRounds()); });
-        QObject::connect(remote_ammo_, &QPushButton::clicked, this, [this]
-                         {
-        if (purchase_request_)
-            purchase_request_(PurchaseKind::RemoteAmmo, remote_ammo_rounds(own_caliber(view_))); });
-        QObject::connect(remote_heal_, &QPushButton::clicked, this, [this]
-                         {
-        if (purchase_request_) purchase_request_(PurchaseKind::RemoteHeal, 0); });
+        QObject::connect(chassis_hp_, &QPushButton::clicked, this, [this] { choosePerformance(std::nullopt, 1);
+        });
+        QObject::connect(chassis_power_, &QPushButton::clicked, this, [this] { choosePerformance(std::nullopt, 2);
+        });
+        QObject::connect(shooter_cooling_, &QPushButton::clicked, this, [this] { choosePerformance(1, std::nullopt);
+        });
+        QObject::connect(shooter_burst_, &QPushButton::clicked, this, [this] { choosePerformance(2, std::nullopt);
+        });
+        QObject::connect(minus_, &QPushButton::clicked, this, [this] {
+                             if (rounds_index_ > 0)
+                                 --rounds_index_;
+                             refreshButtons();
+                             update();
+        });
+        QObject::connect(plus_, &QPushButton::clicked, this, [this] {
+                             if (rounds_index_ + 1 < ladder().size())
+                                 ++rounds_index_;
+                             refreshButtons();
+                             update();
+        });
+        QObject::connect(exchange_, &QPushButton::clicked, this, [this] {
+                             if (purchase_request_)
+                                 purchase_request_(PurchaseKind::Supply, exchangeRounds());
+        });
+        QObject::connect(remote_ammo_, &QPushButton::clicked, this, [this] {
+                             if (purchase_request_)
+                                 purchase_request_(PurchaseKind::RemoteAmmo, remote_ammo_rounds(own_caliber(view_)));
+        });
+        QObject::connect(remote_heal_, &QPushButton::clicked, this, [this] {
+                             if (purchase_request_)
+                                 purchase_request_(PurchaseKind::RemoteHeal, 0);
+        });
         // 开能量机关撤不回(role-layouts D4,官方选手端开能量机关也是长按),按住一秒才发。
         // pressed/released 而不是 clicked:clicked 拿不到按下的时刻。
-        QObject::connect(rune_, &QPushButton::pressed, this, [this]
-                         {
-        rune_hold_.press(now_);
-        refreshButtons(); });
-        QObject::connect(rune_, &QPushButton::released, this, [this]
-                         {
-        const bool fired = rune_hold_.release(now_);
-        refreshButtons();
-        if (fired) sendRune(); });
+        QObject::connect(rune_, &QPushButton::pressed, this, [this] {
+                             rune_hold_.press(now_);
+                             refreshButtons();
+        });
+        QObject::connect(rune_, &QPushButton::released, this, [this] {
+                             const bool fired = rune_hold_.release(now_);
+                             refreshButtons();
+                             if (fired)
+                                 sendRune();
+        });
 
         setMinimumHeight(match_page_->minimumSizeHint().height() + kGap + kChipHeight);
         refreshButtons();
@@ -251,15 +253,9 @@ namespace rm_terminal
         update();
     }
 
-    std::uint32_t SelfCommandPane::shooterChoice() const
-    {
-        return wanted_shooter_.value_or(view_.shooter.value_or(1));
-    }
+    std::uint32_t SelfCommandPane::shooterChoice() const { return wanted_shooter_.value_or(view_.shooter.value_or(1)); }
 
-    std::uint32_t SelfCommandPane::chassisChoice() const
-    {
-        return wanted_chassis_.value_or(view_.chassis.value_or(1));
-    }
+    std::uint32_t SelfCommandPane::chassisChoice() const { return wanted_chassis_.value_or(view_.chassis.value_or(1)); }
 
     void SelfCommandPane::placeRune()
     {
@@ -299,8 +295,7 @@ namespace rm_terminal
         update();
     }
 
-    void SelfCommandPane::setSender(
-        std::function<bool(const char* topic, const std::string& payload)> sender)
+    void SelfCommandPane::setSender(std::function<bool(const char* topic, const std::string& payload)> sender)
     {
         sender_ = std::move(sender);
         refreshButtons();
@@ -336,29 +331,20 @@ namespace rm_terminal
     }
 
     // 只有步兵有赛前页(选性能体系);重装赛前看到的是比赛页,按钮按阶段置灰。
-    bool SelfCommandPane::preMatch() const
-    {
-        return view_.infantry && view_.stage && *view_.stage < kStageMatch;
-    }
+    bool SelfCommandPane::preMatch() const { return view_.infantry && view_.stage && *view_.stage < kStageMatch; }
 
-    const std::array<std::uint32_t, 6>& SelfCommandPane::ladder() const
-    {
-        return view_.infantry ? kLadder17 : kLadder42;
-    }
+    const std::array<std::uint32_t, 6>& SelfCommandPane::ladder() const { return view_.infantry ? kLadder17 : kLadder42; }
 
     std::uint32_t SelfCommandPane::exchangeRounds() const { return ladder()[rounds_index_]; }
 
-    std::uint32_t SelfCommandPane::exchangeCost() const
-    {
-        return supply_cost(own_caliber(view_), exchangeRounds());
-    }
+    std::uint32_t SelfCommandPane::exchangeCost() const { return supply_cost(own_caliber(view_), exchangeRounds()); }
 
     std::uint64_t SelfCommandPane::fingerprint(Kind kind) const
     {
         // CommonCommand 等三条指令没有显式回执:按各自会改动的状态判「服务器响应了」。
         std::uint64_t key = 0;
-        const auto fold = [&key](std::uint64_t part)
-        { key = key * 131u + part + 1u; };
+        const auto fold = [&key](std::uint64_t part) { key = key * 131u + part + 1u;
+        };
         switch (kind)
         {
         case Kind::None: break;
@@ -394,10 +380,7 @@ namespace rm_terminal
         update();
     }
 
-    void SelfCommandPane::setPurchaseRequest(std::function<void(PurchaseKind kind, std::uint32_t rounds)> request)
-    {
-        purchase_request_ = std::move(request);
-    }
+    void SelfCommandPane::setPurchaseRequest(std::function<void(PurchaseKind kind, std::uint32_t rounds)> request) { purchase_request_ = std::move(request); }
 
     bool SelfCommandPane::sendPurchase(const PurchaseOffer& offer)
     {
@@ -452,12 +435,10 @@ namespace rm_terminal
     bool SelfCommandPane::performanceOpen() const
     {
         // 规则手册 5.5.2:性能体系只有步兵能选,准备阶段开始后才能选,七分钟比赛开始后锁定。
-        return link_up_ && static_cast<bool>(sender_) && view_.infantry && view_.stage && *view_.stage >= 1 &&
-               *view_.stage < kStageMatch;
+        return link_up_ && static_cast<bool>(sender_) && view_.infantry && view_.stage && *view_.stage >= 1 && *view_.stage < kStageMatch;
     }
 
-    bool SelfCommandPane::choosePerformance(std::optional<std::uint32_t> shooter,
-                                            std::optional<std::uint32_t> chassis)
+    bool SelfCommandPane::choosePerformance(std::optional<std::uint32_t> shooter, std::optional<std::uint32_t> chassis)
     {
         if (!performanceOpen())
             return false;
@@ -474,15 +455,9 @@ namespace rm_terminal
         return sendPerformance(shooter_value, chassis_value);
     }
 
-    std::optional<std::uint32_t> SelfCommandPane::shownShooter() const
-    {
-        return wanted_shooter_ ? wanted_shooter_ : view_.shooter;
-    }
+    std::optional<std::uint32_t> SelfCommandPane::shownShooter() const { return wanted_shooter_ ? wanted_shooter_ : view_.shooter; }
 
-    std::optional<std::uint32_t> SelfCommandPane::shownChassis() const
-    {
-        return wanted_chassis_ ? wanted_chassis_ : view_.chassis;
-    }
+    std::optional<std::uint32_t> SelfCommandPane::shownChassis() const { return wanted_chassis_ ? wanted_chassis_ : view_.chassis; }
 
     QString SelfCommandPane::performanceEcho() const
     {
@@ -525,8 +500,7 @@ namespace rm_terminal
             button->setVisible(view_.infantry);
             button->setEnabled(choosing);
         }
-        const auto check = [](QPushButton* button, bool on)
-        {
+        const auto check = [](QPushButton* button, bool on) {
             if (button->isChecked() != on)
                 button->setChecked(on);
         };
@@ -543,8 +517,7 @@ namespace rm_terminal
         plus_->setEnabled(rounds_index_ + 1 < ladder().size());
         // 和 H 远程兑换框、O/I 补弹面板同一套条件;灰着时鼠标指上去看原因。
         const Caliber caliber = own_caliber(view_);
-        const auto gate = [](QPushButton* button, const PurchaseOffer& offer)
-        {
+        const auto gate = [](QPushButton* button, const PurchaseOffer& offer) {
             button->setEnabled(offer.available);
             if (button->toolTip() != offer.reason)
                 button->setToolTip(offer.reason);
@@ -555,8 +528,7 @@ namespace rm_terminal
         rune_->setVisible(view_.infantry);
         rune_->setEnabled(live && view_.infantry && playing && view_.rune_status.value_or(1) == 1);
         static_cast<GlassButton*>(rune_)->setProgress(rune_hold_.progress(now_));
-        rune_->setText(rune_hold_.ready(now_) ? QStringLiteral("能量机关 松手")
-                                              : QStringLiteral("能量机关 按住"));
+        rune_->setText(rune_hold_.ready(now_) ? QStringLiteral("能量机关 松手") : QStringLiteral("能量机关 按住"));
     }
 
     QString SelfCommandPane::statusText() const
@@ -566,8 +538,7 @@ namespace rm_terminal
         if (!sender_)
             return QStringLiteral("未接入发送链路");
         if (km_active_)
-            return QStringLiteral("键鼠控制中，Esc 退出") +
-                   (km_detail_.isEmpty() ? QString() : QStringLiteral(" · ") + km_detail_);
+            return QStringLiteral("键鼠控制中，Esc 退出") + (km_detail_.isEmpty() ? QString() : QStringLiteral(" · ") + km_detail_);
         if (!purchase_text_.isEmpty())
             return purchase_text_;
         const bool settled = echo_result_.status == EchoStatus::Idle || echo_result_.status == EchoStatus::Confirmed;
@@ -616,22 +587,15 @@ namespace rm_terminal
         }
         if (view_.dead.value_or(false))
         {
-            QString text = QStringLiteral("阵亡 读条 %1/%2")
-                               .arg(view_.revive_current ? QString::number(*view_.revive_current) : kDash,
-                                    view_.revive_total ? QString::number(*view_.revive_total) : kDash);
+            QString text = QStringLiteral("阵亡 读条 %1/%2").arg(view_.revive_current ? QString::number(*view_.revive_current) : kDash, view_.revive_total ? QString::number(*view_.revive_total) : kDash);
             if (view_.revive_cost)
                 text += QStringLiteral(" · 金币复活 %1金").arg(*view_.revive_cost);
             return text;
         }
-        const QString heal = view_.remaining
-                                 ? QStringLiteral("回血 %1金").arg(remote_heal_cost(*view_.remaining))
-                                 : QStringLiteral("回血 --金");
+        const QString heal = view_.remaining ? QStringLiteral("回血 %1金").arg(remote_heal_cost(*view_.remaining)) : QStringLiteral("回血 --金");
         if (view_.infantry)
             return QStringLiteral("能量机关 %1 · %2").arg(rune_text(view_.rune_status, view_.rune_arms), heal);
-        return QStringLiteral("远程补弹 %1金/%2发 · %3")
-            .arg(kRemoteAmmoPrice)
-            .arg(remote_ammo_rounds(Caliber::Large))
-            .arg(heal);
+        return QStringLiteral("远程补弹 %1金/%2发 · %3").arg(kRemoteAmmoPrice).arg(remote_ammo_rounds(Caliber::Large)).arg(heal);
     }
 
     QString SelfCommandPane::headerHtml() const
@@ -653,12 +617,9 @@ namespace rm_terminal
             ink = theme::kWarn;
         else if (status == QStringLiteral("就绪") || echo_result_.status == EchoStatus::Confirmed)
             ink = theme::kOkText;
-        QString html = QStringLiteral("<span style='color:%1; font-size:10px'>●</span>&nbsp;<span style='color:%1'>%2</span>")
-                           .arg(ink.name(), status.toHtmlEscaped());
+        QString html = QStringLiteral("<span style='color:%1; font-size:10px'>●</span>&nbsp;<span style='color:%1'>%2</span>").arg(ink.name(), status.toHtmlEscaped());
         if (link_up_ && !view_.dead.value_or(false) && view_.out_of_combat)
-            html += QStringLiteral("<span style='color:%1'>&nbsp;·&nbsp;%2</span>")
-                        .arg(theme::kTextSecondary.name(),
-                             *view_.out_of_combat ? QStringLiteral("脱战") : QStringLiteral("交战中"));
+            html += QStringLiteral("<span style='color:%1'>&nbsp;·&nbsp;%2</span>").arg(theme::kTextSecondary.name(), *view_.out_of_combat ? QStringLiteral("脱战") : QStringLiteral("交战中"));
         return html;
     }
 
@@ -689,25 +650,15 @@ namespace rm_terminal
         }
         if (view_.dead.value_or(false))
         {
-            paint_chip(painter, left, QStringLiteral("阵亡"),
-                       QStringLiteral("读条 %1/%2")
-                           .arg(view_.revive_current ? QString::number(*view_.revive_current) : kDash,
-                                view_.revive_total ? QString::number(*view_.revive_total) : kDash),
-                       theme::kDangerText);
-            paint_chip(painter, right, QStringLiteral("金币复活"),
-                       view_.revive_cost ? QStringLiteral("%1 金").arg(*view_.revive_cost) : kDash, theme::kTextPrimary);
+            paint_chip(painter, left, QStringLiteral("阵亡"), QStringLiteral("读条 %1/%2").arg(view_.revive_current ? QString::number(*view_.revive_current) : kDash, view_.revive_total ? QString::number(*view_.revive_total) : kDash), theme::kDangerText);
+            paint_chip(painter, right, QStringLiteral("金币复活"), view_.revive_cost ? QStringLiteral("%1 金").arg(*view_.revive_cost) : kDash, theme::kTextPrimary);
             return;
         }
         if (view_.infantry)
-            paint_chip(painter, left, QStringLiteral("能量机关"), rune_text(view_.rune_status, view_.rune_arms),
-                       theme::kTextPrimary);
+            paint_chip(painter, left, QStringLiteral("能量机关"), rune_text(view_.rune_status, view_.rune_arms), theme::kTextPrimary);
         else
-            paint_chip(painter, left, QStringLiteral("远程补弹"),
-                       QStringLiteral("%1 金/%2 发").arg(kRemoteAmmoPrice).arg(remote_ammo_rounds(Caliber::Large)),
-                       theme::kTextPrimary);
-        paint_chip(painter, right, QStringLiteral("回血"),
-                   view_.remaining ? QStringLiteral("%1 金").arg(remote_heal_cost(*view_.remaining)) : kDash,
-                   theme::kTextPrimary);
+            paint_chip(painter, left, QStringLiteral("远程补弹"), QStringLiteral("%1 金/%2 发").arg(kRemoteAmmoPrice).arg(remote_ammo_rounds(Caliber::Large)), theme::kTextPrimary);
+        paint_chip(painter, right, QStringLiteral("回血"), view_.remaining ? QStringLiteral("%1 金").arg(remote_heal_cost(*view_.remaining)) : kDash, theme::kTextPrimary);
     }
 
 } // namespace rm_terminal

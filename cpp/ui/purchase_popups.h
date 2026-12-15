@@ -181,10 +181,7 @@ namespace rm_terminal
     private:
         enum class Source
         {
-            Pane,
-            Remote,
-            Supply
-        };
+            Pane, Remote, Supply };
 
         void open(const PurchaseOffer& offer, Source source);
         void setSupplyOpen(bool open);

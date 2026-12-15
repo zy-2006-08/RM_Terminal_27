@@ -21,8 +21,7 @@ namespace
         ++failures;
     }
 
-    template <class T>
-    void set(rm_terminal::Field<T>& field, T value)
+    template <class T> void set(rm_terminal::Field<T>& field, T value)
     {
         field.value = value;
         field.quality = rm_terminal::Quality::Valid;
@@ -81,12 +80,10 @@ namespace
         event(s, 10, 1150);
         const auto effects = tracker.update(s, {}, 1200);
         const MapEffect* dart = find(effects, MapEffectKind::DartFlight);
-        check(dart && dart->faction == rm_terminal::kRed && dart->from.x < 3 && dart->at.x > 25,
-              "our dart flies from the red launcher to the blue base");
+        check(dart && dart->faction == rm_terminal::kRed && dart->from.x < 3 && dart->at.x > 25, "our dart flies from the red launcher to the blue base");
         const MapEffect* gate = find(effects, MapEffectKind::DartGate);
         check(gate && gate->faction == rm_terminal::kBlue && gate->label == QStringLiteral("敌方开闸"), "enemy gate opens");
-        check(!find(tracker.update(s, {}, 1100 + rm_terminal::kDartFlightMs + rm_terminal::kDartImpactMs), MapEffectKind::DartFlight),
-              "the dart is gone once it has landed and burst");
+        check(!find(tracker.update(s, {}, 1100 + rm_terminal::kDartFlightMs + rm_terminal::kDartImpactMs), MapEffectKind::DartFlight), "the dart is gone once it has landed and burst");
     }
 
     void base_zone_fortress()
@@ -101,13 +98,9 @@ namespace
         const MapEffect* hit = find(effects, MapEffectKind::BaseHit);
         check(hit && hit->faction == rm_terminal::kRed && hit->label == QStringLiteral("-500"), "our base loses 500");
         const MapEffect* flip = find(effects, MapEffectKind::ZoneFlip);
-        check(flip && flip->faction == rm_terminal::kRed && flip->label == QStringLiteral("红方完全控制") &&
-                  !flip->outline.empty() && flip->at.x > 14,
-              "blue outpost zone turns red");
+        check(flip && flip->faction == rm_terminal::kRed && flip->label == QStringLiteral("红方完全控制") && !flip->outline.empty() && flip->at.x > 14, "blue outpost zone turns red");
         const MapEffect* steal = find(effects, MapEffectKind::FortressSteal);
-        check(steal && steal->faction == rm_terminal::kBlue && steal->progress == 0.3 && steal->at.x < 14 &&
-                  steal->label == QStringLiteral("偷堡垒 3/10秒"),
-              "blue is stealing our fortress: 3 of 10 seconds");
+        check(steal && steal->faction == rm_terminal::kBlue && steal->progress == 0.3 && steal->at.x < 14 && steal->label == QStringLiteral("偷堡垒 3/10秒"), "blue is stealing our fortress: 3 of 10 seconds");
         check(find(tracker.update(s, {}, 1500), MapEffectKind::BaseHit) != nullptr, "the ripple keeps playing for a while");
         set<std::int32_t>(s.game.red_fortress_activation_sec, 0);
         check(!find(tracker.update(s, {}, 1750), MapEffectKind::FortressSteal), "no longer stolen: ring gone");
@@ -124,8 +117,7 @@ namespace
         fresh.red.rune = rm_terminal::make_rune_buff(true, 6, 8.5, 10200, false);
         const auto effects = tracker.update(s, fresh, 10500);
         const MapEffect* burst = find(effects, MapEffectKind::RuneBurst);
-        check(burst && burst->faction == rm_terminal::kRed && burst->label == QStringLiteral("我方大能量机关"),
-              "our big rune just went on");
+        check(burst && burst->faction == rm_terminal::kRed && burst->label == QStringLiteral("我方大能量机关"), "our big rune just went on");
     }
 
     void quiet_outside_the_match()

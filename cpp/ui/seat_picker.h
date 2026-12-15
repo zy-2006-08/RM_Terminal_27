@@ -27,7 +27,7 @@ namespace rm_terminal
         // 测试钩子,也是 QML 点击真正走的那条路:界面和测试共用同一套状态迁移,
         // 不存在「测试过了但点击另有一套逻辑」的缝。
         void chooseFaction(std::uint32_t f); // 1 红 2 蓝
-        void chooseSeat(int number);         // 1 / 3 / 4 / 6
+        void chooseSeat(int number); // 1 / 3 / 4 / 6
         bool canConfirm() const { return seat().has_value(); }
         // 这台电脑上存过的操作手和上次是谁。选不选都能确认:默认就是上次那个人。
         void setOperators(const QStringList& names, const QString& current);

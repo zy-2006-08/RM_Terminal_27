@@ -58,26 +58,15 @@ namespace rm_terminal
     // 正计时纯粹是输入/显示的另一种表达 —— 两者同源可避免出现互相矛盾的两份真相。
     // 超出本局时长的输入换算后为负,由调用方判非法,这里不做钳制:悄悄夹到 0 会把
     // 「开赛满 8 分钟」变成一条在最后一秒触发的提醒。
-    constexpr std::int32_t elapsedToRemaining(std::int32_t elapsed_sec)
-    {
-        return kMatchDurationSec - elapsed_sec;
-    }
+    constexpr std::int32_t elapsedToRemaining(std::int32_t elapsed_sec) { return kMatchDurationSec - elapsed_sec; }
 
-    constexpr std::int32_t remainingToElapsed(std::int32_t remaining_sec)
-    {
-        return kMatchDurationSec - remaining_sec;
-    }
+    constexpr std::int32_t remainingToElapsed(std::int32_t remaining_sec) { return kMatchDurationSec - remaining_sec; }
 
     // 离线语音的准备状态。`Unavailable` 是平台边界:非 macOS 上没有已核实的本机
     // 中文语音后端,这时要明确报告没有语音,而不是假装 Ready 然后到点静默。
     enum class AudioReadiness
     {
-        Idle,
-        Preparing,
-        Ready,
-        Failed,
-        Unavailable
-    };
+        Idle, Preparing, Ready, Failed, Unavailable };
 
     // `generation` 绑定到产生这批音频的配置版本。配置一改就换代次,于是准备中的
     // 旧回调回来时能被认出是过期结果,不会把上一版文本当成当前配置播出去。

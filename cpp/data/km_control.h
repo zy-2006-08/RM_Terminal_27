@@ -39,10 +39,7 @@ namespace rm_terminal
 
     enum class KmButton
     {
-        Left,
-        Right,
-        Middle
-    };
+        Left, Right, Middle };
 
     // 键鼠状态的纯逻辑,不碰 Qt 事件,测试直接喂数。
     class KmState

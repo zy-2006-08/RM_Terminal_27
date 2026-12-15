@@ -38,8 +38,7 @@ namespace
             std::cout << "FAILED to write " << path.toStdString() << '\n';
             return;
         }
-        std::cout << label << " -> " << path.toStdString()
-                  << "  确认可用=" << (picker.canConfirm() ? "yes" : "no") << '\n';
+        std::cout << label << " -> " << path.toStdString() << "  确认可用=" << (picker.canConfirm() ? "yes" : "no") << '\n';
     }
 
 } // namespace

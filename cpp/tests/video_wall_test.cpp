@@ -48,10 +48,8 @@ namespace
     {
         check(wall_robots(6) == std::vector<std::uint32_t>({1, 3, 4}), "red commander watches 1, 3 and 4");
         check(wall_robots(106) == std::vector<std::uint32_t>({101, 103, 104}), "blue commander watches 101, 103 and 104");
-        check(wall_label(1) == QStringLiteral("1 号 · 重装") && wall_label(104) == QStringLiteral("4 号 · 步兵"),
-              "tiles are labelled with number and class");
-        check(wall_port(3340, 1) == 3341 && wall_port(3340, 103) == 3343 && wall_port(4340, 104) == 4344,
-              "each robot has its own wall port, the same for both sides");
+        check(wall_label(1) == QStringLiteral("1 号 · 重装") && wall_label(104) == QStringLiteral("4 号 · 步兵"), "tiles are labelled with number and class");
+        check(wall_port(3340, 1) == 3341 && wall_port(3340, 103) == 3343 && wall_port(4340, 104) == 4344, "each robot has its own wall port, the same for both sides");
     }
 
     void tiles_are_as_large_as_the_area_allows()
@@ -71,8 +69,7 @@ namespace
         check(grid[0].width() >= 700, "full page tiles are large");
         check(std::abs(grid[2].center().x() - page.width() / 2) <= 1, "the lone tile on the last row is centred");
 
-        check(wall_tiles(page, 0, 8).empty() && wall_tiles(QSize(4, 4), 3, 8).empty(),
-              "nothing to show or no room gives no tiles");
+        check(wall_tiles(page, 0, 8).empty() && wall_tiles(QSize(4, 4), 3, 8).empty(), "nothing to show or no room gives no tiles");
     }
 
     void a_tile_says_why_it_has_no_picture()
@@ -83,8 +80,7 @@ namespace
 
         VideoReceiver idle;
         const WallFeed waiting = wall_feed(1, &idle);
-        check(waiting.frame.isNull() && waiting.status == QStringLiteral("还没收到转发"),
-              "a receiver that never got a packet says so");
+        check(waiting.frame.isNull() && waiting.status == QStringLiteral("还没收到转发"), "a receiver that never got a packet says so");
 
         QUdpSocket squatter;
         check(squatter.bind(QHostAddress::LocalHost, 0), "a socket holds a port");
@@ -106,9 +102,7 @@ namespace
     {
         VideoWall wall(VideoWall::Mode::Compact);
         wall.resize(600, 200);
-        wall.setFeeds({{1, wall_label(1), solid(Qt::red), QString()},
-                       {3, wall_label(3), QImage(), QStringLiteral("还没收到转发")},
-                       {4, wall_label(4), solid(Qt::green), QString()}});
+        wall.setFeeds({{1, wall_label(1), solid(Qt::red), QString()}, {3, wall_label(3), QImage(), QStringLiteral("还没收到转发")}, {4, wall_label(4), solid(Qt::green), QString()}});
         QImage shot(wall.size(), QImage::Format_ARGB32);
         shot.fill(Qt::transparent);
         wall.render(&shot);
@@ -126,14 +120,12 @@ namespace
         check(full.tileRect(0).width() > wall.tileRect(0).width() * 2, "the full wall's tiles are much bigger");
 
         int clicks = 0;
-        QObject::connect(&wall, &VideoWall::clicked, [&clicks]
-                         { ++clicks; });
+        QObject::connect(&wall, &VideoWall::clicked, [&clicks] { ++clicks;
+        });
         const QPointF at(wall.tileRect(1).center());
-        QMouseEvent press(QEvent::MouseButtonPress, at, wall.mapToGlobal(at), Qt::LeftButton, Qt::LeftButton,
-                          Qt::NoModifier);
+        QMouseEvent press(QEvent::MouseButtonPress, at, wall.mapToGlobal(at), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(&wall, &press);
-        QMouseEvent right(QEvent::MouseButtonPress, at, wall.mapToGlobal(at), Qt::RightButton, Qt::RightButton,
-                          Qt::NoModifier);
+        QMouseEvent right(QEvent::MouseButtonPress, at, wall.mapToGlobal(at), Qt::RightButton, Qt::RightButton, Qt::NoModifier);
         QApplication::sendEvent(&wall, &right);
         check(clicks == 1, "a left click anywhere on the wall asks to switch pages, a right click does not");
     }

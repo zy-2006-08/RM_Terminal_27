@@ -28,8 +28,7 @@ namespace rm_terminal
         }
 
         // 「标签 结论」一段,返回画完以后的右边界。
-        qreal draw_pair(QPainter& painter, qreal x, qreal y, qreal height, const QString& label, const Verdict& verdict,
-                        int pixel, qreal max_width)
+        qreal draw_pair(QPainter& painter, qreal x, qreal y, qreal height, const QString& label, const Verdict& verdict, int pixel, qreal max_width)
         {
             const QFont label_font = theme::labelPx(std::max(11, pixel - 3));
             const QFont value_font = theme::labelPx(pixel, QFont::Bold);
@@ -45,14 +44,12 @@ namespace rm_terminal
             return x + label_w + metrics.horizontalAdvance(text);
         }
 
-        void draw_line(QPainter& painter, const QRectF& row, const QString& text, const QColor& colour, int pixel,
-                       int weight = QFont::Medium)
+        void draw_line(QPainter& painter, const QRectF& row, const QString& text, const QColor& colour, int pixel, int weight = QFont::Medium)
         {
             const QFont font = theme::labelPx(pixel, weight);
             painter.setFont(font);
             painter.setPen(colour);
-            painter.drawText(row, Qt::AlignLeft | Qt::AlignVCenter,
-                             QFontMetricsF(font).elidedText(text, Qt::ElideRight, row.width()));
+            painter.drawText(row, Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(font).elidedText(text, Qt::ElideRight, row.width()));
         }
 
         QString clock(std::int64_t seconds)
@@ -103,8 +100,7 @@ namespace rm_terminal
         draw_pair(painter, area.left(), y, line, QStringLiteral("现在结束"), o.now, pixel + 1, half - 8);
         if (two_rows)
             y += line;
-        draw_pair(painter, two_rows ? area.left() : area.left() + half, y, line,
-                  QStringLiteral("照这样到 %1").arg(clock(o.match_sec)), o.at_end, pixel + 1, half);
+        draw_pair(painter, two_rows ? area.left() : area.left() + half, y, line, QStringLiteral("照这样到 %1").arg(clock(o.match_sec)), o.at_end, pixel + 1, half);
         y += line + 2;
 
         // 底下的三句从下往上排,剩下的高度给趋势线。
@@ -152,10 +148,10 @@ namespace rm_terminal
             end = std::make_pair(o.match_sec, value);
             span = std::max<std::int64_t>(span, static_cast<std::int64_t>(std::ceil(std::fabs(value))));
         }
-        const auto x_of = [&](double t)
-        { return plot.left() + plot.width() * t / std::max(1, o.match_sec); };
-        const auto y_of = [&](double v)
-        { return plot.center().y() - plot.height() / 2.0 * v / static_cast<double>(span); };
+        const auto x_of = [&](double t) { return plot.left() + plot.width() * t / std::max(1, o.match_sec);
+        };
+        const auto y_of = [&](double v) { return plot.center().y() - plot.height() / 2.0 * v / static_cast<double>(span);
+        };
 
         painter.setPen(QPen(theme::kBorder, 1));
         painter.setBrush(QColor(255, 255, 255, 6));
@@ -165,17 +161,12 @@ namespace rm_terminal
 
         painter.setFont(tick_font);
         painter.setPen(theme::kTextMuted);
-        painter.drawText(QRectF(area.left(), plot.top() - 2, label_w - 4, 14), Qt::AlignRight | Qt::AlignTop,
-                         QStringLiteral("+%1").arg(span));
-        painter.drawText(QRectF(area.left(), plot.bottom() - 12, label_w - 4, 14), Qt::AlignRight | Qt::AlignBottom,
-                         QStringLiteral("-%1").arg(span));
-        painter.drawText(QRectF(area.left(), plot.center().y() - 7, label_w - 4, 14), Qt::AlignRight | Qt::AlignVCenter,
-                         QStringLiteral("0"));
+        painter.drawText(QRectF(area.left(), plot.top() - 2, label_w - 4, 14), Qt::AlignRight | Qt::AlignTop, QStringLiteral("+%1").arg(span));
+        painter.drawText(QRectF(area.left(), plot.bottom() - 12, label_w - 4, 14), Qt::AlignRight | Qt::AlignBottom, QStringLiteral("-%1").arg(span));
+        painter.drawText(QRectF(area.left(), plot.center().y() - 7, label_w - 4, 14), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("0"));
         painter.drawText(QRectF(plot.left(), plot.bottom(), 60, 14), Qt::AlignLeft | Qt::AlignTop, clock(o.match_sec));
-        painter.drawText(QRectF(plot.right() - 60, plot.bottom(), 60, 14), Qt::AlignRight | Qt::AlignTop,
-                         QStringLiteral("0:00"));
-        painter.drawText(QRectF(plot.left() + 4, plot.top() + 2, plot.width(), 14), Qt::AlignLeft | Qt::AlignTop,
-                         QStringLiteral("控制度差 · 线在上面我方领先"));
+        painter.drawText(QRectF(plot.right() - 60, plot.bottom(), 60, 14), Qt::AlignRight | Qt::AlignTop, QStringLiteral("0:00"));
+        painter.drawText(QRectF(plot.left() + 4, plot.top() + 2, plot.width(), 14), Qt::AlignLeft | Qt::AlignTop, QStringLiteral("控制度差 · 线在上面我方领先"));
 
         if (o.trend.empty())
             return;
@@ -197,8 +188,7 @@ namespace rm_terminal
         for (const bool upper : {true, false})
         {
             painter.save();
-            painter.setClipRect(upper ? QRectF(plot.left(), plot.top(), plot.width(), plot.height() / 2)
-                                      : QRectF(plot.left(), plot.center().y(), plot.width(), plot.height() / 2));
+            painter.setClipRect(upper ? QRectF(plot.left(), plot.top(), plot.width(), plot.height() / 2) : QRectF(plot.left(), plot.center().y(), plot.width(), plot.height() / 2));
             QColor tint = upper ? mine : theirs;
             tint.setAlpha(60);
             painter.setPen(Qt::NoPen);

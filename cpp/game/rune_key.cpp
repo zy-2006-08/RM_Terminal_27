@@ -18,10 +18,7 @@ namespace rm_terminal
 
     } // namespace
 
-    bool RuneKey::bigPhase() const
-    {
-        return view_.remaining && kMatchSec - *view_.remaining >= kBigFromSec;
-    }
+    bool RuneKey::bigPhase() const { return view_.remaining && kMatchSec - *view_.remaining >= kBigFromSec; }
 
     void RuneKey::resetRound()
     {
@@ -56,8 +53,7 @@ namespace rm_terminal
                 ++used_small_;
             opened_at_ = now;
         }
-        if (status == std::optional<std::uint32_t>(kActivated) &&
-            last_status_ == std::optional<std::uint32_t>(kActivating) && bigPhase())
+        if (status == std::optional<std::uint32_t>(kActivated) && last_status_ == std::optional<std::uint32_t>(kActivating) && bigPhase())
             ++activated_big_;
         if (status != std::optional<std::uint32_t>(kActivating))
             opened_at_.reset();
@@ -77,11 +73,7 @@ namespace rm_terminal
         return std::max(0, 1 + (elapsed >= 255 ? 1 : 0) + (elapsed >= 330 ? 1 : 0) - used_big_);
     }
 
-    bool RuneKey::canOpen() const
-    {
-        return view_.infantry && view_.stage == std::optional<std::uint32_t>(kStageMatch) &&
-               view_.rune_status == std::optional<std::uint32_t>(kIdle) && chances() > 0;
-    }
+    bool RuneKey::canOpen() const { return view_.infantry && view_.stage == std::optional<std::uint32_t>(kStageMatch) && view_.rune_status == std::optional<std::uint32_t>(kIdle) && chances() > 0; }
 
     void RuneKey::press(MonotonicMs now)
     {
@@ -97,10 +89,7 @@ namespace rm_terminal
         fired_ = false;
     }
 
-    bool RuneKey::due(MonotonicMs now) const
-    {
-        return pressed_at_ && !fired_ && now - *pressed_at_ >= kHoldMs && canOpen();
-    }
+    bool RuneKey::due(MonotonicMs now) const { return pressed_at_ && !fired_ && now - *pressed_at_ >= kHoldMs && canOpen(); }
 
     void RuneKey::sent(bool ok, MonotonicMs now)
     {

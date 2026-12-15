@@ -26,17 +26,10 @@ namespace rm_terminal
         return out;
     }
 
-    ReminderController::ReminderController(std::unique_ptr<ReminderRepository> repository,
-                                           SpeechBackend* backend, int freshness_stale_ms, Clock clock,
-                                           QObject* parent)
-        : QObject(parent), repository_(std::move(repository)), backend_(backend),
-          clock_(clock ? std::move(clock) : Clock(&monotonic_now)),
-          scheduler_(ReminderConfig{}, freshness_stale_ms)
+    ReminderController::ReminderController(std::unique_ptr<ReminderRepository> repository, SpeechBackend* backend, int freshness_stale_ms, Clock clock, QObject* parent) : QObject(parent), repository_(std::move(repository)), backend_(backend), clock_(clock ? std::move(clock) : Clock(&monotonic_now)), scheduler_(ReminderConfig{}, freshness_stale_ms)
     {
-        QObject::connect(backend_, &SpeechBackend::synthesizeFinished, this,
-                         &ReminderController::onSynthesized);
-        QObject::connect(backend_, &SpeechBackend::playbackFinished, this,
-                         &ReminderController::onPlayed);
+        QObject::connect(backend_, &SpeechBackend::synthesizeFinished, this, &ReminderController::onSynthesized);
+        QObject::connect(backend_, &SpeechBackend::playbackFinished, this, &ReminderController::onPlayed);
     }
 
     MonotonicMs ReminderController::now() const { return clock_(); }
@@ -59,8 +52,7 @@ namespace rm_terminal
             if (!error.isEmpty())
                 message_ = error;
             break;
-        case ReminderLoadResult::Missing:
-            break;
+        case ReminderLoadResult::Missing: break;
         case ReminderLoadResult::Invalid:
             // 损坏的配置既不加载也不覆盖。以空配置运行并把错误报给操作手,
             // 磁盘上的原文件留着,还有人工挽救的机会。
@@ -113,10 +105,7 @@ namespace rm_terminal
         return {};
     }
 
-    std::int32_t ReminderController::effectiveRate(std::int32_t rate_wpm)
-    {
-        return std::clamp(rate_wpm, kMinReminderRateWpm, kMaxReminderRateWpm);
-    }
+    std::int32_t ReminderController::effectiveRate(std::int32_t rate_wpm) { return std::clamp(rate_wpm, kMinReminderRateWpm, kMaxReminderRateWpm); }
 
     QString ReminderController::voiceKeyFor(const QString& voice, std::int32_t rate_wpm)
     {
@@ -132,15 +121,11 @@ namespace rm_terminal
         // 只用内容(文本+声音+配置格式版本)做键,不用运行时的配置代次:代次是进程内
         // 计数器,拿它命名会让改一条提醒就废掉全部音频,而且重启后能否命中缓存
         // 取决于两次运行各保存过几次 —— 那不是缓存,那是巧合。
-        const auto name =
-            reminder_audio_key(item.text, voiceKey().toStdString(), kReminderConfigVersion);
+        const auto name = reminder_audio_key(item.text, voiceKey().toStdString(), kReminderConfigVersion);
         return QDir(cache_dir_).filePath(QString::fromStdString(name));
     }
 
-    QString ReminderController::previewPath(const ReminderItem& item, const QString& voice_key) const
-    {
-        return QDir(cache_dir_).filePath(QStringLiteral("preview-%1.aiff").arg(QString::fromStdString(reminder_audio_key(item.text, voice_key.toStdString(), 0))));
-    }
+    QString ReminderController::previewPath(const ReminderItem& item, const QString& voice_key) const { return QDir(cache_dir_).filePath(QStringLiteral("preview-%1.aiff").arg(QString::fromStdString(reminder_audio_key(item.text, voice_key.toStdString(), 0)))); }
 
     void ReminderController::prepareAudio()
     {
@@ -325,11 +310,8 @@ namespace rm_terminal
         }
         switch (decision.cancel)
         {
-        case ReminderCancellation::None:
-            break;
-        case ReminderCancellation::Pending:
-            playback_.cancelPending();
-            break;
+        case ReminderCancellation::None: break;
+        case ReminderCancellation::Pending: playback_.cancelPending(); break;
         case ReminderCancellation::All:
             playback_.cancelAll();
             stopAudio();
@@ -520,8 +502,7 @@ namespace rm_terminal
         Q_EMIT stateChanged();
     }
 
-    bool ReminderController::preview(const ReminderItem& item, const QString& voice, int rate_wpm,
-                                     QString* error)
+    bool ReminderController::preview(const ReminderItem& item, const QString& voice, int rate_wpm, QString* error)
     {
         if (scheduler_.settingsLocked())
         {

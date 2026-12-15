@@ -15,10 +15,7 @@ namespace
         std::cout << "PASS " << name << '\n';
     }
 
-    bool near(double a, double b, double tolerance = 0.001)
-    {
-        return std::fabs(a - b) <= tolerance;
-    }
+    bool near(double a, double b, double tolerance = 0.001) { return std::fabs(a - b) <= tolerance; }
 
     // A square widget over the default 28x15 field: letterboxed, so the drawn area
     // is narrower in height than the widget and vertically centred.
@@ -58,8 +55,7 @@ namespace
             const double view_aspect = static_cast<double>(v.width) / static_cast<double>(v.height);
             check(near(field_aspect, view_aspect, 0.02), "aspect preserved across widget sizes");
             check(v.x >= 0 && v.y >= 0, "viewport stays inside the widget");
-            check(v.x + v.width <= size.first && v.y + v.height <= size.second,
-                  "viewport never overflows the widget");
+            check(v.x + v.width <= size.first && v.y + v.height <= size.second, "viewport never overflows the widget");
         }
     }
 
@@ -85,15 +81,13 @@ namespace
         const MapViewport v = fit_viewport(field, 1400, 750);
 
         const Projected bottom_left = project(field, v, 0.0, 0.0);
-        check(near(bottom_left.point.x, v.x, 1.0) && near(bottom_left.point.y, v.y + v.height, 1.0),
-              "field (0,0) -> viewport bottom-left");
+        check(near(bottom_left.point.x, v.x, 1.0) && near(bottom_left.point.y, v.y + v.height, 1.0), "field (0,0) -> viewport bottom-left");
 
         const Projected bottom_right = project(field, v, field.width_m, 0.0);
         check(near(bottom_right.point.x, v.x + v.width, 1.0), "field (max,0) -> viewport bottom-right");
 
         const Projected top_right = project(field, v, field.width_m, field.height_m);
-        check(near(top_right.point.x, v.x + v.width, 1.0) && near(top_right.point.y, v.y, 1.0),
-              "field (max,max) -> viewport top-right");
+        check(near(top_right.point.x, v.x + v.width, 1.0) && near(top_right.point.y, v.y, 1.0), "field (max,max) -> viewport top-right");
     }
 
     void centre_maps_to_centre()
@@ -119,12 +113,10 @@ namespace
 
         const Projected negative = project(field, v, -3.0, -2.0);
         check(!negative.in_bounds, "negative coordinates report out of bounds");
-        check(negative.point.x >= v.x - 0.001 && negative.point.y <= v.y + v.height + 0.001,
-              "negative coordinates are clamped into the viewport");
+        check(negative.point.x >= v.x - 0.001 && negative.point.y <= v.y + v.height + 0.001, "negative coordinates are clamped into the viewport");
 
         check(project(field, v, 0.0, 0.0).in_bounds, "exact lower corner counts as in bounds");
-        check(project(field, v, field.width_m, field.height_m).in_bounds,
-              "exact upper corner counts as in bounds");
+        check(project(field, v, field.width_m, field.height_m).in_bounds, "exact upper corner counts as in bounds");
         check(project(field, v, 14.0, 7.5).in_bounds, "a mid-field point is in bounds");
     }
 
@@ -165,14 +157,12 @@ namespace
             const MapViewport v = fit_viewport(field, size.first, size.second);
             check(v.width >= 0 && v.height >= 0, "degenerate widget yields a non-negative viewport");
             const Projected p = project(field, v, 14.0, 7.5);
-            check(std::isfinite(p.point.x) && std::isfinite(p.point.y),
-                  "degenerate viewport still projects to finite values");
+            check(std::isfinite(p.point.x) && std::isfinite(p.point.y), "degenerate viewport still projects to finite values");
         }
         const FieldExtent zero_field{0.0, 0.0};
         const MapViewport v = fit_viewport(zero_field, 800, 600);
         const Projected p = project(zero_field, v, 1.0, 1.0);
-        check(std::isfinite(p.point.x) && std::isfinite(p.point.y),
-              "zero-sized field does not produce NaN or inf");
+        check(std::isfinite(p.point.x) && std::isfinite(p.point.y), "zero-sized field does not produce NaN or inf");
     }
 
     void yaw_conversion_is_finite_and_wraps()
@@ -184,10 +174,8 @@ namespace
             check(std::isfinite(screen), "yaw conversion stays finite");
             check(screen >= 0.0 && screen < 360.0, "yaw normalises into [0,360)");
         }
-        check(near(project_yaw_deg(0.0), project_yaw_deg(360.0)),
-              "yaw wraps: 0 and 360 agree");
-        check(near(project_yaw_deg(10.0), project_yaw_deg(-350.0)),
-              "yaw wraps: negative input normalises");
+        check(near(project_yaw_deg(0.0), project_yaw_deg(360.0)), "yaw wraps: 0 and 360 agree");
+        check(near(project_yaw_deg(10.0), project_yaw_deg(-350.0)), "yaw wraps: negative input normalises");
     }
 
 } // namespace

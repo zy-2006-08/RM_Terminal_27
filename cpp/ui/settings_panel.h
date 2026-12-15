@@ -18,15 +18,15 @@ namespace rm_terminal
     // P 设置面板这一帧要显示的东西,主程序每帧填。
     struct SettingsView
     {
-        QString seat;                                  // 「红方 3 号 步兵」
-        QString login;                                 // 「已登录 · 服务器核对过编号」
-        bool login_problem = false;                    // 没连上服务器、编号对不上:红字
-        std::optional<std::uint32_t> stage;            // 0 未开始 1 准备 2 自检 3 倒计时 4 比赛中 5 结算
-        bool has_performance = false;                  // 只有步兵有性能体系
-        bool performance_open = false;                 // 准备、自检、倒计时阶段,而且连着服务器
+        QString seat; // 「红方 3 号 步兵」
+        QString login; // 「已登录 · 服务器核对过编号」
+        bool login_problem = false; // 没连上服务器、编号对不上:红字
+        std::optional<std::uint32_t> stage; // 0 未开始 1 准备 2 自检 3 倒计时 4 比赛中 5 结算
+        bool has_performance = false; // 只有步兵有性能体系
+        bool performance_open = false; // 准备、自检、倒计时阶段,而且连着服务器
         std::optional<std::uint32_t> shooter, chassis; // 1 冷却优先 / 血量优先,2 爆发优先 / 功率优先
-        QString performance_note;                      // 性能设置下面那一行
-        bool performance_warn = false;                 // 还是默认、开赛就锁定:用警告色
+        QString performance_note; // 性能设置下面那一行
+        bool performance_warn = false; // 还是默认、开赛就锁定:用警告色
         bool fullscreen = false;
         bool volume_adjustable = true;
         QString video; // 底部的图传状态
@@ -51,10 +51,8 @@ namespace rm_terminal
         void toggle() { setOpen(!isOpen()); }
 
         using SettingsChanged = std::function<void(const TerminalSettings&)>;
-        using PerformancePicked =
-            std::function<void(std::optional<std::uint32_t> shooter, std::optional<std::uint32_t> chassis)>;
-        void setActions(SettingsChanged changed, PerformancePicked performance, std::function<void(bool)> display,
-                        std::function<void()> reset);
+        using PerformancePicked = std::function<void(std::optional<std::uint32_t> shooter, std::optional<std::uint32_t> chassis)>;
+        void setActions(SettingsChanged changed, PerformancePicked performance, std::function<void(bool)> display, std::function<void()> reset);
         // 一键重置只能在自由阶段和三分钟准备阶段用,和官方一样。
         bool resetAllowed() const;
 

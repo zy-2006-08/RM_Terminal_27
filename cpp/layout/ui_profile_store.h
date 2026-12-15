@@ -11,10 +11,7 @@ namespace rm_terminal
 
     enum class UiProfileLoadResult
     {
-        Loaded,
-        Missing,
-        Invalid
-    };
+        Loaded, Missing, Invalid };
 
     struct UiProfileLoad
     {

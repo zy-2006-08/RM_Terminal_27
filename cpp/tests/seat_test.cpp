@@ -32,19 +32,14 @@ int main()
         check(red3.mqttClientId() == QStringLiteral("3"), "red 3 logs in as 3");
 
         const Seat blue3 = *Seat::fromRobotId(103);
-        check(blue3.faction() == 2 && blue3.label() == QStringLiteral("蓝方 3 号 · 步兵"),
-              "blue 103 shows its local number");
+        check(blue3.faction() == 2 && blue3.label() == QStringLiteral("蓝方 3 号 · 步兵"), "blue 103 shows its local number");
         check(blue3.mqttClientId() == QStringLiteral("103"), "blue 3 logs in as 103");
 
-        check(Seat::fromRobotId(1)->role() == Role::Hero && Seat::fromRobotId(101)->role() == Role::Hero,
-              "1 and 101 are the hero seats");
+        check(Seat::fromRobotId(1)->role() == Role::Hero && Seat::fromRobotId(101)->role() == Role::Hero, "1 and 101 are the hero seats");
         check(Seat::fromRobotId(4)->role() == Role::Infantry, "4 is infantry");
         check(Seat::fromRobotId(106)->role() == Role::Commander, "106 is the commander");
         check(Seat::fromRobotId(6)->label() == QStringLiteral("红方 6 号 · 指挥手"), "commander label");
-        check(role_name(Role::Hero) == QStringLiteral("hero") &&
-                  role_name(Role::Commander) == QStringLiteral("commander") &&
-                  role_name(Role::Infantry) == QStringLiteral("infantry"),
-              "role names for logs and layout dumps");
+        check(role_name(Role::Hero) == QStringLiteral("hero") && role_name(Role::Commander) == QStringLiteral("commander") && role_name(Role::Infantry) == QStringLiteral("infantry"), "role names for logs and layout dumps");
     }
     catch (const std::exception& error)
     {

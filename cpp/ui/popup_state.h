@@ -13,12 +13,12 @@ namespace rm_terminal
     enum class Popup
     {
         None,
-        LinkLost,       // match data was flowing and stopped
+        LinkLost, // match data was flowing and stopped
         WaitingForData, // never received anything yet
-        Settlement,     // stage 5
-        Eliminated,     // self HP reached 0
-        Paused,         // referee paused a live match
-        PreMatch,       // stages 0-3: 未开始 / 准备 / 自检 / 倒计时
+        Settlement, // stage 5
+        Eliminated, // self HP reached 0
+        Paused, // referee paused a live match
+        PreMatch, // stages 0-3: 未开始 / 准备 / 自检 / 倒计时
     };
 
     // Higher wins. LinkLost and WaitingForData sit above every match-derived popup

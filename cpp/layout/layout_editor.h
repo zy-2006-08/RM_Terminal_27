@@ -82,30 +82,15 @@ namespace rm_terminal
     private:
         enum class DragKind
         {
-            None,
-            Move,
-            Add,
-            Seam
-        };
+            None, Move, Add, Seam };
         // 松手以后会怎样:插进去、换位置、替换、放回「本车」里、拿掉(拖回组件库)、放不下。
         enum class DropAction
         {
-            None,
-            Insert,
-            Swap,
-            Replace,
-            Embed,
-            Remove
-        };
+            None, Insert, Swap, Replace, Embed, Remove };
         // 拖到另一块上时那一块分成的区:上、中、下三等分,左右两边各一条窄边。
         enum class DropZone
         {
-            Top,
-            Middle,
-            Bottom,
-            Left,
-            Right
-        };
+            Top, Middle, Bottom, Left, Right };
         struct Drag
         {
             DragKind kind = DragKind::None;

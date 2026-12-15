@@ -17,20 +17,7 @@ namespace rm_terminal
     // (功能都改成官方选手端的按键),留着名字是为了读旧文件时认得它们。
     enum class PaneId
     {
-        AllyRoster,
-        EnemyRoster,
-        Map,
-        Events,
-        Analysis,
-        Video,
-        Assembly,
-        Dart,
-        Sentry,
-        SelfCommands,
-        NextStep,
-        BigControl,
-        SelfStatus,
-        Timeline,
+        AllyRoster, EnemyRoster, Map, Events, Analysis, Video, Assembly, Dart, Sentry, SelfCommands, NextStep, BigControl, SelfStatus, Timeline,
     };
 
     // 信息页按格子排:16 列 × 9 行(效果图 9:地图是「8 × 5 格」)。位置按格子记,不按像素记,
@@ -47,11 +34,7 @@ namespace rm_terminal
         int column_span = 1;
 
         QRect units() const { return QRect(column, row, column_span, row_span); }
-        bool operator==(const PaneSlot& other) const
-        {
-            return pane == other.pane && row == other.row && column == other.column && row_span == other.row_span &&
-                   column_span == other.column_span;
-        }
+        bool operator==(const PaneSlot& other) const { return pane == other.pane && row == other.row && column == other.column && row_span == other.row_span && column_span == other.column_span; }
     };
 
     // 一种席位的布局:每个面板放在哪几格。三种布局共用状态条、顶栏、提醒、弹窗和图传全屏页,

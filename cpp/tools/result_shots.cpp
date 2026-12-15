@@ -16,8 +16,7 @@ using namespace rm_terminal;
 namespace
 {
 
-    template <typename T>
-    Field<T> present(T value)
+    template <typename T> Field<T> present(T value)
     {
         Field<T> field;
         field.value = value;
@@ -26,8 +25,7 @@ namespace
         return field;
     }
 
-    RobotHealth health(std::uint32_t id, std::uint32_t faction, std::optional<std::uint32_t> hp,
-                       std::uint32_t max_hp)
+    RobotHealth health(std::uint32_t id, std::uint32_t faction, std::optional<std::uint32_t> hp, std::uint32_t max_hp)
     {
         RobotHealth robot;
         robot.id = RobotId{id};
@@ -137,8 +135,7 @@ namespace
     // 必须这样做而不是 sleep(t):NumberAnimation/Timer 按墙上时间推进,grab() 抓到
     // 哪一帧取决于调度抖动,同一条命令两次跑出来的图不一样,既没法逐像素比对,
     // 也没法在报告里说「这是 t=1.0s 的那一帧」。
-    void shoot(Dashboard& dashboard, const Snapshot& snapshot, int t_ms, const QString& path,
-               const char* label)
+    void shoot(Dashboard& dashboard, const Snapshot& snapshot, int t_ms, const QString& path, const char* label)
     {
         dashboard.update(snapshot, nullptr, 1000);
         dashboard.show();
@@ -161,8 +158,7 @@ namespace
             std::cout << "FAILED to write " << path.toStdString() << '\n';
             return;
         }
-        std::cout << label << " t=" << t_ms << "ms -> " << path.toStdString()
-                  << "  点亮率=" << lit_ratio(grabbed.toImage()) << '\n';
+        std::cout << label << " t=" << t_ms << "ms -> " << path.toStdString() << "  点亮率=" << lit_ratio(grabbed.toImage()) << '\n';
     }
 
     struct Case
@@ -188,9 +184,7 @@ int main(int argc, char** argv)
 
     // end_reason 各取一个有代表性的编码:1 基地摧毁、4 总剩余血量、5 平局。
     const Case cases[] = {
-        {"red-win", 1, 1},
-        {"blue-win", 2, 4},
-        {"draw", 0, 5},
+        {"red-win", 1, 1}, {"blue-win", 2, 4}, {"draw", 0, 5},
     };
     const Size sizes[] = {{1440, 900}, {2560, 1440}};
     const int times[] = {300, 1000, 2000, 3500};
@@ -203,16 +197,11 @@ int main(int argc, char** argv)
         {
             const Snapshot snapshot = settlement(item.winner, item.end_reason);
             const SettlementModel model = settlement_model(snapshot);
-            std::cout << "== " << item.name << " " << size.w << "x" << size.h
-                      << "  标题=[" << model.title.toStdString() << "]"
+            std::cout << "== " << item.name << " " << size.w << "x" << size.h << "  标题=[" << model.title.toStdString() << "]"
                       << " 原因=[" << model.reason.toStdString() << "]\n";
             for (const int t : times)
             {
-                const QString path = QStringLiteral("%1/%2-%3x%4-t%5.png")
-                                         .arg(out, QString::fromLatin1(item.name))
-                                         .arg(size.w)
-                                         .arg(size.h)
-                                         .arg(t);
+                const QString path = QStringLiteral("%1/%2-%3x%4-t%5.png").arg(out, QString::fromLatin1(item.name)).arg(size.w).arg(size.h).arg(t);
                 shoot(dashboard, snapshot, t, path, item.name);
             }
             // 下一种结果要让 resolve_game_result 真的换值,否则 Dashboard 认为

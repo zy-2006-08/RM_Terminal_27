@@ -17,22 +17,13 @@ namespace rm_terminal
     // mode 是「标记类型」,type 是「标记模式」,两个名字容易弄反,这里用枚举把含义钉住。
     enum class MarkKind : std::uint32_t
     {
-        Attack = 1,
-        Defend = 2,
-        Alert = 3,
-        Custom = 4
-    }; // -> mode
+        Attack = 1, Defend = 2, Alert = 3, Custom = 4 }; // -> mode
     enum class MarkTarget : std::uint32_t
     {
-        Map = 1,
-        EnemyRobot = 2
-    }; // -> type
+        Map = 1, EnemyRobot = 2 }; // -> type
     enum class MarkScope : std::uint32_t
     {
-        Specific = 0,
-        ExceptSentry = 1,
-        IncludeSentry = 2
-    }; // -> is_send_all
+        Specific = 0, ExceptSentry = 1, IncludeSentry = 2 }; // -> is_send_all
 
     struct MarkDraft
     {
@@ -56,12 +47,7 @@ namespace rm_terminal
 
     enum class MarkRejection
     {
-        None,
-        TooSoon,
-        BadLetter,
-        OffField,
-        NoRecipient
-    };
+        None, TooSoon, BadLetter, OffField, NoRecipient };
     QString mark_rejection_text(MarkRejection rejection);
 
     // 校验后编码成 MapClickCmd 的字节。被拒时返回原因,不产生字节。
@@ -82,8 +68,7 @@ namespace rm_terminal
     };
 
     // 屏幕像素 -> 场地坐标(米),和 project() 互逆;点在场地外返回 nullopt。
-    std::optional<std::pair<double, double>> unproject(const FieldExtent& field, const MapViewport& view,
-                                                       double pixel_x, double pixel_y);
+    std::optional<std::pair<double, double>> unproject(const FieldExtent& field, const MapViewport& view, double pixel_x, double pixel_y);
 
     // 地图上要画的一个标记:自己发出的和收到的都在这里,age 决定淡出。
     struct DrawnMark
@@ -100,9 +85,7 @@ namespace rm_terminal
 
     // 收到的(snapshot.map_marks)和本机发出的标记合在一起,去掉超过 lifetime_ms 的,
     // 最后 5 秒线性淡出。
-    std::vector<DrawnMark> visible_marks(const std::vector<MapMark>& received,
-                                         const std::vector<std::pair<MarkDraft, MonotonicMs>>& sent,
-                                         MonotonicMs now, MonotonicMs lifetime_ms);
+    std::vector<DrawnMark> visible_marks(const std::vector<MapMark>& received, const std::vector<std::pair<MarkDraft, MonotonicMs>>& sent, MonotonicMs now, MonotonicMs lifetime_ms);
 
     // 标记上写的字:攻 / 防 / 警 / 自定义字母。
     QString mark_glyph(MarkKind kind, std::uint32_t ascii);

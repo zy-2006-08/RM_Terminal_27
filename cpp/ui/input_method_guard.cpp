@@ -22,8 +22,7 @@ namespace rm_terminal
             if (const auto* widget = qobject_cast<const QWidget*>(object))
             {
                 const QVariant answer = widget->inputMethodQuery(Qt::ImEnabled);
-                return answer.isValid() ? answer.toBool()
-                                        : widget->isEnabled() && widget->testAttribute(Qt::WA_InputMethodEnabled);
+                return answer.isValid() ? answer.toBool() : widget->isEnabled() && widget->testAttribute(Qt::WA_InputMethodEnabled);
             }
             if (const auto* item = qobject_cast<const QQuickItem*>(object))
                 return item->flags().testFlag(QQuickItem::ItemAcceptsInputMethod);
@@ -55,8 +54,7 @@ namespace rm_terminal
         {
             if (!widget->isVisible())
                 return false;
-            if (qobject_cast<const QLineEdit*>(widget) || qobject_cast<const QTextEdit*>(widget) ||
-                qobject_cast<const QPlainTextEdit*>(widget) || qobject_cast<const QAbstractSpinBox*>(widget))
+            if (qobject_cast<const QLineEdit*>(widget) || qobject_cast<const QTextEdit*>(widget) || qobject_cast<const QPlainTextEdit*>(widget) || qobject_cast<const QAbstractSpinBox*>(widget))
                 return true;
             if (const auto* combo = qobject_cast<const QComboBox*>(widget))
                 return combo->isEditable();

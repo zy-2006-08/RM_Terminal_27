@@ -70,14 +70,13 @@ namespace
         bytes[b + 18] = 0;
         put16(bytes, b + 19, 150);
         bytes[b + 31] = 50; // 哨兵防御 50
-        bytes[b + 35] = 2;  // 哨兵防御姿态
-        bytes[b + 39] = 2;  // 4 号无敌不虚弱
+        bytes[b + 35] = 2; // 哨兵防御姿态
+        bytes[b + 39] = 2; // 4 号无敌不虚弱
         put16(bytes, b + 45, 30);
         return bytes;
     }
 
-    template <class T>
-    void set(rm_terminal::Field<T>& field, T value)
+    template <class T> void set(rm_terminal::Field<T>& field, T value)
     {
         field.value = value;
         field.quality = rm_terminal::Quality::Valid;
@@ -128,12 +127,8 @@ namespace
         check(intel->body.seq == 77, "parse: seq");
         check(intel->buffs_age_ms == 120u, "parse: buffs age = radar 100 ms + car 2 x 10 ms");
         check(intel->ammo_age_ms == 100u, "parse: ammo age = 80 + 20");
-        check(intel->body.robots[0].allowed_ammo == 12 && intel->body.robots[1].allowed_ammo == 230 &&
-                  intel->body.robots[2].allowed_ammo == 180 && intel->body.robots[3].allowed_ammo == 400,
-              "parse: 0x0A03 skips the reserved slot before the sentry");
-        check(intel->body.robots[1].defense_percent == 25 && intel->body.robots[1].attack_percent == 150 &&
-                  intel->body.robots[1].cooling == 20,
-              "parse: robot 3 buffs at 0x0A05 offset 14");
+        check(intel->body.robots[0].allowed_ammo == 12 && intel->body.robots[1].allowed_ammo == 230 && intel->body.robots[2].allowed_ammo == 180 && intel->body.robots[3].allowed_ammo == 400, "parse: 0x0A03 skips the reserved slot before the sentry");
+        check(intel->body.robots[1].defense_percent == 25 && intel->body.robots[1].attack_percent == 150 && intel->body.robots[1].cooling == 20, "parse: robot 3 buffs at 0x0A05 offset 14");
         check(intel->body.robots[2].state == 2, "parse: robot 4 main state at offset 39");
         check(intel->body.robots[3].defense_percent == 50 && intel->body.sentry_posture == 2, "parse: sentry");
         check(intel->body.gold == 850 && intel->body.total_gold == 1900, "parse: gold");
@@ -193,11 +188,9 @@ namespace
         BuffTracker tracker;
         const rm_terminal::BuffBoard board = tracker.update(s, 5000);
         check(has_chip(board, 103, QStringLiteral("防御25%")), "chips: enemy 3 defense without 约");
-        check(has_chip(board, 103, QStringLiteral("攻击×1.5")) && has_chip(board, 103, QStringLiteral("冷却+20")),
-              "chips: enemy 3 attack and cooling");
+        check(has_chip(board, 103, QStringLiteral("攻击×1.5")) && has_chip(board, 103, QStringLiteral("冷却+20")), "chips: enemy 3 attack and cooling");
         check(has_chip(board, 104, QStringLiteral("无敌")), "chips: enemy 4 invincible from main state");
-        check(has_chip(board, 107, QStringLiteral("防御50%")) && has_chip(board, 107, QStringLiteral("防御姿态")),
-              "chips: enemy sentry defense and posture");
+        check(has_chip(board, 107, QStringLiteral("防御50%")) && has_chip(board, 107, QStringLiteral("防御姿态")), "chips: enemy sentry defense and posture");
         // 敌方重装第 100 秒按规则推「约防御50%」;情报说它什么都没有,就不该再推。
         check(board.chips.find(101) == board.chips.end(), "chips: intel says enemy hero has nothing");
         bool stale = true;
@@ -230,8 +223,7 @@ namespace
         check(sentry_ammo, "roster: enemy sentry shows allowed ammo 400");
 
         const auto metrics = rm_terminal::build_analysis_metrics(s);
-        check(!metrics.empty() && metrics[0].self_value == 1000 && metrics[0].enemy_value == 850 && metrics[0].has_enemy,
-              "analysis: economy gets the enemy side from intel");
+        check(!metrics.empty() && metrics[0].self_value == 1000 && metrics[0].enemy_value == 850 && metrics[0].has_enemy, "analysis: economy gets the enemy side from intel");
     }
 
 } // namespace

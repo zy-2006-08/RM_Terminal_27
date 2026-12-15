@@ -69,8 +69,7 @@ namespace rm_terminal
     {
         Q_OBJECT
     public:
-        explicit UnavailableSpeechBackend(QString reason, QObject* parent = nullptr)
-            : SpeechBackend(parent), reason_(std::move(reason)) {}
+        explicit UnavailableSpeechBackend(QString reason, QObject* parent = nullptr) : SpeechBackend(parent), reason_(std::move(reason)) {}
 
         bool available() const override { return false; }
         QString unavailableReason() const override { return reason_; }
@@ -78,14 +77,8 @@ namespace rm_terminal
 
         // 立即回一个失败而不是静默丢弃:上层等的是一个完成回调,不给它就会让
         // 「准备中」永远挂着,界面显示成正在准备而实际上什么都不会发生。
-        void synthesize(const QString&, const QString&, quint64 token) override
-        {
-            Q_EMIT synthesizeFinished(token, false, reason_);
-        }
-        void play(const QString&, quint64 token) override
-        {
-            Q_EMIT playbackFinished(token, false, reason_);
-        }
+        void synthesize(const QString&, const QString&, quint64 token) override { Q_EMIT synthesizeFinished(token, false, reason_); }
+        void play(const QString&, quint64 token) override { Q_EMIT playbackFinished(token, false, reason_); }
         void stop() override {}
 
     private:

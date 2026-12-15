@@ -30,15 +30,11 @@ namespace rm_terminal
         // 段的边界不移动,操作手能靠「掉了几格」估量,而连续条只能靠长度猜。
         constexpr int kHpSegments = 12;
 
-        QString robot_title(const RosterEntry& entry)
-        {
-            return QString::number(display_robot_number(entry.id.value));
-        }
+        QString robot_title(const RosterEntry& entry) { return QString::number(display_robot_number(entry.id.value)); }
 
         // 兵种图标：用几何图形而非位图资产 —— 仓库里没有官方头像素材,
         // 内联绘制既避免引入无授权图片,也保证任意 DPI 下都清晰。
-        void paint_avatar(QPainter& painter, const QRect& box, const QString& robot_class,
-                          const QColor& tint, bool online)
+        void paint_avatar(QPainter& painter, const QRect& box, const QString& robot_class, const QColor& tint, bool online)
         {
             painter.save();
             painter.setPen(Qt::NoPen);
@@ -92,22 +88,16 @@ namespace rm_terminal
             entry.faction = faction_of(id.value);
             entry.is_self = snapshot.self && snapshot.self->value == id.value;
 
-            const auto robot = std::find_if(
-                snapshot.map_robots.begin(), snapshot.map_robots.end(),
-                [&](const MapRobot& candidate)
-                { return candidate.id.value == id.value; });
+            const auto robot = std::find_if(snapshot.map_robots.begin(), snapshot.map_robots.end(), [&](const MapRobot& candidate) { return candidate.id.value == id.value;
+            });
             if (robot != snapshot.map_robots.end())
             {
-                entry.has_position = robot->position.x.value.has_value() &&
-                                     robot->position.y.value.has_value();
-                entry.position_stale = robot->position.x.freshness == Freshness::Stale ||
-                                       robot->position.y.freshness == Freshness::Stale;
+                entry.has_position = robot->position.x.value.has_value() && robot->position.y.value.has_value();
+                entry.position_stale = robot->position.x.freshness == Freshness::Stale || robot->position.y.freshness == Freshness::Stale;
             }
 
-            const auto health = std::find_if(
-                snapshot.robot_health.begin(), snapshot.robot_health.end(),
-                [&](const RobotHealth& candidate)
-                { return candidate.id.value == id.value; });
+            const auto health = std::find_if(snapshot.robot_health.begin(), snapshot.robot_health.end(), [&](const RobotHealth& candidate) { return candidate.id.value == id.value;
+            });
             if (health != snapshot.robot_health.end())
             {
                 entry.hp = health->current_hp.value;
@@ -145,12 +135,7 @@ namespace rm_terminal
                 // modular_42mm 是安装权限,不是在线状态,不计入。
                 std::uint32_t online = 0;
                 std::uint32_t total = 0;
-                for (const Field<std::uint32_t>* module : {
-                         &state.modules.power_manager, &state.modules.rfid,
-                         &state.modules.light_strip, &state.modules.small_shooter,
-                         &state.modules.big_shooter, &state.modules.uwb,
-                         &state.modules.armor, &state.modules.video_transmission,
-                         &state.modules.capacitor, &state.modules.main_controller})
+                for (const Field<std::uint32_t>* module : {&state.modules.power_manager, &state.modules.rfid, &state.modules.light_strip, &state.modules.small_shooter, &state.modules.big_shooter, &state.modules.uwb, &state.modules.armor, &state.modules.video_transmission, &state.modules.capacitor, &state.modules.main_controller})
                 {
                     ++total;
                     if (module->value.value_or(0) == 1)
@@ -178,14 +163,10 @@ namespace rm_terminal
         for (const std::uint32_t number : kFieldRobots)
         {
             const RobotId id{faction == kBlue ? number + 100 : number};
-            const auto known_health = std::any_of(
-                snapshot.robot_health.begin(), snapshot.robot_health.end(),
-                [&](const RobotHealth& robot)
-                { return robot.id.value == id.value; });
-            const auto known_position = std::any_of(
-                snapshot.map_robots.begin(), snapshot.map_robots.end(),
-                [&](const MapRobot& robot)
-                { return robot.id.value == id.value; });
+            const auto known_health = std::any_of(snapshot.robot_health.begin(), snapshot.robot_health.end(), [&](const RobotHealth& robot) { return robot.id.value == id.value;
+            });
+            const auto known_position = std::any_of(snapshot.map_robots.begin(), snapshot.map_robots.end(), [&](const MapRobot& robot) { return robot.id.value == id.value;
+            });
             if (known_health || known_position)
                 rows.push_back(roster_entry(snapshot, id));
         }
@@ -206,11 +187,7 @@ namespace rm_terminal
         return faction_of(snapshot.self->value);
     }
 
-    RosterPane::RosterPane(bool mirrored, QWidget* parent)
-        : QWidget(parent), mirrored_(mirrored)
-    {
-        setMinimumWidth(210);
-    }
+    RosterPane::RosterPane(bool mirrored, QWidget* parent) : QWidget(parent), mirrored_(mirrored) { setMinimumWidth(210); }
 
     void RosterPane::setEntries(const std::vector<RosterEntry>& entries)
     {
@@ -226,8 +203,7 @@ namespace rm_terminal
         return QSize(240, std::max(kRowHeight, total));
     }
 
-    void RosterPane::paintRow(QPainter& painter, const RosterEntry& entry,
-                              const QRect& box) const
+    void RosterPane::paintRow(QPainter& painter, const RosterEntry& entry, const QRect& box) const
     {
         const QColor faction = entry.faction == 1 ? theme::kRed : theme::kBlue;
         const QColor faction_dim = entry.faction == 1 ? theme::kRedDim : theme::kBlueDim;
@@ -247,14 +223,11 @@ namespace rm_terminal
         // 纵向偏移一律由 box.height() 反推:写死偏移会让矮行的血条画到卡片外面。
         const bool compact = box.height() < kRowCompactBelow;
         const int pad = compact ? 4 : 7;
-        const QRect inner = box.adjusted(mirrored_ ? 10 : 10 + kSkew, pad,
-                                         mirrored_ ? -(10 + kSkew) : -10, -pad);
+        const QRect inner = box.adjusted(mirrored_ ? 10 : 10 + kSkew, pad, mirrored_ ? -(10 + kSkew) : -10, -pad);
         const Qt::Alignment align = mirrored_ ? Qt::AlignRight : Qt::AlignLeft;
 
         const int avatar_size = std::min(kAvatar, inner.height());
-        const QRect avatar = mirrored_
-                                 ? QRect(inner.right() - avatar_size, inner.top(), avatar_size, avatar_size)
-                                 : QRect(inner.left(), inner.top(), avatar_size, avatar_size);
+        const QRect avatar = mirrored_ ? QRect(inner.right() - avatar_size, inner.top(), avatar_size, avatar_size) : QRect(inner.left(), inner.top(), avatar_size, avatar_size);
         paint_avatar(painter, avatar, robot_class, faction, online);
 
         const int text_left = mirrored_ ? inner.left() : avatar.right() + 9;
@@ -264,46 +237,35 @@ namespace rm_terminal
         const int title_h = compact ? 15 : 17;
         painter.setFont(theme::labelFont(compact ? 11 : 12, true));
         painter.setPen(online ? theme::kTextPrimary : theme::kTextMuted);
-        painter.drawText(QRect(text_area.left(), text_area.top(), text_area.width(), title_h),
-                         align | Qt::AlignVCenter, robot_title(entry));
+        painter.drawText(QRect(text_area.left(), text_area.top(), text_area.width(), title_h), align | Qt::AlignVCenter, robot_title(entry));
 
         int health_top = text_area.top() + title_h;
         if (!compact && !robot_class.isEmpty())
         {
             painter.setFont(theme::labelFont(9));
             painter.setPen(online ? faction.lighter(130) : theme::kOffline);
-            painter.drawText(QRect(text_area.left(), health_top, text_area.width(), 13),
-                             align | Qt::AlignVCenter, robot_class);
+            painter.drawText(QRect(text_area.left(), health_top, text_area.width(), 13), align | Qt::AlignVCenter, robot_class);
             health_top += 15;
         }
 
-        paintHealth(painter, entry,
-                    QRect(text_area.left(), health_top, text_area.width(),
-                          text_area.bottom() - health_top + 1),
-                    faction, faction_dim);
+        paintHealth(painter, entry, QRect(text_area.left(), health_top, text_area.width(), text_area.bottom() - health_top + 1), faction, faction_dim);
     }
 
-    void RosterPane::paintHealth(QPainter& painter, const RosterEntry& entry,
-                                 const QRect& area, const QColor& faction,
-                                 const QColor& faction_dim) const
+    void RosterPane::paintHealth(QPainter& painter, const RosterEntry& entry, const QRect& area, const QColor& faction, const QColor& faction_dim) const
     {
         const Qt::Alignment align = mirrored_ ? Qt::AlignRight : Qt::AlignLeft;
         const QRect track(area.left(), area.bottom() - kBarHeight, area.width(), kBarHeight);
 
-        if (entry.live == LiveState::NoData || !entry.hp || !entry.max_hp ||
-            *entry.max_hp == 0)
+        if (entry.live == LiveState::NoData || !entry.hp || !entry.max_hp || *entry.max_hp == 0)
         {
             // 断续刻度 + 状态点,而不是空血条:空条会被读成「血量为 0」,也就是阵亡。
             painter.setPen(Qt::NoPen);
             painter.setBrush(theme::kSurfaceRaised);
             const double seg_w = track.width() / static_cast<double>(kHpSegments);
             for (int i = 0; i < kHpSegments; i += 2)
-                painter.drawRect(QRectF(track.left() + i * seg_w + 0.6, track.top() + 3.0,
-                                        seg_w - 1.2, track.height() - 6.0));
+                painter.drawRect(QRectF(track.left() + i * seg_w + 0.6, track.top() + 3.0, seg_w - 1.2, track.height() - 6.0));
 
-            const QColor dot = entry.has_position
-                                   ? (entry.position_stale ? theme::kWarn : theme::kOk)
-                                   : theme::kOffline;
+            const QColor dot = entry.has_position ? (entry.position_stale ? theme::kWarn : theme::kOk) : theme::kOffline;
             const int dy = area.top() + 6;
             const int dx = mirrored_ ? area.right() - 5 : area.left();
             painter.setBrush(dot);
@@ -311,9 +273,7 @@ namespace rm_terminal
 
             painter.setFont(theme::labelFont(9));
             painter.setPen(theme::kTextMuted);
-            painter.drawText(QRect(mirrored_ ? area.left() : area.left() + 12, area.top(),
-                                   area.width() - 12, 13),
-                             align | Qt::AlignVCenter, QStringLiteral("无血量数据"));
+            painter.drawText(QRect(mirrored_ ? area.left() : area.left() + 12, area.top(), area.width() - 12, 13), align | Qt::AlignVCenter, QStringLiteral("无血量数据"));
             return;
         }
 
@@ -321,42 +281,33 @@ namespace rm_terminal
         {
             painter.setFont(theme::labelFont(11, true));
             painter.setPen(theme::kDanger);
-            painter.drawText(QRect(area.left(), area.top(), area.width(), 14),
-                             align | Qt::AlignVCenter, QStringLiteral("阵亡  KIA"));
+            painter.drawText(QRect(area.left(), area.top(), area.width(), 14), align | Qt::AlignVCenter, QStringLiteral("阵亡  KIA"));
 
             painter.setFont(theme::numericFont(9));
             painter.setPen(theme::kTextMuted);
-            painter.drawText(QRect(area.left(), area.top(), area.width(), 14),
-                             (mirrored_ ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
-                             QStringLiteral("0 / %1").arg(*entry.max_hp));
+            painter.drawText(QRect(area.left(), area.top(), area.width(), 14), (mirrored_ ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter, QStringLiteral("0 / %1").arg(*entry.max_hp));
 
             painter.setPen(Qt::NoPen);
             painter.setBrush(theme::kDanger.darker(260));
             painter.drawRect(track);
             painter.setPen(QPen(theme::kDanger, 1.0));
-            painter.drawLine(track.left(), track.center().y(), track.right(),
-                             track.center().y());
+            painter.drawLine(track.left(), track.center().y(), track.right(), track.center().y());
             return;
         }
 
-        const double ratio = std::clamp(
-            static_cast<double>(*entry.hp) / static_cast<double>(*entry.max_hp), 0.0, 1.0);
+        const double ratio = std::clamp(static_cast<double>(*entry.hp) / static_cast<double>(*entry.max_hp), 0.0, 1.0);
         // 血条走阵营色,只在危险区改色,与 RosterRow.qml 的 bar.fill 保持同一规则。
         const QColor health = ratio >= 0.5 ? faction : (ratio > 0.25 ? theme::kWarn : theme::kDanger);
 
         painter.setFont(theme::numericFont(10, true));
         painter.setPen(theme::kTextPrimary);
-        painter.drawText(QRect(area.left(), area.top(), area.width(), 14),
-                         align | Qt::AlignVCenter,
-                         QStringLiteral("%1 / %2").arg(*entry.hp).arg(*entry.max_hp));
+        painter.drawText(QRect(area.left(), area.top(), area.width(), 14), align | Qt::AlignVCenter, QStringLiteral("%1 / %2").arg(*entry.hp).arg(*entry.max_hp));
 
         // 百分比而不是经济:经济只有自机有(decoder 按 robot_id 丢弃他机的
         // RobotDynamicStatus),而百分比是扫视时唯一不用做除法就能比较的量。
         painter.setFont(theme::numericFont(9, true));
         painter.setPen(theme::kTextSecondary);
-        painter.drawText(QRect(area.left(), area.top(), area.width(), 14),
-                         (mirrored_ ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
-                         QStringLiteral("%1%").arg(static_cast<int>(std::lround(ratio * 100))));
+        painter.drawText(QRect(area.left(), area.top(), area.width(), 14), (mirrored_ ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter, QStringLiteral("%1%").arg(static_cast<int>(std::lround(ratio * 100))));
 
         painter.setPen(Qt::NoPen);
         painter.setBrush(faction_dim.darker(160));
@@ -367,8 +318,7 @@ namespace rm_terminal
         for (int i = 0; i < lit; ++i)
         {
             const int index = mirrored_ ? kHpSegments - 1 - i : i;
-            const QRectF seg(track.left() + index * seg_w + 0.6, track.top() + 1.0,
-                             seg_w - 1.2, track.height() - 2.0);
+            const QRectF seg(track.left() + index * seg_w + 0.6, track.top() + 1.0, seg_w - 1.2, track.height() - 2.0);
             painter.setBrush(i == lit - 1 ? health.lighter(120) : health);
             painter.drawRect(seg);
         }

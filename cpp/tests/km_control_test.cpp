@@ -30,18 +30,16 @@ namespace
 
     void keys_follow_the_protocol_bit_order()
     {
-        const int order[] = {Qt::Key_W, Qt::Key_S, Qt::Key_A, Qt::Key_D, Qt::Key_Shift,
+        const int order[] = {Qt::Key_W,    Qt::Key_S, Qt::Key_A, Qt::Key_D, Qt::Key_Shift,
 #if defined(Q_OS_MACOS)
                              Qt::Key_Meta,
 #else
                              Qt::Key_Control,
 #endif
-                             Qt::Key_Q, Qt::Key_E, Qt::Key_R, Qt::Key_F, Qt::Key_G, Qt::Key_Z,
-                             Qt::Key_X, Qt::Key_C, Qt::Key_V, Qt::Key_B};
+                             Qt::Key_Q,    Qt::Key_E, Qt::Key_R, Qt::Key_F, Qt::Key_G,     Qt::Key_Z, Qt::Key_X, Qt::Key_C, Qt::Key_V, Qt::Key_B};
         for (int bit = 0; bit < 16; ++bit)
             check(km_key_bit(order[bit]) == (1u << bit), "each key lands on its protocol bit");
-        check(km_key_bit(Qt::Key_Escape) == 0 && km_key_bit(Qt::Key_F9) == 0 && km_key_bit(Qt::Key_1) == 0,
-              "keys outside the table are never sent to the robot");
+        check(km_key_bit(Qt::Key_Escape) == 0 && km_key_bit(Qt::Key_F9) == 0 && km_key_bit(Qt::Key_1) == 0, "keys outside the table are never sent to the robot");
         check(km_keys_text(0b10101u) == QStringLiteral("W A Shift"), "pressed keys read in bit order");
     }
 
@@ -57,13 +55,11 @@ namespace
         rm::KeyboardMouseControl parsed;
         check(parsed.ParseFromString(encode_keyboard_mouse(frame)), "KeyboardMouseControl parses");
         check(parsed.mouse_x() == -12 && parsed.mouse_y() == 7 && parsed.mouse_z() == -1, "keeps motion");
-        check(parsed.left_button_down() && !parsed.right_button_down() && parsed.mid_button_down(),
-              "keeps buttons");
+        check(parsed.left_button_down() && !parsed.right_button_down() && parsed.mid_button_down(), "keeps buttons");
         check(parsed.keyboard_value() == 0x8001, "keeps the key mask");
         rm::KeyboardMouseControl idle;
         check(idle.ParseFromString(encode_keyboard_mouse(KmFrame{})), "idle frame parses");
-        check(idle.has_keyboard_value() && idle.has_left_button_down() && idle.has_mouse_x(),
-              "an idle frame still writes every field: absent and released differ on the server");
+        check(idle.has_keyboard_value() && idle.has_left_button_down() && idle.has_mouse_x(), "an idle frame still writes every field: absent and released differ on the server");
     }
 
     void state_accumulates_motion_between_frames()
@@ -112,14 +108,11 @@ namespace
         clock.reset(0);
         clock.sent(0);
         clock.sent(14'000'000);
-        check(clock.dueIn(14'000'000) == 2 * KmClock::kPeriodNs - 14'000'000,
-              "a frame a little late keeps the grid, so the average stays 75Hz");
+        check(clock.dueIn(14'000'000) == 2 * KmClock::kPeriodNs - 14'000'000, "a frame a little late keeps the grid, so the average stays 75Hz");
         clock.sent(35'000'000);
-        check(clock.dueIn(35'000'000) == KmClock::kMinGapNs,
-              "but the next frame is never closer than 10ms: frames do not bunch up");
+        check(clock.dueIn(35'000'000) == KmClock::kMinGapNs, "but the next frame is never closer than 10ms: frames do not bunch up");
         clock.sent(500'000'000);
-        check(clock.dueIn(500'000'000) == KmClock::kMinGapNs,
-              "after a long stall there is no burst of make-up frames");
+        check(clock.dueIn(500'000'000) == KmClock::kMinGapNs, "after a long stall there is no burst of make-up frames");
     }
 
     struct Frames
@@ -128,8 +121,7 @@ namespace
         bool accept = true;
         KmCapture::Sender sender()
         {
-            return [this](const char* topic, const std::string& payload)
-            {
+            return [this](const char* topic, const std::string& payload) {
                 if (std::string(topic) != "KeyboardMouseControl")
                     throw std::runtime_error("wrong topic");
                 rm::KeyboardMouseControl frame;
@@ -160,15 +152,13 @@ namespace
 
     void move_to(QWidget& window, QPointF global)
     {
-        QMouseEvent event(QEvent::MouseMove, window.mapFromGlobal(global), global, Qt::NoButton,
-                          Qt::NoButton, Qt::NoModifier);
+        QMouseEvent event(QEvent::MouseMove, window.mapFromGlobal(global), global, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(&window, &event);
     }
 
     void click(QWidget& window, QEvent::Type type, Qt::MouseButton button)
     {
-        QMouseEvent event(type, QPointF(10, 10), window.mapToGlobal(QPointF(10, 10)), button,
-                          type == QEvent::MouseButtonPress ? button : Qt::NoButton, Qt::NoModifier);
+        QMouseEvent event(type, QPointF(10, 10), window.mapToGlobal(QPointF(10, 10)), button, type == QEvent::MouseButtonPress ? button : Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(&window, &event);
     }
 
@@ -183,9 +173,10 @@ namespace
         Frames frames;
         KmCapture capture(&window);
         std::vector<QString> stops;
-        QObject::connect(&capture, &KmCapture::activeChanged, [&stops](bool active, const QString& reason)
-                         {
-        if (!active) stops.push_back(reason); });
+        QObject::connect(&capture, &KmCapture::activeChanged, [&stops](bool active, const QString& reason) {
+                             if (!active)
+                                 stops.push_back(reason);
+        });
         capture.setSender(frames.sender());
         check(!capture.start(), "no capture while the link is down");
         capture.setLinkUp(true);
@@ -196,8 +187,7 @@ namespace
         key(window, QEvent::KeyPress, Qt::Key_D);
         key(window, QEvent::KeyRelease, Qt::Key_D, true);
         pump(40);
-        check(frames.sent.back().keyboard_value() == (km_key_bit(Qt::Key_W) | km_key_bit(Qt::Key_D)),
-              "held keys are sent; an auto-repeat release does not drop D");
+        check(frames.sent.back().keyboard_value() == (km_key_bit(Qt::Key_W) | km_key_bit(Qt::Key_D)), "held keys are sent; an auto-repeat release does not drop D");
 
         QKeyEvent override_event(QEvent::ShortcutOverride, Qt::Key_R, Qt::NoModifier);
         QApplication::sendEvent(&window, &override_event);
@@ -219,8 +209,7 @@ namespace
         check(car_key.isAccepted(), "a key the robot uses is never handed to a shortcut");
         key(window, QEvent::KeyPress, Qt::Key_H);
         pump(30);
-        check(frames.sent.back().keyboard_value() == (km_key_bit(Qt::Key_W) | km_key_bit(Qt::Key_D)),
-              "a terminal hotkey changes nothing in the frames sent to the robot");
+        check(frames.sent.back().keyboard_value() == (km_key_bit(Qt::Key_W) | km_key_bit(Qt::Key_D)), "a terminal hotkey changes nothing in the frames sent to the robot");
 
         const QPointF origin = window.mapToGlobal(QPointF(400, 300));
         move_to(window, origin);
@@ -229,8 +218,7 @@ namespace
         move_to(window, origin + QPointF(6, -4));
         move_to(window, origin + QPointF(10, -4));
         click(window, QEvent::MouseButtonPress, Qt::LeftButton);
-        QWheelEvent wheel(QPointF(10, 10), window.mapToGlobal(QPointF(10, 10)), QPoint(), QPoint(0, -120),
-                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QWheelEvent wheel(QPointF(10, 10), window.mapToGlobal(QPointF(10, 10)), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QApplication::sendEvent(&window, &wheel);
         pump(40);
         std::int32_t dx = 0;
@@ -268,8 +256,7 @@ namespace
         key(window, QEvent::KeyPress, Qt::Key_Escape);
         check(!capture.active(), "Esc leaves keyboard/mouse control");
         const auto& last = frames.sent.back();
-        check(last.keyboard_value() == 0 && !last.left_button_down() && last.mouse_x() == 0,
-              "the last frame releases everything so the robot stops");
+        check(last.keyboard_value() == 0 && !last.left_button_down() && last.mouse_x() == 0, "the last frame releases everything so the robot stops");
         check(!stops.empty() && stops.back() == QStringLiteral("按 Esc 退出"), "the stop reason is reported");
         const std::size_t after_stop = frames.sent.size();
         pump(60);
@@ -281,8 +268,7 @@ namespace
         check(capture.start(), "capture can start again");
         QEvent deactivate(QEvent::WindowDeactivate);
         QApplication::sendEvent(&window, &deactivate);
-        check(!capture.active() && stops.back() == QStringLiteral("窗口失去焦点"),
-              "losing focus leaves keyboard/mouse control");
+        check(!capture.active() && stops.back() == QStringLiteral("窗口失去焦点"), "losing focus leaves keyboard/mouse control");
 
         check(capture.start(), "capture starts for the link test");
         const std::size_t before_drop = frames.sent.size();
@@ -293,12 +279,11 @@ namespace
         capture.setLinkUp(true);
         check(capture.start(), "capture starts for the death test");
         std::vector<bool> pauses;
-        QObject::connect(&capture, &KmCapture::suspendedChanged, [&pauses](bool paused)
-                         { pauses.push_back(paused); });
+        QObject::connect(&capture, &KmCapture::suspendedChanged, [&pauses](bool paused) { pauses.push_back(paused);
+        });
         key(window, QEvent::KeyPress, Qt::Key_W);
         capture.setSuspended(true);
-        check(capture.active() && capture.suspended() && pauses == std::vector<bool>{true},
-              "dying pauses keyboard/mouse control instead of leaving it");
+        check(capture.active() && capture.suspended() && pauses == std::vector<bool>{true}, "dying pauses keyboard/mouse control instead of leaving it");
         key(window, QEvent::KeyPress, Qt::Key_A);
         check(capture.keysDown() == 0, "paused: W was let go and A is not captured (keys go to the terminal, Y revives)");
         move_to(window, window.mapToGlobal(QPointF(100, 100)));
@@ -307,20 +292,17 @@ namespace
         pump(100);
         bool all_released = frames.sent.size() > paused_at;
         for (std::size_t i = paused_at; i < frames.sent.size(); ++i)
-            all_released = all_released && frames.sent[i].keyboard_value() == 0 && frames.sent[i].mouse_x() == 0 &&
-                           !frames.sent[i].left_button_down();
+            all_released = all_released && frames.sent[i].keyboard_value() == 0 && frames.sent[i].mouse_x() == 0 && !frames.sent[i].left_button_down();
         check(all_released, "paused: the stream keeps going at 75Hz with everything released");
         window.activateWindow();
         QApplication::processEvents();
         if (window.isActiveWindow())
         {
             capture.setSuspended(false);
-            check(capture.active() && !capture.suspended() && pauses.back() == false,
-                  "revived: keyboard/mouse control resumes by itself");
+            check(capture.active() && !capture.suspended() && pauses.back() == false, "revived: keyboard/mouse control resumes by itself");
             key(window, QEvent::KeyPress, Qt::Key_D);
             pump(40);
-            check(frames.sent.back().keyboard_value() == km_key_bit(Qt::Key_D),
-                  "after resuming only keys pressed since then count");
+            check(frames.sent.back().keyboard_value() == km_key_bit(Qt::Key_D), "after resuming only keys pressed since then count");
             capture.setSuspended(true);
         }
         QEvent deactivate_again(QEvent::WindowDeactivate);
@@ -333,8 +315,7 @@ namespace
         QApplication::processEvents();
         check(!window.isActiveWindow(), "another window is in front");
         capture.setSuspended(false);
-        check(!capture.active() && stops.back() == QStringLiteral("接着控制时窗口不在前台"),
-              "revived while another window is in front: leave instead of grabbing its mouse");
+        check(!capture.active() && stops.back() == QStringLiteral("接着控制时窗口不在前台"), "revived while another window is in front: leave instead of grabbing its mouse");
         other.hide();
         window.activateWindow();
         QApplication::processEvents();
@@ -342,8 +323,7 @@ namespace
         check(capture.start(), "capture starts for the send-failure test");
         frames.accept = false;
         pump(40);
-        check(!capture.active() && stops.back() == QStringLiteral("发送失败"),
-              "a failed publish leaves instead of driving blind");
+        check(!capture.active() && stops.back() == QStringLiteral("发送失败"), "a failed publish leaves instead of driving blind");
     }
 
 } // namespace

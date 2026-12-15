@@ -6,8 +6,7 @@ namespace rm_terminal
 {
     namespace
     {
-        template <class T, class Predicate>
-        bool merge(Field<T>& field, const std::optional<T>& value, MonotonicMs now, Predicate valid)
+        template <class T, class Predicate> bool merge(Field<T>& field, const std::optional<T>& value, MonotonicMs now, Predicate valid)
         {
             if (!value)
                 return true;
@@ -21,18 +20,18 @@ namespace rm_terminal
             field.quality = Quality::Valid;
             return true;
         }
-        const auto any_value = [](const auto&)
-        { return true; };
-        const auto finite = [](double value)
-        { return std::isfinite(value); };
-        const auto nonnegative = [](double value)
-        { return std::isfinite(value) && value >= 0; };
-        const auto positive = [](auto value)
-        { return value > 0; };
+        const auto any_value = [](const auto&) { return true;
+        };
+        const auto finite = [](double value) { return std::isfinite(value);
+        };
+        const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0;
+        };
+        const auto positive = [](auto value) { return value > 0;
+        };
         auto between(double low, double high)
         {
-            return [=](double value)
-            { return std::isfinite(value) && value >= low && value <= high; };
+            return [=](double value) { return std::isfinite(value) && value >= low && value <= high;
+            };
         }
     } // namespace
 
@@ -50,8 +49,8 @@ namespace rm_terminal
         MERGE(stage_countdown_sec, nonnegative);
         MERGE(stage_elapsed_sec, nonnegative);
         MERGE(is_paused, any_value);
-        MERGE(winner, [](auto v)
-              { return v <= 2 || v == 255; });
+        MERGE(winner, [](auto v) { return v <= 2 || v == 255;
+        });
         MERGE(end_reason, between(0, 255));
         // 漏掉一个 MERGE 不报错:字段停在 NeverReceived,界面谎报「无数据」。max 为 0
         // 会让血条除零,故按无效拒绝。

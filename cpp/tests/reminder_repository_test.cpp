@@ -22,8 +22,7 @@ namespace
     {
         ReminderConfig config;
         config.master_enabled = true;
-        config.reminders = {{"a", 90, "剩余一分半，收缩防线", true},
-                            {"b", 30, "准备最后一波推进", false}};
+        config.reminders = {{"a", 90, "剩余一分半，收缩防线", true}, {"b", 30, "准备最后一波推进", false}};
         return config;
     }
 
@@ -38,8 +37,7 @@ namespace
     void roundtrip(const QString& dir)
     {
         ReminderRepository repository(dir);
-        check(repository.load().result == ReminderLoadResult::Missing,
-              "missing file loads empty and disabled");
+        check(repository.load().result == ReminderLoadResult::Missing, "missing file loads empty and disabled");
         check(!repository.load().config.master_enabled, "absent config defaults to disabled");
 
         QString error;
@@ -47,19 +45,15 @@ namespace
         const auto loaded = repository.load();
         check(loaded.result == ReminderLoadResult::Loaded, "saved config reloads");
         check(loaded.config.reminders.size() == 2, "all items survive the roundtrip");
-        check(loaded.config.reminders[0].text == "剩余一分半，收缩防线",
-              "chinese text survives byte-for-byte");
-        check(loaded.config.reminders[0].remaining_sec == 90 && loaded.config.reminders[0].enabled,
-              "seconds and enabled flag survive");
+        check(loaded.config.reminders[0].text == "剩余一分半，收缩防线", "chinese text survives byte-for-byte");
+        check(loaded.config.reminders[0].remaining_sec == 90 && loaded.config.reminders[0].enabled, "seconds and enabled flag survive");
         check(!loaded.config.reminders[1].enabled, "per-item disabled state persists");
         check(loaded.config.master_enabled, "master switch state persists");
 
         auto off = sample();
         off.master_enabled = false;
         check(repository.save(off, &error), "disabled master saves");
-        check(repository.load().result == ReminderLoadResult::Loaded &&
-                  !repository.load().config.master_enabled,
-              "closing the master switch is durable");
+        check(repository.load().result == ReminderLoadResult::Loaded && !repository.load().config.master_enabled, "closing the master switch is durable");
     }
 
     void rejects(const QString& dir)
@@ -69,8 +63,7 @@ namespace
 
         auto duplicate = sample();
         duplicate.reminders[1].id = "a";
-        check(!repository.save(duplicate, &error) && error.contains(QStringLiteral("duplicate")),
-              "duplicate ids rejected");
+        check(!repository.save(duplicate, &error) && error.contains(QStringLiteral("duplicate")), "duplicate ids rejected");
 
         auto empty_id = sample();
         empty_id.reminders[0].id.clear();
@@ -93,15 +86,12 @@ namespace
         check(!repository.save(long_text, &error), "text above limit rejected");
 
         auto wide_text = sample();
-        wide_text.reminders[0].text =
-            QString(static_cast<int>(kMaxReminderTextChars), QChar(0x6218)).toStdString();
-        check(repository.save(wide_text, &error),
-              "200 chinese characters accepted, so the limit counts code points not bytes");
+        wide_text.reminders[0].text = QString(static_cast<int>(kMaxReminderTextChars), QChar(0x6218)).toStdString();
+        check(repository.save(wide_text, &error), "200 chinese characters accepted, so the limit counts code points not bytes");
 
         auto bad_version = sample();
         bad_version.version = 2;
-        check(!repository.save(bad_version, &error) && error.contains(QStringLiteral("version")),
-              "unknown version rejected");
+        check(!repository.save(bad_version, &error) && error.contains(QStringLiteral("version")), "unknown version rejected");
 
         ReminderConfig crowd;
         crowd.master_enabled = true;
@@ -119,19 +109,16 @@ namespace
 
         write_raw(repository.filePath(), QByteArray("{not json"));
         auto loaded = repository.load();
-        check(loaded.result == ReminderLoadResult::Invalid && !loaded.error.isEmpty(),
-              "malformed JSON reports invalid, never silently empty");
+        check(loaded.result == ReminderLoadResult::Invalid && !loaded.error.isEmpty(), "malformed JSON reports invalid, never silently empty");
         check(QFile(repository.filePath()).size() > 0, "corrupt file is preserved for inspection");
 
         write_raw(repository.filePath(), QByteArray(R"({"version":1,"reminders":{}})"));
         check(repository.load().result == ReminderLoadResult::Invalid, "non-array reminders rejected");
 
-        write_raw(repository.filePath(),
-                  QByteArray(R"({"version":1,"reminders":[{"id":"a","remaining_sec":"90","text":"x"}]})"));
+        write_raw(repository.filePath(), QByteArray(R"({"version":1,"reminders":[{"id":"a","remaining_sec":"90","text":"x"}]})"));
         check(repository.load().result == ReminderLoadResult::Invalid, "wrong field types rejected");
 
-        write_raw(repository.filePath(),
-                  QByteArray(R"({"version":9,"reminders":[]})"));
+        write_raw(repository.filePath(), QByteArray(R"({"version":9,"reminders":[]})"));
         check(repository.load().result == ReminderLoadResult::Invalid, "unknown version on load rejected");
 
         check(repository.save(sample(), &error), "recovery overwrite is explicit");
@@ -140,9 +127,7 @@ namespace
         auto invalid = sample();
         invalid.reminders[0].remaining_sec = -5;
         check(!repository.save(invalid, &error), "rejected save does not touch disk");
-        check(repository.load().result == ReminderLoadResult::Loaded &&
-                  repository.load().config.reminders.size() == 2,
-              "old file stays intact after a failed save");
+        check(repository.load().result == ReminderLoadResult::Loaded && repository.load().config.reminders.size() == 2, "old file stays intact after a failed save");
     }
 
     void unwritable(const QString& dir)
@@ -156,11 +141,9 @@ namespace
         check(repository.save(sample(), &error), "baseline save into the directory works");
         QFile::setPermissions(locked, QFileDevice::ReadOwner);
         const auto blocked = !repository.save(sample(), &error) && !error.isEmpty();
-        QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::WriteOwner |
-                                          QFileDevice::ExeOwner);
+        QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         check(blocked, "unwritable directory surfaces a save failure");
-        check(repository.load().result == ReminderLoadResult::Loaded,
-              "previous config survives the failed save");
+        check(repository.load().result == ReminderLoadResult::Loaded, "previous config survives the failed save");
     }
 } // namespace
 
@@ -176,8 +159,7 @@ int main(int argc, char** argv)
         rejects(QDir(dir.path()).filePath(QStringLiteral("rejects")));
         corruption(QDir(dir.path()).filePath(QStringLiteral("corruption")));
         unwritable(QDir(dir.path()).filePath(QStringLiteral("perm")));
-        check(!ReminderRepository::defaultDirectory().isEmpty(),
-              "default directory resolves to a stable app location");
+        check(!ReminderRepository::defaultDirectory().isEmpty(), "default directory resolves to a stable app location");
     }
     catch (const std::exception& error)
     {

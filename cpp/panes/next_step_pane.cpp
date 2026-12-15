@@ -35,9 +35,8 @@ namespace rm_terminal
 
     void NextStepPane::setCards(const std::vector<NextCard>& cards)
     {
-        const bool same = cards.size() == cards_.size() &&
-                          std::equal(cards.begin(), cards.end(), cards_.begin(), [](const NextCard& a, const NextCard& b)
-                                     { return a.rule == b.rule && a.title == b.title && a.reason == b.reason; });
+        const bool same = cards.size() == cards_.size() && std::equal(cards.begin(), cards.end(), cards_.begin(), [](const NextCard& a, const NextCard& b) { return a.rule == b.rule && a.title == b.title && a.reason == b.reason;
+                          });
         if (same)
             return;
         cards_ = cards;
@@ -110,17 +109,16 @@ namespace rm_terminal
         {
             // 一行和两行各算一遍能给到的最大字号,取字更大的那种:宽面板一行就够(字可以很大),
             // 窄面板折两行才能把字写大。字号上限按面板高度给,免得一行字高过整块面板。
-            const auto fits = [&](int px, int lines)
-            {
+            const auto fits = [&](int px, int lines) {
                 const QFontMetricsF metrics(theme::labelPx(px));
-                return metrics.height() * lines <= box.height() && metrics.horizontalAdvance(text) <= box.width() * lines;
+                return metrics.height() * lines <= box.height() &&
+                       metrics.horizontalAdvance(text) <= box.width() * lines;
             };
             // 先按 kRefPx 量一次、按比例推出字号,再上下微调一两号。从上限一号一号往下试的话,每个字号
             // 都要新加载一份字体,高面板一次要试几百号、画一遍零点几秒;准备和结算阶段它一直空着,
             // 底下一重画整个界面就卡住。
             const QFontMetricsF ref(theme::labelPx(kRefPx));
-            const auto largest = [&](int lines)
-            {
+            const auto largest = [&](int lines) {
                 const int cap = std::max(theme::kMinLabelPx, static_cast<int>(std::lround(box.height() / lines)));
                 const qreal ratio = std::min(box.height() / (ref.height() * lines),
                                              box.width() * lines / std::max<qreal>(1, ref.horizontalAdvance(text)));
@@ -142,8 +140,7 @@ namespace rm_terminal
         painter.drawText(box, Qt::AlignCenter | (wrap ? Qt::TextWordWrap : Qt::TextSingleLine), text);
     }
 
-    void NextStepPane::paintCard(QPainter& painter, const NextCard& card, const QRectF& box, int index,
-                                 bool columns) const
+    void NextStepPane::paintCard(QPainter& painter, const NextCard& card, const QRectF& box, int index, bool columns) const
     {
         const bool top = index == 0;
         painter.save();
@@ -167,9 +164,7 @@ namespace rm_terminal
         // 竖排的一行按 420 × 56 设计。行高是这里真正变的那一维(行数固定,面板越高行越高),
         // 所以让高度主导:取两维里大的那个,再被宽度那维兜住不超过它的 2 倍,
         // 窄而高的格子里字才会跟着变大又不顶到边。放不下的那一步由 planText 缩字号兜底。
-        const qreal k = columns
-                            ? theme::paneScale(box.size(), QSizeF(kCardDesignWidth, kCardDesignHeight), 0.6)
-                            : std::min(box.height() / 56.0, std::max<qreal>(1.0, box.width() / 420.0) * 2.0);
+        const qreal k = columns ? theme::paneScale(box.size(), QSizeF(kCardDesignWidth, kCardDesignHeight), 0.6) : std::min(box.height() / 56.0, std::max<qreal>(1.0, box.width() / 420.0) * 2.0);
         // 左侧竖条:第 1 张是点缀色并发光。
         const qreal inset = std::min<qreal>(10 * k, box.height() / 4);
         const QRectF bar(box.left(), box.top() + inset, std::max<qreal>(3, 3 * k), box.height() - 2 * inset);
@@ -203,19 +198,16 @@ namespace rm_terminal
             const qreal room = box.height() - 2 * margin;
             const qreal used = tag_h + head_gap + textHeight(card, right - left, k);
             const qreal head_top = box.top() + margin + std::max<qreal>(0, (room - used) / 2);
-            theme::paintMetalText(painter, QRectF(left, head_top, rank_w, tag_h), QString::number(index + 1), rank_px,
-                                  Qt::AlignLeft | Qt::AlignVCenter);
+            theme::paintMetalText(painter, QRectF(left, head_top, rank_w, tag_h), QString::number(index + 1), rank_px, Qt::AlignLeft | Qt::AlignVCenter);
             paintTag(painter, QRectF(left + rank_w + 6 * k, head_top, tag_w, tag_h), card.category, tag_font, top);
             const qreal text_top = head_top + tag_h + head_gap;
-            paintText(painter, card, QRectF(left, text_top, right - left, std::max<qreal>(1, box.bottom() - margin - text_top)),
-                      k, top);
+            paintText(painter, card, QRectF(left, text_top, right - left, std::max<qreal>(1, box.bottom() - margin - text_top)), k, top);
             return;
         }
         // 竖排:排名数字在左边一列,分类标签、标题和原因在右边,一张卡就是一整行。
         const qreal left = box.left() + pad;
         const qreal number_w = std::max(rank_w, 18 * k);
-        theme::paintMetalText(painter, QRectF(left, box.top(), number_w, box.height()), QString::number(index + 1),
-                              rank_px, Qt::AlignLeft | Qt::AlignVCenter);
+        theme::paintMetalText(painter, QRectF(left, box.top(), number_w, box.height()), QString::number(index + 1), rank_px, Qt::AlignLeft | Qt::AlignVCenter);
         const qreal text_left = left + number_w + 8 * k;
         const qreal text_right = box.right() - pad * 0.75;
         // 行矮到放不下「标签 + 标题 + 原因」三行时先丢标签:标题是那句要做的事,比分类更要紧。
@@ -223,23 +215,17 @@ namespace rm_terminal
         const bool tag_stacked = box.height() >= tag_h * 3.2;
         const qreal tag_space = tag_stacked ? tag_h + std::max<qreal>(2, 4 * k) : 0;
         const qreal margin = std::max<qreal>(4, 6 * k);
-        const QRectF content(text_left, box.top() + margin, text_right - text_left,
-                             std::max<qreal>(1, box.height() - 2 * margin));
+        const QRectF content(text_left, box.top() + margin, text_right - text_left, std::max<qreal>(1, box.height() - 2 * margin));
         const qreal used = tag_space + textHeight(card, content.width(), k);
         const qreal block_top = content.top() + std::max<qreal>(0, (content.height() - used) / 2);
         if (tag_stacked)
             paintTag(painter, QRectF(text_left, block_top, tag_w, tag_h), card.category, tag_font, top);
-        paintText(painter, card,
-                  QRectF(content.left(), block_top + tag_space, content.width(),
-                         std::max<qreal>(1, content.bottom() - block_top - tag_space)),
-                  k, top);
+        paintText(painter, card, QRectF(content.left(), block_top + tag_space, content.width(), std::max<qreal>(1, content.bottom() - block_top - tag_space)), k, top);
     }
 
-    void NextStepPane::paintTag(QPainter& painter, const QRectF& box, const QString& text, const QFont& font,
-                                bool top) const
+    void NextStepPane::paintTag(QPainter& painter, const QRectF& box, const QString& text, const QFont& font, bool top) const
     {
-        theme::paintGlass(painter, box, 4, false, top ? QColor(18, 44, 66, 230) : QColor(255, 255, 255, 20),
-                          Qt::transparent);
+        theme::paintGlass(painter, box, 4, false, top ? QColor(18, 44, 66, 230) : QColor(255, 255, 255, 20), Qt::transparent);
         painter.setFont(font);
         painter.setPen(top ? theme::kAccentText : theme::kTextBright);
         painter.drawText(box, Qt::AlignCenter, text);
@@ -251,14 +237,12 @@ namespace rm_terminal
     NextStepPane::TextPlan NextStepPane::planText(const NextCard& card, qreal width, qreal height, qreal k) const
     {
         TextPlan plan;
-        const int wanted_title = static_cast<int>(std::lround((size_ == 0 ? 15 : size_ == 2 ? 21
-                                                                                            : 18) *
-                                                              k));
-        plan.title_px = theme::fitFontPx(card.title, wanted_title, theme::kMinLabelPx, width, [](int px)
-                                         {
-        QFont font = theme::labelPx(px, QFont::Bold);
-        font.setLetterSpacing(QFont::AbsoluteSpacing, 0.5);
-        return font; });
+        const int wanted_title = static_cast<int>(std::lround((size_ == 0 ? 15 : size_ == 2 ? 21 : 18) * k));
+        plan.title_px = theme::fitFontPx(card.title, wanted_title, theme::kMinLabelPx, width, [](int px) {
+                                             QFont font = theme::labelPx(px, QFont::Bold);
+                                             font.setLetterSpacing(QFont::AbsoluteSpacing, 0.5);
+                                             return font;
+        });
         QFont title_font = theme::labelPx(plan.title_px, QFont::Bold);
         title_font.setLetterSpacing(QFont::AbsoluteSpacing, 0.5);
         plan.title_h = QFontMetricsF(title_font).height();
@@ -266,15 +250,12 @@ namespace rm_terminal
         const int wanted_reason = static_cast<int>(std::lround((size_ == 2 ? 14 : 12.5) * k));
         const int capped = std::max(theme::kMinLabelPx, std::min(wanted_reason, static_cast<int>(plan.title_px * 0.8)));
         // 一行放不下时允许用两行的宽度来量,也就是「可以折行」。
-        plan.reason_px = theme::fitFontPx(card.reason, capped, theme::kMinLabelPx, width * 2,
-                                          [](int px)
-                                          { return theme::labelPx(px); });
+        plan.reason_px = theme::fitFontPx(card.reason, capped, theme::kMinLabelPx, width * 2, [](int px) { return theme::labelPx(px);
+        });
         const QFontMetricsF reason_metrics(theme::labelPx(plan.reason_px));
         const qreal room = height - plan.title_h;
         plan.show_reason = room >= reason_metrics.height();
-        plan.reason_lines = reason_metrics.horizontalAdvance(card.reason) <= width
-                                ? 1
-                                : (room >= reason_metrics.height() * 2 ? 2 : 1);
+        plan.reason_lines = reason_metrics.horizontalAdvance(card.reason) <= width ? 1 : (room >= reason_metrics.height() * 2 ? 2 : 1);
         plan.reason_h = reason_metrics.height() * plan.reason_lines;
         plan.gap = plan.show_reason ? std::max<qreal>(2, 5 * k) : 0;
         return plan;
@@ -302,8 +283,7 @@ namespace rm_terminal
 
         painter.setFont(title_font);
         painter.setPen(Qt::white);
-        painter.drawText(QRectF(box.left(), y, box.width(), plan.title_h), Qt::AlignLeft | Qt::AlignVCenter,
-                         title_metrics.elidedText(card.title, Qt::ElideRight, box.width()));
+        painter.drawText(QRectF(box.left(), y, box.width(), plan.title_h), Qt::AlignLeft | Qt::AlignVCenter, title_metrics.elidedText(card.title, Qt::ElideRight, box.width()));
         if (!plan.show_reason)
             return;
         const QFont reason_font = theme::labelPx(plan.reason_px);
@@ -315,8 +295,7 @@ namespace rm_terminal
             painter.drawText(reason_box, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, card.reason);
             return;
         }
-        painter.drawText(reason_box, Qt::AlignLeft | Qt::AlignVCenter,
-                         QFontMetricsF(reason_font).elidedText(card.reason, Qt::ElideRight, box.width()));
+        painter.drawText(reason_box, Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(reason_font).elidedText(card.reason, Qt::ElideRight, box.width()));
     }
 
 } // namespace rm_terminal

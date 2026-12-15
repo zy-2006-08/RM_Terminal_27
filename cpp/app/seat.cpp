@@ -27,13 +27,7 @@ namespace rm_terminal
         }
     }
 
-    QString Seat::label() const
-    {
-        return QStringLiteral("%1 %2 号 · %3")
-            .arg(faction() == 1 ? QStringLiteral("红方") : QStringLiteral("蓝方"))
-            .arg(robot_id_ > 100 ? robot_id_ - 100 : robot_id_)
-            .arg(role_title(role()));
-    }
+    QString Seat::label() const { return QStringLiteral("%1 %2 号 · %3").arg(faction() == 1 ? QStringLiteral("红方") : QStringLiteral("蓝方")).arg(robot_id_ > 100 ? robot_id_ - 100 : robot_id_).arg(role_title(role())); }
 
     QString role_name(Role role)
     {

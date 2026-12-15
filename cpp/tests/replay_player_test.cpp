@@ -52,14 +52,11 @@ int main(int argc, char* argv[])
     QString error;
     check(recorder.start(directory.path(), metadata, &error), "recorder start");
 
-    const auto publish = [&recorder](int score)
-    {
+    const auto publish = [&recorder](int score) {
         rm::GameStatus status;
         status.set_current_round(1);
         status.set_red_score(score);
-        recorder.recordMqtt(
-            QStringLiteral("GameStatus"),
-            QByteArray::fromStdString(status.SerializeAsString()));
+        recorder.recordMqtt(QStringLiteral("GameStatus"), QByteArray::fromStdString(status.SerializeAsString()));
     };
     publish(3);
     QThread::msleep(300);
@@ -78,8 +75,7 @@ int main(int argc, char* argv[])
 
     process_for(150);
     check(player.positionMs() > 0, "playhead advances");
-    check(store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 3,
-          "first record applied");
+    check(store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 3, "first record applied");
 
     player.togglePause();
     const qint64 frozen = player.positionMs();
@@ -90,12 +86,10 @@ int main(int argc, char* argv[])
     player.seek(350);
     check(player.positionMs() == 350, "seek lands on the requested time");
     check(player.paused(), "seek preserves pause");
-    check(store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 7,
-          "seek rebuilds state only up to the target");
+    check(store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 7, "seek rebuilds state only up to the target");
 
     player.seek(duration);
-    check(store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 9,
-          "seeking to the end applies every record");
+    check(store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 9, "seeking to the end applies every record");
 
     player.setSpeed(4.0);
     check(player.speed() == 4.0, "speed is stored");
@@ -121,10 +115,8 @@ int main(int argc, char* argv[])
     cut.setSpeed(4.0);
     process_for(500);
     check(cut.finished(), "truncated recording plays to its end");
-    check(cut_store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 9,
-          "every complete record before the cut is applied");
-    check(cut.statusText().contains(QStringLiteral("结尾不完整")),
-          "status tells the operator the tail was cut");
+    check(cut_store.snapshot(rm_terminal::monotonic_now()).game.red_score.value == 9, "every complete record before the cut is applied");
+    check(cut.statusText().contains(QStringLiteral("结尾不完整")), "status tells the operator the tail was cut");
 
     std::printf("replay_player_test: all checks passed\n");
     return 0;
