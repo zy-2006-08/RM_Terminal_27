@@ -429,9 +429,17 @@ namespace rm_terminal
                 break;
         if (browser.isEmpty())
         {
-            const QString mac = QStringLiteral("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-            if (QFileInfo(mac).isExecutable())
-                browser = mac;
+            const QStringList known{
+                QStringLiteral("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+                QStringLiteral("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"),
+                QStringLiteral("C:/Program Files/Microsoft/Edge/Application/msedge.exe"),
+            };
+            for (const QString& path : known)
+                if (QFileInfo(path).isExecutable())
+                {
+                    browser = path;
+                    break;
+                }
         }
         if (browser.isEmpty())
             return false;

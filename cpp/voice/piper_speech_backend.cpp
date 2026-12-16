@@ -1,7 +1,9 @@
 #include "piper_speech_backend.h"
 
 #include "tactical_reminder.h"
+#include "process_util.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
@@ -24,8 +26,28 @@ namespace rm_terminal
 
     PiperSpeechBackend::PiperSpeechBackend(const QString& install_dir, const QString& script, QObject* parent) : SpeechBackend(parent), script_(script), rate_wpm_(kDefaultReminderRateWpm)
     {
+#if defined(Q_OS_WIN)
+        // 安装包把语音资源放在 exe 旁的 tts/ 目录;ffplay.exe 在 tts/ 或 exe 旁。
+        const QString dir = install_dir.isEmpty() ? QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("tts")) : install_dir;
+        synth_exe_ = QDir(dir).filePath(QStringLiteral("piper.exe"));
+        model_ = QDir(dir).filePath(QStringLiteral("voices/zh_CN-chaowen-medium.onnx"));
+        for (const QString& candidate : {QDir(dir).filePath(QStringLiteral("ffplay.exe")), QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("ffplay.exe"))})
+        {
+            if (QFileInfo(candidate).isExecutable())
+            {
+                player_ = candidate;
+                break;
+            }
+        }
+        if (player_.isEmpty())
+            player_ = QStandardPaths::findExecutable(QStringLiteral("ffplay"));
+        if (!QFileInfo::exists(synth_exe_) || !QFileInfo::exists(model_))
+            unavailable_ = QStringLiteral("未安装离线语音：缺少 %1 或 voices/zh_CN-chaowen-medium.onnx").arg(synth_exe_);
+        else if (player_.isEmpty())
+            unavailable_ = QStringLiteral("找不到播放程序（ffplay.exe）");
+#else
         const QString dir = install_dir.isEmpty() ? QDir::home().filePath(QStringLiteral(".local/share/rm_terminal/tts")) : install_dir;
-        python_ = QDir(dir).filePath(QStringLiteral("venv/bin/python"));
+        synth_exe_ = QDir(dir).filePath(QStringLiteral("venv/bin/python"));
         model_ = QDir(dir).filePath(QStringLiteral("voices/zh_CN-chaowen-medium.onnx"));
         for (const auto* candidate : {"pw-play", "paplay", "aplay"})
         {
@@ -33,12 +55,13 @@ namespace rm_terminal
             if (!player_.isEmpty())
                 break;
         }
-        if (!QFileInfo::exists(python_) || !QFileInfo::exists(model_))
+        if (!QFileInfo::exists(synth_exe_) || !QFileInfo::exists(model_))
             unavailable_ = QStringLiteral("没装离线语音：运行 bash scripts/setup_voice.sh");
         else if (!QFileInfo::exists(script_))
             unavailable_ = QStringLiteral("找不到合成脚本 %1").arg(script_);
         else if (player_.isEmpty())
             unavailable_ = QStringLiteral("找不到播放程序（pw-play / paplay / aplay）");
+#endif
 
         synth_watchdog_.setSingleShot(true);
         play_watchdog_.setSingleShot(true);
@@ -125,6 +148,7 @@ namespace rm_terminal
             return;
         }
         synth_ = new QProcess(this);
+        hide_child_console_window(synth_);
         QObject::connect(synth_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
                 const bool ok = status == QProcess::NormalExit && code == 0;
                 const QString detail =
@@ -135,7 +159,14 @@ namespace rm_terminal
         QObject::connect(synth_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) { finishSynthesis(false, QStringLiteral("语音合成启动失败：%1").arg(synth_->errorString()));
         });
         synth_watchdog_.start(kSynthesizeTimeoutMs);
-        synth_->start(python_, {script_, QStringLiteral("--model"), model_, QStringLiteral("--output"), path, QStringLiteral("--length-scale"), lengthScale(), QStringLiteral("--"), text});
+#if defined(Q_OS_WIN)
+        // piper.exe 命令行版从 stdin 读一行文本,选项用下划线风格。
+        synth_->start(synth_exe_, {QStringLiteral("--model"), model_, QStringLiteral("--output_file"), path, QStringLiteral("--length_scale"), lengthScale()});
+        synth_->write(text.toUtf8() + '\n');
+        synth_->closeWriteChannel();
+#else
+        synth_->start(synth_exe_, {script_, QStringLiteral("--model"), model_, QStringLiteral("--output"), path, QStringLiteral("--length-scale"), lengthScale(), QStringLiteral("--"), text});
+#endif
     }
 
     void PiperSpeechBackend::play(const QString& path, quint64 token)
@@ -153,6 +184,7 @@ namespace rm_terminal
             return;
         }
         play_ = new QProcess(this);
+        hide_child_console_window(play_);
         QObject::connect(play_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
                              const bool ok = status == QProcess::NormalExit && code == 0;
                              finishPlayback(ok, ok ? QString() : QStringLiteral("播放退出码 %1").arg(code));
@@ -166,7 +198,7 @@ namespace rm_terminal
     bool PiperSpeechBackend::volumeAdjustable() const
     {
         const QString name = QFileInfo(player_).fileName();
-        return name == QLatin1String("pw-play") || name == QLatin1String("paplay");
+        return name == QLatin1String("pw-play") || name == QLatin1String("paplay") || name == QLatin1String("ffplay") || name == QLatin1String("ffplay.exe");
     }
 
     QStringList player_arguments(const QString& player, const QString& path, double volume)
@@ -178,6 +210,8 @@ namespace rm_terminal
             return {QStringLiteral("--volume=%1").arg(clamped, 0, 'f', 2), path};
         if (name == QLatin1String("paplay"))
             return {QStringLiteral("--volume=%1").arg(qRound(clamped * 65536)), path};
+        if (name == QLatin1String("ffplay") || name == QLatin1String("ffplay.exe"))
+            return {QStringLiteral("-nodisp"), QStringLiteral("-autoexit"), QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-volume"), QString::number(qRound(clamped * 100)), path};
         return {path};
     }
 

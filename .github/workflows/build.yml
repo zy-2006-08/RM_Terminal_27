@@ -74,6 +74,83 @@ jobs:
       - name: Smoke
         run: build/ci/rm_terminal --safe-smoke
 
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # cl.exe / link.exe / Windows SDK need the MSVC environment; the runner's
+      # default shell is PowerShell.
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Qt 6.10.2 matches the version the Ubuntu job records as verified.
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.2'
+          arch: win64_msvc2022_64
+          modules: 'qtserialport'
+          cache: true
+
+      - name: Install tools
+        run: choco install ninja innosetup -y --no-progress
+
+      # vcpkg ships with the Windows runner; classic mode puts DLLs in
+      # %VCPKG_INSTALLATION_ROOT%\installed\x64-windows and lets CMake copy them
+      # next to every executable via VCPKG_APPLOCAL_DEPS=ON.
+      - name: Install vcpkg dependencies
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install protobuf:x64-windows abseil:x64-windows mosquitto:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Configure
+        run: |
+          cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows `
+            -DVCPKG_APPLOCAL_DEPS=ON `
+            -DProtobuf_PROTOC_EXECUTABLE="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/tools/protobuf/protoc.exe" `
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build
+        run: |
+          cmake --build build/ci --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The test executables sit next to vcpkg's app-local DLLs, not Qt's, so
+      # Qt's bin directory goes on PATH for this step.
+      - name: Test
+        run: |
+          $env:PATH = "$(Join-Path $env:QT_ROOT_DIR 'bin');$env:PATH"
+          ctest --test-dir build/ci --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & build\ci\rm_terminal.exe --safe-smoke
+          exit $LASTEXITCODE
+
+      # Static ffmpeg/ffplay for video and reminder voice; piper + the Chinese
+      # model are fetched and SHA256-checked by package_windows.ps1.
+      - name: Package
+        run: |
+          New-Item -ItemType Directory -Force -Path build\ffmpeg | Out-Null
+          curl.exe -fL --retry 3 -o build\ffmpeg\ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -Path build\ffmpeg\ffmpeg.zip -DestinationPath build\ffmpeg\extract -Force
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package_windows.ps1 -BuildDir build\ci -FfmpegDir build\ffmpeg\extract
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: |
+            build/windows-package/dist/RM-Terminal-Setup-*.exe
+            build/windows-package/dist/RM-Terminal-Portable-*.zip
+          if-no-files-found: error
+
   simulator:
     runs-on: macos-15
     timeout-minutes: 15

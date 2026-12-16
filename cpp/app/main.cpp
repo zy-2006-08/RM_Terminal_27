@@ -26,6 +26,10 @@
 
 #include <signal.h>
 
+#if defined(Q_OS_WIN)
+#include <windows.h>
+#endif
+
 #include "clock.h"
 #include "config.h"
 #include "alert_voice.h"
@@ -38,6 +42,7 @@
 #include "next_step.h"
 #include "rm_terminal.pb.h"
 #include "logging.h"
+#include "process_util.h"
 #include "mqtt_intake.h"
 #include "platform.h"
 #include "presentation.h"
@@ -87,16 +92,57 @@ namespace
         if (*config_path == QString::fromLatin1(rm_terminal::kDefaultConfigFileName) && QFileInfo::exists(bundled))
             *config_path = bundled;
     }
+#if defined(Q_OS_WIN)
+    // 没显式指定配置时的顺序:先用安装包写到 ProgramData 的队内统一配置,
+    // 便携版读 exe 旁的 rm_terminal.conf,都没有才用当前目录(load_config 回落默认值)。
+    void use_installed_config_when_default(QString* config_path)
+    {
+        const QString name = QString::fromLatin1(rm_terminal::kDefaultConfigFileName);
+        if (*config_path != name)
+            return;
+        const QDir program_data(qEnvironmentVariable("ProgramData", QStringLiteral("C:/ProgramData")));
+        for (const QString& candidate : {program_data.filePath(QStringLiteral("RM Terminal/") + name), QDir(QCoreApplication::applicationDirPath()).filePath(name)})
+        {
+            if (QFileInfo::exists(candidate))
+            {
+                *config_path = candidate;
+                return;
+            }
+        }
+    }
+
+    void hide_own_console_window()
+    {
+        // 双击启动时控制台只挂着本进程,放开它以免终端全屏后面还挂着黑框;
+        // 从 cmd/PowerShell 启动时控制台还挂着 shell,保留输出。
+        DWORD processes[2];
+        if (GetConsoleProcessList(processes, 2) == 1)
+            FreeConsole();
+    }
+#endif
     bool prepare_runtime(const QString& config_path, rm_terminal::Config* cfg, std::optional<int> cli_seat = std::nullopt, QString* seat_source = nullptr)
     {
         QString effective_config = config_path;
+#if defined(Q_OS_WIN)
+        use_installed_config_when_default(&effective_config);
+#else
         use_data_dir_when_launched_from_bundle(&effective_config);
+#endif
         QString error;
         if (!rm_terminal::load_config(effective_config, cfg, &error))
         {
             fprintf(stderr, "config error: %s\n", error.toUtf8().constData());
             return false;
         }
+#if defined(Q_OS_WIN)
+        // 程序装在 Program Files 时当前目录不可写:相对日志名落到 %LOCALAPPDATA%\rm_terminal。
+        if (QDir::isRelativePath(cfg->log_destination))
+        {
+            const QString log_dir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+            if (!log_dir.isEmpty() && QDir().mkpath(log_dir))
+                cfg->log_destination = QDir(log_dir).filePath(cfg->log_destination);
+        }
+#endif
         QString source = cfg->self_robot_id_set ? QStringLiteral("config") : QString();
         const QString self_id = qEnvironmentVariable("RM_SELF_ID");
         if (!self_id.isEmpty())
@@ -129,6 +175,15 @@ namespace
     }
     volatile std::sig_atomic_t g_quit_signal = 0;
 
+#if defined(Q_OS_WIN)
+    BOOL WINAPI remember_console_signal(DWORD)
+    {
+        g_quit_signal = SIGINT;
+        return TRUE;
+    }
+
+    void install_quit_signals() { SetConsoleCtrlHandler(remember_console_signal, TRUE); }
+#else
     extern "C" void remember_quit_signal(int signal_number) { g_quit_signal = signal_number; }
 
     void install_quit_signals()
@@ -140,6 +195,7 @@ namespace
         for (const int signal_number : {SIGINT, SIGTERM, SIGHUP})
             sigaction(signal_number, &action, nullptr);
     }
+#endif
 
     void log_shutdown(const QString& mode, int code)
     {
@@ -153,7 +209,13 @@ namespace
         Q_UNUSED(speech_dir);
         return new rm_terminal::MacosSpeechBackend(parent);
 #elif defined(RM_TERMINAL_PIPER_SPEECH)
+#if defined(Q_OS_WIN)
+        // 安装包把语音资源放在 exe 旁的 tts/;Windows 不依赖源码目录和 Python。
+        const QString dir = speech_dir.isEmpty() ? QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("tts")) : speech_dir;
+        return new rm_terminal::PiperSpeechBackend(dir, QString(), parent);
+#else
         return new rm_terminal::PiperSpeechBackend(speech_dir, QStringLiteral(RM_TERMINAL_SOURCE_DIR "/scripts/tts_say.py"), parent);
+#endif
 #else
         Q_UNUSED(speech_dir);
         return new rm_terminal::UnavailableSpeechBackend(QStringLiteral("当前平台没有本机中文离线语音，提醒只有横幅"), parent);
@@ -170,6 +232,9 @@ namespace
 
 int main(int argc, char* argv[])
 {
+#if defined(Q_OS_WIN)
+    hide_own_console_window();
+#endif
     QCoreApplication::setApplicationName(QStringLiteral("rm_terminal"));
     QStringList args;
     for (int index = 1; index < argc; ++index)
@@ -507,7 +572,9 @@ int main(int argc, char* argv[])
         cfg.self_robot_id = static_cast<int>(seat->robotId());
         seat_source = QStringLiteral("picker");
     }
-    if (replay_path.isEmpty() && screenshot_path.isEmpty() && dump_layout_path.isEmpty() && QGuiApplication::platformName() == QLatin1String("cocoa"))
+    // Windows 和 macOS 的桌面会话一样:主副屏信息由 QScreen 提供,指挥手/英雄席位默认开外屏。
+    const QString qpa_platform = QGuiApplication::platformName();
+    if (replay_path.isEmpty() && screenshot_path.isEmpty() && dump_layout_path.isEmpty() && (qpa_platform == QLatin1String("cocoa") || qpa_platform == QLatin1String("windows")))
     {
         const std::optional<rm_terminal::Seat> display_seat = rm_terminal::Seat::fromRobotId(cfg.self_robot_id);
         const bool wants_external_screen = display_seat && (display_seat->role() == rm_terminal::Role::Hero || display_seat->role() == rm_terminal::Role::Commander);
@@ -1623,6 +1690,7 @@ int main(int argc, char* argv[])
     reminder_timer.start(100);
     int capture_status = rm_terminal::kExitSuccess;
     QProcess encoder;
+    rm_terminal::hide_child_console_window(&encoder);
     QSize encoder_size;
     QTimer clip_timer;
     if (replay && clip_to_s)
@@ -1635,7 +1703,17 @@ int main(int argc, char* argv[])
                     if (encoder_size.isEmpty())
                     {
                         encoder_size = frame.size();
-                        encoder.start(QStringLiteral("ffmpeg"),
+                        // 与图传解码一样先找 exe 旁的 ffmpeg,再找 PATH;安装包把它放在 exe 旁。
+                        QString ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"), {QCoreApplication::applicationDirPath()});
+#if defined(Q_OS_WIN)
+                        if (ffmpeg.isEmpty())
+                        {
+                            const QString beside = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("ffmpeg.exe"));
+                            if (QFileInfo(beside).isExecutable())
+                                ffmpeg = beside;
+                        }
+#endif
+                        encoder.start(ffmpeg.isEmpty() ? QStringLiteral("ffmpeg") : ffmpeg,
                                       {QStringLiteral("-y"),
                                        QStringLiteral("-loglevel"),
                                        QStringLiteral("error"),

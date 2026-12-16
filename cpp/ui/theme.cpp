@@ -77,6 +77,8 @@ namespace rm_terminal::theme
     {
 #if defined(Q_OS_MACOS)
         return QStringLiteral("PingFang SC");
+#elif defined(Q_OS_WIN)
+        return QStringLiteral("Microsoft YaHei UI");
 #else
         return QStringLiteral("Noto Sans CJK SC");
 #endif

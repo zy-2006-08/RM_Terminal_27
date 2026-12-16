@@ -1,5 +1,6 @@
 #include "video_receiver.h"
 #include "logging.h"
+#include "process_util.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFileInfo>
@@ -49,6 +50,7 @@ namespace rm_terminal
     VideoReceiver::VideoReceiver(QObject* parent) : QObject(parent), socket_(this), decoder_(this), timer_(this)
     {
         clock_.start();
+        hide_child_console_window(&decoder_);
         connect(&socket_, &QUdpSocket::readyRead, this, &VideoReceiver::ready);
         connect(&decoder_, &QProcess::readyReadStandardOutput, this, &VideoReceiver::decoderOutput);
         connect(&decoder_, &QProcess::readyReadStandardError, this, [this] {
@@ -126,6 +128,14 @@ namespace rm_terminal
             executable = QStandardPaths::findExecutable(endpoint_.ffmpeg, {QCoreApplication::applicationDirPath()});
         if (executable.isEmpty())
             executable = QStandardPaths::findExecutable(endpoint_.ffmpeg);
+#if defined(Q_OS_WIN)
+        if (executable.isEmpty() && QCoreApplication::instance())
+        {
+            const QString beside = QCoreApplication::applicationDirPath() + QStringLiteral("/ffmpeg.exe");
+            if (QFileInfo(beside).isExecutable())
+                executable = beside;
+        }
+#endif
         if (executable.isEmpty())
         {
             fail("ffmpeg_not_found");

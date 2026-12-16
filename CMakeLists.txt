@@ -6,7 +6,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(MSVC)
+    # 源码和中文日志全是 UTF-8;M_PI 在 MSVC 的 <cmath> 里默认不定义。
+    add_compile_options(/utf-8)
+    # WIN32_LEAN_AND_MEAN: <windows.h> 不带 winsock.h,免得和 QtNetwork 的 winsock2.h 冲突。
+    add_compile_definitions(_USE_MATH_DEFINES NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network Qml Quick QuickWidgets)
+# Windows 的串口走 QSerialPort;macOS/Linux 继续用 POSIX termios,不增加 Qt 模块依赖。
+if(WIN32)
+    find_package(Qt6 REQUIRED COMPONENTS SerialPort)
+endif()
 find_package(Protobuf REQUIRED)
 find_package(absl CONFIG REQUIRED)
 find_library(MOSQUITTO_LIBRARY NAMES mosquitto REQUIRED)
@@ -48,6 +59,9 @@ add_library(terminal_controller
     cpp/data/controller_link.cpp cpp/data/controller_link.h)
 target_include_directories(terminal_controller PUBLIC ${RM_TERMINAL_CPP_DIRS})
 target_link_libraries(terminal_controller PUBLIC terminal_domain terminal_logging Qt6::Core)
+if(WIN32)
+    target_link_libraries(terminal_controller PUBLIC Qt6::SerialPort)
+endif()
 add_library(terminal_presentation cpp/ui/presentation.cpp cpp/layout/ui_mode.cpp cpp/layout/ui_mode.h cpp/ui/popup_state.cpp cpp/ui/popup_state.h cpp/game/game_result.cpp cpp/game/game_result.h cpp/map/field_map.cpp cpp/map/field_map.h cpp/panes/top_bar_model.cpp cpp/panes/top_bar_model.h cpp/voice/reminder_scheduler.cpp cpp/voice/reminder_scheduler.h cpp/voice/tactical_reminder.h
     cpp/data/link_health.cpp cpp/data/link_health.h
     cpp/game/match_alerts.cpp cpp/game/match_alerts.h
@@ -86,11 +100,14 @@ if(APPLE)
     target_sources(terminal_reminders PRIVATE
         cpp/voice/macos_speech_backend.cpp cpp/voice/macos_speech_backend.h)
     target_compile_definitions(terminal_reminders PUBLIC RM_TERMINAL_HAS_SPEECH=1)
-elseif(UNIX)
+elseif(UNIX OR WIN32)
     target_sources(terminal_reminders PRIVATE
         cpp/voice/piper_speech_backend.cpp cpp/voice/piper_speech_backend.h)
-    target_compile_definitions(terminal_reminders PUBLIC RM_TERMINAL_PIPER_SPEECH=1
-        RM_TERMINAL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(terminal_reminders PUBLIC RM_TERMINAL_PIPER_SPEECH=1)
+    if(UNIX)
+        target_compile_definitions(terminal_reminders PUBLIC
+            RM_TERMINAL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
 endif()
 
 # Separate from terminal_presentation because the map pane is the first component
@@ -221,10 +238,12 @@ target_compile_definitions(rm_terminal PRIVATE QT_NO_KEYWORDS)
 
 if(APPLE)
     target_compile_definitions(rm_terminal PRIVATE RM_TERMINAL_PLATFORM_MACOS=1)
-elseif(UNIX AND NOT APPLE)
+elseif(WIN32)
+    target_compile_definitions(rm_terminal PRIVATE RM_TERMINAL_PLATFORM_WINDOWS=1)
+elseif(UNIX)
     target_compile_definitions(rm_terminal PRIVATE RM_TERMINAL_PLATFORM_LINUX=1)
 else()
-    message(FATAL_ERROR "Task-1 supports macOS and Linux only")
+    message(FATAL_ERROR "Supported platforms: Windows, macOS, Linux")
 endif()
 
 include(CTest)
@@ -256,10 +275,13 @@ if(BUILD_TESTING)
     add_executable(referee_frame_test cpp/tests/referee_frame_test.cpp)
     target_link_libraries(referee_frame_test PRIVATE terminal_controller)
     add_test(NAME referee_frame COMMAND referee_frame_test)
-    add_executable(controller_link_test cpp/tests/controller_link_test.cpp)
-    target_link_libraries(controller_link_test PRIVATE terminal_controller)
-    add_test(NAME controller_link COMMAND controller_link_test)
-    set_tests_properties(controller_link PROPERTIES TIMEOUT 30)
+    # 测试用 POSIX pty,Windows 上没有对应的 pty API。
+    if(UNIX)
+        add_executable(controller_link_test cpp/tests/controller_link_test.cpp)
+        target_link_libraries(controller_link_test PRIVATE terminal_controller)
+        add_test(NAME controller_link COMMAND controller_link_test)
+        set_tests_properties(controller_link PROPERTIES TIMEOUT 30)
+    endif()
     add_executable(link_health_test cpp/tests/link_health_test.cpp)
     target_link_libraries(link_health_test PRIVATE terminal_presentation)
     add_test(NAME link_health COMMAND link_health_test)
@@ -457,7 +479,7 @@ if(BUILD_TESTING)
     # The script is also runnable directly: bash scripts/verify_mode_regression.sh
     option(RM_TERMINAL_INTEGRATION_TESTS
            "Register simulator-backed integration tests (adds ~65s to ctest)" OFF)
-    if(RM_TERMINAL_INTEGRATION_TESTS)
+    if(RM_TERMINAL_INTEGRATION_TESTS AND UNIX)
         add_test(NAME mode_regression_e2e
                  COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify_mode_regression.sh)
         set_tests_properties(mode_regression_e2e PROPERTIES

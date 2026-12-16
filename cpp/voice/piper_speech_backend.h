@@ -14,8 +14,9 @@ namespace rm_terminal
     // 播放程序的参数,带上音量(pw-play / paplay 能调,aplay 调不了)。
     QStringList player_arguments(const QString& player, const QString& path, double volume);
 
-    // Linux 的离线中文语音:Piper「超文」+ pypinyin,由 scripts/setup_voice.sh 安装。
-    // 合成走 scripts/tts_say.py,播放用 pw-play / paplay / aplay 里先找到的那个。
+    // 离线中文语音:Piper「超文」。Linux 由 scripts/setup_voice.sh 安装,合成走
+    // scripts/tts_say.py,播放用 pw-play / paplay / aplay 里先找到的那个;Windows 用
+    // 安装包自带的 piper.exe(不依赖 Python)和 ffplay.exe,不传 script。
     // 进程参数全部按数组传,不拼 shell 命令行:提醒文本是操作手输入的。
     class PiperSpeechBackend : public SpeechBackend
     {
@@ -42,7 +43,7 @@ namespace rm_terminal
         void finishPlayback(bool ok, const QString& error);
         QString lengthScale() const;
 
-        QString python_;
+        QString synth_exe_;
         QString script_;
         QString model_;
         QString player_;

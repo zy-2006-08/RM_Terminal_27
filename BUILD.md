@@ -703,12 +703,71 @@ Voice on Linux needs `bash scripts/setup_voice.sh` once (see 事件提醒). The
 `reminder_audio` test drives the real macOS `say`/`afplay` and is registered on
 macOS only.
 
+## Windows
+
+Target: Windows 10/11 x64 with MSVC 2022 + Qt 6.10.2 (`win64_msvc2022_64`,
+including the Qt SerialPort module) and vcpkg (`protobuf`, `abseil`,
+`mosquitto`).
+
+```powershell
+vcpkg install protobuf:x64-windows abseil:x64-windows mosquitto:x64-windows
+cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release `
+  -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows -DVCPKG_APPLOCAL_DEPS=ON `
+  -DProtobuf_PROTOC_EXECUTABLE="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/tools/protobuf/protoc.exe" `
+  -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+cmake --build build/ci --parallel
+$env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"   # tests load Qt DLLs from here
+ctest --test-dir build/ci --output-on-failure
+build\ci\rm_terminal.exe --safe-smoke
+```
+
+Windows-specific behaviour:
+
+- `controller_serial=auto` enumerates `QSerialPortInfo::availablePorts()`
+  (USB bridges first); the port can also be a fixed name such as `COM3`.
+- Default config is looked up in `%ProgramData%\RM Terminal\rm_terminal.conf`,
+  then `rm_terminal.conf` next to the exe. A relative `log_destination` is
+  written under `%LOCALAPPDATA%\rm_terminal`. Close the console window: a
+  double-clicked `rm_terminal.exe` frees its own console and child processes
+  (`ffmpeg`, `piper`, `ffplay`) run with `CREATE_NO_WINDOW`.
+- Video decoding uses software decode unless `/dev/dri/renderD128` exists
+  (VAAPI); `video_hwaccel=auto` falls back to `none`. Put `ffmpeg.exe` next to
+  `rm_terminal.exe` (also used for `--export-video`).
+- Reminder voice needs `tts\piper.exe`, `tts\voices\zh_CN-chaowen-medium.onnx`
+  and its `.json`, and `ffplay.exe` next to the exe (or in `tts\`). No Python
+  is needed on the target machine.
+- `controller_link_test` (POSIX pty) and the simulator-backed integration tests
+  are not built on Windows; the Python simulator still requires WSL or a POSIX
+  environment (the fake arm uses a pty).
+
+### 打包成双击就能装的安装包
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\package_windows.ps1 -FfmpegDir <含 ffmpeg.exe/ffplay.exe 的目录>
+```
+
+The script assumes the Release build above, runs `windeployqt --release
+--qmldir qml --compiler-runtime`, adds vcpkg DLLs, `ffmpeg.exe`, `ffplay.exe`,
+the repo `rm_terminal.conf` and the offline voice assets (downloaded with
+SHA-256 checks into `build\windows-downloads`, or pass `-VoiceDir`). It runs
+`rm_terminal.exe --safe-smoke` from the staged folder, writes the portable zip
+`build\windows-package\dist\RM-Terminal-Portable-<version>.zip`, and (with
+Inno Setup 6 installed) `build\windows-package\dist\RM-Terminal-Setup-<version>.exe`.
+The installer copies the program to `Program Files\RM Terminal`, writes the
+default config to `%ProgramData%\RM Terminal\rm_terminal.conf`, adds Desktop and
+Start Menu shortcuts, opens the UDP inbound firewall rule for
+`rm_terminal.exe` (removed on uninstall), and launches the terminal once.
+`.github/workflows/build.yml` has a `windows` job that builds, tests and
+uploads both artifacts.
+
 ## 平台验证状态 (platform verification status)
 
 | Platform | Build | CTest | Dynamic run (simulator, dual mode, video) |
 | --- | --- | --- | --- |
 | macOS (arm64, Homebrew Qt6) | verified before the 2027 protocol migration | verified before the migration, Debug and Release | verified before the migration |
 | Ubuntu 26.04 (x86_64, Qt 6.10.2, Wayland) | verified, Release | verified, 47/47 default suite (2026-11-16); `mode_regression_e2e` + `link_faults_e2e` last run 2026-10-31 | verified |
+| Windows 10/11 x64 (MSVC 2022, Qt 6.10.2) | not yet verified on a Windows machine | not yet verified; CI `windows` job added | not yet verified |
 
 Ubuntu was verified on 2026-10-23 at commit `d1730fe`: Release build, the 25-test
 default CTest suite, `--safe-smoke`, `python -m unittest` over `sim/`,

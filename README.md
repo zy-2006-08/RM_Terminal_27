@@ -6,6 +6,8 @@
 
 Mac 上装成双击就能用的程序：[在 Mac 上装终端：宝宝教程](docs/guides/Mac上装终端-宝宝教程.md)。
 
+Windows 10/11 上装离线安装包：[在 Windows 上装终端：宝宝教程](docs/guides/Windows上装终端-宝宝教程.md)（安装包由 `scripts/package_windows.ps1` 或 GitHub Actions 的 `windows` job 打出，尚未真机验收）。
+
 Ubuntu 上装成桌面图标（「RM 模拟器」「RM 真机」「RM 回放」）：clone 下来以后运行一次 `bash scripts/install_ubuntu.sh`。它会检查系统软件、建 `.venv`、编译、装图标；已经装好的步骤会跳过。真机配置不用拷也不用改——仓库根目录的 `rm_terminal.conf` 就是队内统一那份（已提交进仓库，所有人共用），「RM 真机」直接读它。
 
 面向 2027 赛季 RoboMaster 超级对抗赛的自定义选手端终端。
@@ -523,7 +525,8 @@ build/macos/rm_terminal --safe-smoke
 | `scripts/ubuntu/` | 桌面图标用的启动脚本、「RM 真机」图标、真机配置模板 |
 | `docs/rules/` | 官方规则手册和通信协议 PDF |
 | `docs/proposal/` | 项目方案、3.2.1 章节正文和两张架构图 |
-| `docs/guides/` | 使用指南、Mac 和 26 引擎宝宝教程、答辩问答 |
+| `docs/guides/` | 使用指南、Mac/Windows 和 26 引擎宝宝教程、答辩问答 |
+| `scripts/package_windows.ps1` | Windows 离线安装包 / 便携 zip 打包（Qt、FFmpeg、离线语音） |
 | `docs/design/` | 界面设计约定、场地坐标、大局判断表、雷达情报格式、「下一步」板块说明 |
 | `docs/notes/` | 研发记录、下一步先后表 |
 | `artifacts/` | 验收截图和运行记录，只在本机，不进 git |

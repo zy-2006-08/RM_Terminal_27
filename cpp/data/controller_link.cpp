@@ -5,14 +5,19 @@
 
 #include <QDir>
 #include <QFile>
-#include <QSocketNotifier>
 #include <QtEndian>
 
+#if defined(Q_OS_WIN)
+#include <QSerialPort>
+#include <QSerialPortInfo>
+#else
+#include <QSocketNotifier>
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
 #include <termios.h>
 #include <unistd.h>
+#endif
 
 namespace rm_terminal
 {
@@ -23,6 +28,7 @@ namespace rm_terminal
         // "auto" 时每个口听多久。控制器 25Hz:开口时多半截到半帧,下一整帧 80ms 内一定到。
         constexpr int kProbeMs = 300;
 
+#if !defined(Q_OS_WIN)
         std::optional<speed_t> termios_speed(int baud)
         {
             switch (baud)
@@ -74,6 +80,18 @@ namespace rm_terminal
             return ports;
 #endif
         }
+#else
+        // USB 串口(带 VID,如 CH340/CP210x)排前面,主板自带的 COM1 之类放后面,
+        // 少等一轮探测。
+        QStringList usb_serial_ports()
+        {
+            QStringList usb;
+            QStringList other;
+            for (const QSerialPortInfo& info : QSerialPortInfo::availablePorts())
+                (info.hasVendorIdentifier() ? usb : other) << info.portName();
+            return usb + other;
+        }
+#endif
 
     } // namespace
 
@@ -91,9 +109,20 @@ namespace rm_terminal
 
     ControllerLink::~ControllerLink()
     {
+#if defined(Q_OS_WIN)
+        if (serial_)
+        {
+            serial_->disconnect(this);
+            if (serial_->isOpen())
+                serial_->close();
+            delete serial_;
+            serial_ = nullptr;
+        }
+#else
         delete notifier_;
         if (fd_ >= 0)
             ::close(fd_);
+#endif
     }
 
     void ControllerLink::start()
@@ -121,6 +150,14 @@ namespace rm_terminal
             return;
         }
         QString reason;
+#if defined(Q_OS_WIN)
+        if (!openPort(path_, &reason))
+        {
+            retryLater(reason);
+            return;
+        }
+        attach(path_);
+#else
         const int fd = openPort(path_, &reason);
         if (fd < 0)
         {
@@ -128,9 +165,69 @@ namespace rm_terminal
             return;
         }
         attach(fd, path_);
+#endif
         markOpen();
     }
 
+#if defined(Q_OS_WIN)
+    bool ControllerLink::openPort(const QString& path, QString* reason)
+    {
+        auto* serial = new QSerialPort(this);
+        serial->setPortName(path);
+        if (!serial->setBaudRate(baud_))
+        {
+            *reason = QStringLiteral("不支持的波特率 %1").arg(baud_);
+            delete serial;
+            return false;
+        }
+        serial->setDataBits(QSerialPort::Data8);
+        serial->setParity(QSerialPort::NoParity);
+        serial->setStopBits(QSerialPort::OneStop);
+        serial->setFlowControl(QSerialPort::NoFlowControl);
+        if (!serial->open(QIODevice::ReadWrite))
+        {
+            *reason = QStringLiteral("串口打不开 %1：%2").arg(path, serial->errorString());
+            delete serial;
+            return false;
+        }
+        // 打开前积在驱动里的字节是上一次连接的残留,喂给解析器只会多出几帧旧姿态。
+        serial->clear(QSerialPort::Input);
+        serial_ = serial;
+        return true;
+    }
+
+    void ControllerLink::attach(const QString& path)
+    {
+        port_ = path;
+        parser_.clearBuffer();
+        connect(serial_, &QSerialPort::readyRead, this, &ControllerLink::onReadable);
+        connect(serial_, &QSerialPort::errorOccurred, this, [this](QSerialPort::SerialPortError error) {
+            if (!serial_)
+                return;
+            if (error != QSerialPort::ResourceError && error != QSerialPort::DeviceNotFoundError && error != QSerialPort::PermissionError)
+                return;
+            // USB 拔掉/驱动报错:设备已经没了,只能关掉重开。
+            const QString reason = QStringLiteral("串口断开：%1").arg(serial_->errorString());
+            if (probing_)
+                probeFailed();
+            else
+                closePort(reason);
+        });
+    }
+
+    void ControllerLink::detach()
+    {
+        if (!serial_)
+            return;
+        auto* serial = serial_;
+        serial_ = nullptr;
+        // 先断开:close() 引起的 errorOccurred 不能又被当成拔线。
+        serial->disconnect(this);
+        if (serial->isOpen())
+            serial->close();
+        serial->deleteLater();
+    }
+#else
     int ControllerLink::openPort(const QString& path, QString* reason) const
     {
         const QByteArray native = QFile::encodeName(path);
@@ -193,6 +290,7 @@ namespace rm_terminal
             fd_ = -1;
         }
     }
+#endif
 
     void ControllerLink::markOpen()
     {
@@ -221,10 +319,16 @@ namespace rm_terminal
         {
             const QString path = candidates_.at(next_candidate_++);
             QString reason;
+#if defined(Q_OS_WIN)
+            if (!openPort(path, &reason))
+                continue; // 别的程序占着、没权限的口跳过
+            attach(path);
+#else
             const int fd = openPort(path, &reason);
             if (fd < 0)
                 continue; // 别的程序占着、没权限的口跳过
             attach(fd, path);
+#endif
             probing_ = true;
             probe_bad_at_ = parser_.badFrames();
             if (stats_.error.isEmpty())
@@ -247,17 +351,35 @@ namespace rm_terminal
 
     bool ControllerLink::send(const QByteArray& frame)
     {
+#if defined(Q_OS_WIN)
+        if (!serial_ || !serial_->isOpen() || probing_)
+            return false;
+        // QSerialPort::write 只把字节放进 Qt 缓冲。上一帧还没出去时直接丢这帧,
+        // 不让旧姿态排队(控制器 25Hz,正常间隔远大于一帧的串口发送时间)。
+        if (serial_->bytesToWrite() > 0)
+            return false;
+        if (serial_->write(frame) != frame.size())
+            return false;
+#else
         if (fd_ < 0 || probing_)
             return false;
         const ssize_t wrote = ::write(fd_, frame.constData(), static_cast<size_t>(frame.size()));
         if (wrote != frame.size())
             return false;
+#endif
         ++stats_.sent;
         return true;
     }
 
     void ControllerLink::onReadable()
     {
+#if defined(Q_OS_WIN)
+        if (!serial_)
+            return;
+        const QByteArray bytes = serial_->readAll();
+        if (!bytes.isEmpty())
+            parser_.feed(bytes.constData(), bytes.size());
+#else
         char buffer[4096];
         while (fd_ >= 0)
         {
@@ -280,6 +402,7 @@ namespace rm_terminal
                 closePort(reason);
             return;
         }
+#endif
         drainFrames();
         // 还没认定是控制器:这些字节可能来自别的设备,坏帧不记日志。
         if (probing_)

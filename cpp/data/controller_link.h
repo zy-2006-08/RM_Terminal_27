@@ -14,7 +14,11 @@
 #include <functional>
 #include <optional>
 
+#if defined(Q_OS_WIN)
+class QSerialPort;
+#else
 class QSocketNotifier;
+#endif
 
 namespace rm_terminal
 {
@@ -22,8 +26,8 @@ namespace rm_terminal
     // 自定义控制器(小机械臂)的串口链路:打开串口、读 0x0302 帧、断了每 500ms 重开一次。
     // 不知道 MQTT 的存在 —— 转不转发由上层决定,所以单元测试用一个 pty 就能跑全部行为。
     //
-    // 用 POSIX termios 而不是 QSerialPort:后者要多装一个 Qt 模块(apt/brew/CI 三处都要
-    // 改),而这里只需要 115200 8N1 读写,macOS 和 Linux 的 termios 都够用。
+    // macOS 和 Linux 用 POSIX termios,不增加 Qt 模块依赖;Windows 没有 termios,走
+    // Qt6::SerialPort(只在 WIN32 构建时链接)。
     class ControllerLink final : public QObject
     {
         Q_OBJECT
@@ -67,8 +71,13 @@ namespace rm_terminal
 
     private:
         void tryOpen();
+#if defined(Q_OS_WIN)
+        bool openPort(const QString& path, QString* reason);
+        void attach(const QString& path);
+#else
         int openPort(const QString& path, QString* reason) const;
         void attach(int fd, const QString& path);
+#endif
         void detach();
         void markOpen();
         void retryLater(const QString& reason);
@@ -80,8 +89,12 @@ namespace rm_terminal
 
         QString path_;
         int baud_;
+#if defined(Q_OS_WIN)
+        QSerialPort* serial_ = nullptr;
+#else
         int fd_ = -1;
         QSocketNotifier* notifier_ = nullptr;
+#endif
         QTimer retry_;
         RefereeFrameParser parser_;
         Stats stats_;
