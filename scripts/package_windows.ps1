@@ -6,6 +6,11 @@
 # 找不到构建目录时会尝试配置并编译。第一次打包要联网下载 piper 语音（约 22 MB）和
 # 中文模型（约 63 MB），都有 SHA256 校验，缓存在 build\windows-downloads。
 # ffmpeg.exe / ffplay.exe 用 -FfmpegDir 指定，或事先放进 PATH。
+#
+# 默认还会打 Windows 傻瓜版模拟器（RM-Simulator-Setup-*.exe / RM-Simulator-Portable-*.zip）：
+# 复用终端 stage，再带上 Python 3.12 运行时（含 tkinter）、paho-mqtt / protobuf 离线包和
+# mosquitto.exe。需要 -PythonDir（或 PATH 里的 python.exe，带 tkinter）和 -MosquittoDir
+# （或 Program Files\mosquitto / PATH 里的 mosquitto.exe）；-SkipSimulator 可跳过。
 param(
     [string]$BuildDir = "",
     [string]$Config = "Release",
@@ -13,9 +18,12 @@ param(
     [string]$VoiceDir = "",
     [string]$QtBin = "",
     [string]$Iscc = "",
+    [string]$PythonDir = "",
+    [string]$MosquittoDir = "",
     [string]$Version = "",
     [switch]$SkipInstaller,
-    [switch]$SkipVoiceDownload
+    [switch]$SkipVoiceDownload,
+    [switch]$SkipSimulator
 )
 
 $ErrorActionPreference = "Stop"
@@ -276,3 +284,158 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
     Step "完成：$installer"
 }
 Step "完成：$zip"
+
+# ---------------------------------------------------------------- 3. Windows 模拟器包
+if (-not $SkipSimulator) {
+    Step "模拟器 1/5 准备 Python 运行时和 Mosquitto"
+    if (-not $PythonDir) {
+        $pyCmd = Get-Command python.exe -ErrorAction SilentlyContinue
+        if ($pyCmd) {
+            $PythonDir = (& $pyCmd.Source -c "import sys; print(sys.base_prefix)").Trim()
+        }
+    }
+    if (-not $PythonDir -or -not (Test-Path (Join-Path $PythonDir "python.exe"))) {
+        Die "找不到带标准库的 Python：用 -PythonDir 指定含 python.exe 的目录（需要 Lib\tkinter 和 tcl）"
+    }
+    $PythonDir = (Resolve-Path $PythonDir).Path
+    if (-not (Test-Path (Join-Path $PythonDir "Lib\tkinter")) -or -not (Test-Path (Join-Path $PythonDir "tcl"))) {
+        Die "Python 目录 $PythonDir 缺少 tkinter/tcl，模拟器控制面板需要它们"
+    }
+
+    if (-not $MosquittoDir) {
+        foreach ($candidate in @("${env:ProgramFiles}\mosquitto", "${env:ProgramFiles(x86)}\mosquitto")) {
+            if ($candidate -and (Test-Path (Join-Path $candidate "mosquitto.exe"))) { $MosquittoDir = $candidate; break }
+        }
+    }
+    if (-not $MosquittoDir) {
+        $mCmd = Get-Command mosquitto.exe -ErrorAction SilentlyContinue
+        if ($mCmd) { $MosquittoDir = Split-Path -Parent $mCmd.Source }
+    }
+    if (-not $MosquittoDir -or -not (Test-Path (Join-Path $MosquittoDir "mosquitto.exe"))) {
+        Die "找不到 mosquitto.exe：用 -MosquittoDir 指定含 mosquitto.exe 的目录，或先安装 Mosquitto 2.1.4"
+    }
+    $MosquittoDir = (Resolve-Path $MosquittoDir).Path
+
+    $SimOutRoot = Join-Path $Root "build\windows-package-sim"
+    $SimStage = Join-Path $SimOutRoot "RM Simulator"
+    if (Test-Path $SimStage) { Remove-Item -Recurse -Force $SimStage }
+    New-Item -ItemType Directory -Force -Path $SimStage | Out-Null
+
+    # 复制终端 stage（程序、Qt、ffmpeg、语音、配置），模拟器包就是完整的终端 + 模拟器环境。
+    Get-ChildItem $Stage -Force | ForEach-Object { Copy-Item $_.FullName $SimStage -Recurse -Force }
+    Step "模拟器 2/5 收集模拟脚本和 Python 依赖"
+    Copy-Item (Join-Path $Root "sim") (Join-Path $SimStage "sim") -Recurse -Force
+    Copy-Item (Join-Path $Root "generated") (Join-Path $SimStage "generated") -Recurse -Force
+    Get-ChildItem $SimStage -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue |
+        Remove-Item -Recurse -Force
+    Get-ChildItem $SimStage -Recurse -File -Include "*.pyc", "*.pyo" -ErrorAction SilentlyContinue | Remove-Item -Force
+
+    $pyStage = Join-Path $SimStage "python"
+    Copy-Item $PythonDir $pyStage -Recurse -Force
+    foreach ($rel in @("Lib\test", "Lib\idlelib", "Lib\ensurepip", "Lib\turtledemo", "Lib\lib2to3",
+                       "Lib\site-packages", "Scripts", "Doc", "include", "libs", "Tools")) {
+        $prune = Join-Path $pyStage $rel
+        if (Test-Path $prune) { Remove-Item -Recurse -Force $prune }
+    }
+    $pyStageSite = Join-Path $pyStage "Lib\site-packages"
+    New-Item -ItemType Directory -Force -Path $pyStageSite | Out-Null
+    & (Join-Path $PythonDir "python.exe") -m pip install --disable-pip-version-check --no-warn-script-location `
+        --no-cache-dir --target $pyStageSite "paho-mqtt==2.2.0" "protobuf==7.36.2"
+    if ($LASTEXITCODE -ne 0) { Die "给模拟器包安装 paho-mqtt / protobuf 失败" }
+
+    $mosqStage = Join-Path $SimStage "mosquitto"
+    New-Item -ItemType Directory -Force -Path $mosqStage | Out-Null
+    Get-ChildItem $MosquittoDir -Force | ForEach-Object { Copy-Item $_.FullName $mosqStage -Recurse -Force }
+    if (-not (Test-Path (Join-Path $mosqStage "mosquitto.exe"))) { Die "复制 mosquitto.exe 失败" }
+
+    # 启动脚本保持纯 ASCII，避免 cmd.exe 代码页问题；文件名可以是中文。
+    $batPath = Join-Path $SimStage "启动模拟器.bat"
+    $bat = "@echo off`r`ntitle RM Simulator`r`ncd /d `"%~dp0`"`r`n`"%~dp0python\python.exe`" -u `"%~dp0sim\run_simulator.py`" %*`r`nif errorlevel 1 (`r`n  echo.`r`n  pause`r`n)`r`n"
+    [System.IO.File]::WriteAllText($batPath, $bat, [System.Text.Encoding]::ASCII)
+
+    Step "模拟器 3/5 自检打包后的 Python 和模拟器链路"
+    Push-Location $SimStage
+    try {
+        & (Join-Path $pyStage "python.exe") -c "import sys, tkinter, paho.mqtt.client, google.protobuf, sim.arm_protocol, sim.run_simulator"
+        if ($LASTEXITCODE -ne 0) { Die "打包后的 Python 自检失败（tkinter / paho-mqtt / protobuf / sim）" }
+        $env:RM_SIM_LOGS = Join-Path $SimOutRoot "smoke-logs-3"
+        & (Join-Path $pyStage "python.exe") -u "sim\run_simulator.py" --seat 3 --smoke
+        if ($LASTEXITCODE -ne 0) { Die "模拟器包自检失败（席位 3）" }
+        $env:RM_SIM_LOGS = Join-Path $SimOutRoot "smoke-logs-6"
+        & (Join-Path $pyStage "python.exe") -u "sim\run_simulator.py" --seat 6 --smoke
+        if ($LASTEXITCODE -ne 0) { Die "模拟器包自检失败（席位 6）" }
+    } finally {
+        Remove-Item Env:RM_SIM_LOGS -ErrorAction SilentlyContinue
+        Pop-Location
+    }
+
+    Step "模拟器 4/5 打便携版 zip"
+    $simZipBase = Join-Path $Dist "RM-Simulator-Portable-$Version"
+    $simZip = "$simZipBase.zip"
+    Remove-Item -Force $simZip -ErrorAction SilentlyContinue
+    & (Join-Path $PythonDir "python.exe") -c "import shutil, sys; shutil.make_archive(sys.argv[1], 'zip', root_dir=sys.argv[2], base_dir=sys.argv[3])" `
+        $simZipBase $SimOutRoot "RM Simulator"
+    if ($LASTEXITCODE -ne 0) { Die "模拟器便携版 zip 打包失败" }
+    Step "完成：$simZip"
+
+    if (-not $SkipInstaller) {
+        Step "模拟器 5/5 用 Inno Setup 打安装包"
+        if (-not $Iscc) {
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $Iscc = $cmd.Source }
+        }
+        if (-not $Iscc) {
+            foreach ($candidate in @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")) {
+                if (Test-Path $candidate) { $Iscc = $candidate; break }
+            }
+        }
+        if (-not $Iscc -or -not (Test-Path $Iscc)) { Die "找不到 ISCC.exe：装 Inno Setup 6，或用 -Iscc 指定路径" }
+
+        $simIssPath = Join-Path $SimOutRoot "RM-Simulator.iss"
+        $simIss = @"
+[Setup]
+AppId={{8E0C2D64-7B1A-4E1F-9D3C-6A5B2F4C8E71}
+AppName=RM 模拟器
+AppVersion=$Version
+AppVerName=RM 模拟器 $Version
+VersionInfoVersion=$version4
+DefaultDirName={autopf}\RM Simulator
+DefaultGroupName=RM 模拟器
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputDir=$Dist
+OutputBaseFilename=RM-Simulator-Setup-$Version
+Compression=lzma2/fast
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayName=RM 模拟器
+
+[Tasks]
+Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："
+
+[Files]
+Source: "$SimStage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\RM 模拟器"; Filename: "{app}\启动模拟器.bat"; WorkingDir: "{app}"; IconFilename: "{app}\rm_terminal.exe"
+Name: "{autodesktop}\RM 模拟器"; Filename: "{app}\启动模拟器.bat"; WorkingDir: "{app}"; IconFilename: "{app}\rm_terminal.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""RM Simulator Video"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""RM Simulator Video"" dir=in action=allow program=""{app}\rm_terminal.exe"" protocol=udp enable=yes profile=any"; Flags: runhidden
+Filename: "{app}\启动模拟器.bat"; Description: "启动 RM 模拟器"; Flags: nowait postinstall skipifsilent runasoriginaluser
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""RM Simulator Video"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"
+"@
+        [System.IO.File]::WriteAllText($simIssPath, $simIss, (New-Object System.Text.UTF8Encoding($true)))
+        & $Iscc $simIssPath
+        if ($LASTEXITCODE -ne 0) { Die "模拟器 Inno Setup 编译失败" }
+        $simInstaller = Join-Path $Dist "RM-Simulator-Setup-$Version.exe"
+        if (-not (Test-Path $simInstaller)) { Die "Inno Setup 没有产出 $simInstaller" }
+        Step "完成：$simInstaller"
+    }
+}

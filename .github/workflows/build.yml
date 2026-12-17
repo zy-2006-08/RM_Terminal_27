@@ -83,6 +83,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 打包脚本把 Python 运行时（含 tkinter/tcl）一起塞进模拟器包。
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       # cl.exe / link.exe / Windows SDK need the MSVC environment; the runner's
       # default shell is PowerShell.
       - uses: ilammy/msvc-dev-cmd@v1
@@ -143,15 +148,30 @@ jobs:
           & build\ci\rm_terminal.exe --safe-smoke
           exit $LASTEXITCODE
 
+      # MQTT broker for the simulator package; checksum from the winget manifest for 2.1.4.
+      - name: Install Mosquitto broker
+        run: |
+          New-Item -ItemType Directory -Force -Path build\mosquitto | Out-Null
+          $installer = "build\mosquitto\mosquitto-2.1.4-install-windows-x64.exe"
+          curl.exe -fsSL --retry 5 --retry-delay 5 --connect-timeout 30 -o $installer https://mosquitto.org/files/binary/win64/mosquitto-2.1.4-install-windows-x64.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+          $expected = "034017c8f8e3b5b86bdbd971f6c5184370311058e4de7b96a0f10204bbb9e7c8"
+          if ($hash -ne $expected) { throw "mosquitto installer sha256 mismatch: $hash" }
+          Start-Process -FilePath $installer -ArgumentList "/S" -Wait
+          if (-not (Test-Path "C:\Program Files\mosquitto\mosquitto.exe")) { throw "mosquitto.exe not installed" }
+
       # Static ffmpeg/ffplay for video and reminder voice; piper + the Chinese
-      # model are fetched and SHA256-checked by package_windows.ps1.
+      # model are fetched and SHA256-checked by package_windows.ps1. The same
+      # script also builds the simulator package (bundled Python, mosquitto,
+      # sim scripts) and runs its loopback smoke checks.
       - name: Package
         run: |
           New-Item -ItemType Directory -Force -Path build\ffmpeg | Out-Null
           curl.exe -fL --retry 3 --retry-delay 5 --connect-timeout 30 -o build\ffmpeg\ffmpeg.zip https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive -Path build\ffmpeg\ffmpeg.zip -DestinationPath build\ffmpeg\extract -Force
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package_windows.ps1 -BuildDir build\ci -FfmpegDir build\ffmpeg\extract
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package_windows.ps1 -BuildDir build\ci -FfmpegDir build\ffmpeg\extract -PythonDir "$env:pythonLocation" -MosquittoDir "C:\Program Files\mosquitto"
           exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@v4
@@ -160,6 +180,8 @@ jobs:
           path: |
             build/windows-package/dist/RM-Terminal-Setup-*.exe
             build/windows-package/dist/RM-Terminal-Portable-*.zip
+            build/windows-package/dist/RM-Simulator-Setup-*.exe
+            build/windows-package/dist/RM-Simulator-Portable-*.zip
           if-no-files-found: error
 
   simulator:
@@ -174,7 +196,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install simulator dependencies
-        run: pip install protobuf paho-mqtt
+        run: |
+          pip install protobuf==7.36.2 paho-mqtt==2.2.0
+          brew install mosquitto
 
       # sim/ is the deterministic test fixture, not shipped code. Import and
       # bytecode checks catch the broken-import class of error that the C++ suite
@@ -183,3 +207,17 @@ jobs:
         run: |
           python -m py_compile sim/*.py
           python -c "import sim.constants, sim.video_protocol, sim.video_sender, sim.match_server"
+
+      - name: Simulator unit tests
+        run: |
+          python -m sim.test_arm_protocol
+          python -m sim.test_fake_arm_tcp
+          python -m sim.test_run_simulator
+
+      # Starts mosquitto, link proxy, match server, video sender and the TCP
+      # fake arm, then verifies MQTT via the proxy, UDP video, arm TCP frames
+      # both ways (0x0302 / 0x0309) and the generated sim.conf.
+      - name: Simulator loopback smoke
+        run: |
+          python sim/run_simulator.py --seat 3 --smoke
+          python sim/run_simulator.py --seat 6 --smoke

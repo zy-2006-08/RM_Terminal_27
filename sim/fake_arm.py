@@ -1,14 +1,17 @@
-"""假机械臂：在一个 pty 上按控制器固件的格式每秒发 25 帧 0x0302，同时收终端转来的
+"""假机械臂：按控制器固件的格式每秒发 25 帧 0x0302，同时收终端转来的
 0x0309（车的机械臂回传），收到的内容发到 sim/Arm/feedback。
 
-终端的 controller_serial 指向这里的符号链接，就和接了一根真的 USB 串口线一样。
+路径是串口符号链接时用 pty（macOS/Linux，和接了一根真的 USB 串口线一样）；
+路径是 tcp://host:port 时监听回环 TCP（Windows 没有 pty，也不需要虚拟串口驱动）。
+终端配置项 controller_serial 填同一个路径。
 
     .venv/bin/python -m sim.fake_arm                        # 链接到 /tmp/rm_terminal_arm
     .venv/bin/python -m sim.fake_arm --path /tmp/arm --no-mqtt
+    python -m sim.fake_arm --path tcp://127.0.0.1:3402      # Windows 默认
 
 控制面板（或 sim/links.py）通过 sim/Arm/* 控制它：
-    sim/Arm/plugged  1 / 0   插回 / 拔线。拔线 = 关掉 pty 并删掉符号链接，终端那边读到
-                             设备错误、再也找不到路径，和真的拔 USB 一样
+    sim/Arm/plugged  1 / 0   插回 / 拔线。拔线 = 关掉 pty / 监听端口，终端那边读到
+                             设备错误或连接断开，和真的拔 USB 一样
     sim/Arm/joints   JSON    6 个关节角（度）
     sim/Arm/bad      任意    发一帧数据段被翻转一位的坏帧
 """
@@ -16,27 +19,40 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import os
 import signal
+import socket
 import sys
 import threading
 import time
-import tty
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sim.arm_protocol import (CMD_ARM_FEEDBACK, CMD_CUSTOM_CONTROLLER, FEEDBACK_BYTES,
                               FrameParser, decode_feedback, encode_frame, joints_payload)
-from sim.constants import (ARM_SERIAL_PATH, MQTT_PORT, SERVER_HOST, T_SIM_ARM_BAD,
-                           T_SIM_ARM_FEEDBACK, T_SIM_ARM_JOINTS, T_SIM_ARM_PLUGGED)
+from sim.constants import (ARM_SERIAL_PATH, ARM_TCP_PORT, MQTT_PORT, SERVER_HOST,
+                           T_SIM_ARM_BAD, T_SIM_ARM_FEEDBACK, T_SIM_ARM_JOINTS,
+                           T_SIM_ARM_PLUGGED)
+
+if os.name != "nt":
+    import fcntl
+    import tty
 
 
 class FakeArm:
     def __init__(self, path: str) -> None:
         self.path = path
+        self.tcp = path.startswith("tcp://")
+        self.listener: socket.socket | None = None
+        self.client: socket.socket | None = None
+        self.bound_port: int | None = None
+        if self.tcp:
+            url = urlsplit(path)
+            self.tcp_host = url.hostname or SERVER_HOST
+            self.tcp_port = url.port if url.port is not None else ARM_TCP_PORT
         self.lock = threading.Lock()
         self.joints_deg = [0.0] * 6
         self.bad_pending = 0
@@ -50,6 +66,26 @@ class FakeArm:
         self.feedback_flag: int | None = None
 
     def plug(self) -> None:
+        if self.tcp:
+            with self.lock:
+                if self.listener is not None:
+                    return
+                server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                if os.name != "nt":
+                    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                try:
+                    server.bind((self.tcp_host, self.tcp_port))
+                    server.listen(1)
+                    server.setblocking(False)
+                except OSError as exc:
+                    server.close()
+                    print(f"[fake_arm] 监听 {self.path} 失败：{exc}", flush=True)
+                    return
+                self.listener = server
+                self.bound_port = server.getsockname()[1]
+                self.client = None
+            print(f"[fake_arm] 插上 {self.path} -> 监听 {self.tcp_host}:{self.bound_port}", flush=True)
+            return
         with self.lock:
             if self.master is not None:
                 return
@@ -65,6 +101,20 @@ class FakeArm:
         print(f"[fake_arm] 插上 {self.path} -> {os.ttyname(slave)}", flush=True)
 
     def unplug(self) -> None:
+        if self.tcp:
+            with self.lock:
+                had = self.listener is not None or self.client is not None
+                for sock in (self.client, self.listener):
+                    if sock is not None:
+                        try:
+                            sock.close()
+                        except OSError:
+                            pass
+                self.client = self.listener = None
+                self.bound_port = None
+            if had:
+                print("[fake_arm] 拔线", flush=True)
+            return
         with self.lock:
             if self.master is None:
                 return
@@ -75,22 +125,34 @@ class FakeArm:
                 os.remove(self.path)
         print("[fake_arm] 拔线", flush=True)
 
+    def _next_frame(self) -> bytes:
+        frame = bytearray(encode_frame(CMD_CUSTOM_CONTROLLER, joints_payload(self.joints_deg),
+                                       self.seq))
+        self.seq = (self.seq + 1) & 0xFF
+        if self.bad_pending:
+            self.bad_pending -= 1
+            frame[20] ^= 0x40
+        return bytes(frame)
+
     def tick(self) -> None:
         with self.lock:
+            if self.tcp:
+                self._tcp_tick()
+                return
             if self.master is None:
                 return
-            frame = bytearray(encode_frame(CMD_CUSTOM_CONTROLLER, joints_payload(self.joints_deg),
-                                           self.seq))
-            self.seq = (self.seq + 1) & 0xFF
-            if self.bad_pending:
-                self.bad_pending -= 1
-                frame[20] ^= 0x40
             try:
-                os.write(self.master, bytes(frame))
+                os.write(self.master, self._next_frame())
                 self.sent += 1
             except (BlockingIOError, OSError):
                 pass
             self._read_feedback()
+
+    def _consume_feedback(self, chunk: bytes) -> None:
+        for cmd_id, data in self.parser.feed(chunk):
+            if cmd_id == CMD_ARM_FEEDBACK and len(data) >= FEEDBACK_BYTES:
+                self.feedback_deg, self.feedback_flag = decode_feedback(data)
+                self.feedback_frames += 1
 
     def _read_feedback(self) -> None:
         while True:
@@ -100,10 +162,58 @@ class FakeArm:
                 return
             if not chunk:
                 return
-            for cmd_id, data in self.parser.feed(chunk):
-                if cmd_id == CMD_ARM_FEEDBACK and len(data) >= FEEDBACK_BYTES:
-                    self.feedback_deg, self.feedback_flag = decode_feedback(data)
-                    self.feedback_frames += 1
+            self._consume_feedback(chunk)
+
+    def _drop_client(self) -> None:
+        if self.client is None:
+            return
+        try:
+            self.client.close()
+        except OSError:
+            pass
+        self.client = None
+        print("[fake_arm] 终端断开", flush=True)
+
+    def _read_feedback_tcp(self) -> None:
+        if self.client is None:
+            return
+        while True:
+            try:
+                chunk = self.client.recv(4096)
+            except BlockingIOError:
+                return
+            except OSError:
+                self._drop_client()
+                return
+            if not chunk:
+                self._drop_client()
+                return
+            self._consume_feedback(chunk)
+
+    def _tcp_tick(self) -> None:
+        self._read_feedback_tcp()
+        if self.client is None and self.listener is not None:
+            conn = None
+            addr = ("", 0)
+            try:
+                conn, addr = self.listener.accept()
+            except (BlockingIOError, OSError):
+                pass
+            if conn is not None:
+                conn.setblocking(False)
+                self.client = conn
+                print(f"[fake_arm] 终端已连接 {addr[0]}:{addr[1]}", flush=True)
+        if self.client is None:
+            return
+        try:
+            self.client.sendall(self._next_frame())
+            self.sent += 1
+        except BlockingIOError:
+            return
+        except OSError:
+            self._drop_client()
+            return
+        self._read_feedback_tcp()
 
     def feedback_report(self) -> bytes:
         with self.lock:

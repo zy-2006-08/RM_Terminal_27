@@ -19,6 +19,7 @@ class QSerialPort;
 #else
 class QSocketNotifier;
 #endif
+class QTcpSocket;
 
 namespace rm_terminal
 {
@@ -84,17 +85,24 @@ namespace rm_terminal
         void probeNext();
         void probeFailed();
         void onReadable();
+        void openTcp();
+        void onTcpConnected();
+        void onTcpReadable();
+        void reportBadFrames();
         void closePort(const QString& reason);
         void drainFrames();
 
         QString path_;
         int baud_;
+        bool tcp_ = false;
 #if defined(Q_OS_WIN)
         QSerialPort* serial_ = nullptr;
 #else
         int fd_ = -1;
         QSocketNotifier* notifier_ = nullptr;
 #endif
+        // 模拟器的假机械臂走回环 TCP(Windows 没有 pty,也免装虚拟串口驱动)。
+        QTcpSocket* socket_ = nullptr;
         QTimer retry_;
         RefereeFrameParser parser_;
         Stats stats_;

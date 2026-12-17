@@ -28,7 +28,7 @@ from sim.constants import (MQTT_PORT, SELF_ROBOT_ID, SERVER_HOST, T_ROBOT_RESPAW
                            T_SIM_AUTO_HP, T_SIM_LINK_CAR, T_SIM_LINK_MQTT,
                            T_SIM_LINK_VIDEO, T_SIM_STATE)
 
-PY = ROOT / ".venv" / "bin" / "python"
+PY = Path(sys.executable)
 CTRL = ROOT / "sim" / "match_control.py"
 
 

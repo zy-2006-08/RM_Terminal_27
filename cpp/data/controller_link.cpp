@@ -5,6 +5,8 @@
 
 #include <QDir>
 #include <QFile>
+#include <QTcpSocket>
+#include <QUrl>
 #include <QtEndian>
 
 #if defined(Q_OS_WIN)
@@ -99,6 +101,7 @@ namespace rm_terminal
     {
         stats_.configured = !path_.isEmpty();
         stats_.path = path_;
+        tcp_ = path_.startsWith(QLatin1String("tcp://"));
         auto_ = path_ == QLatin1String("auto");
         lister_ = usb_serial_ports;
         retry_.setSingleShot(true);
@@ -109,6 +112,13 @@ namespace rm_terminal
 
     ControllerLink::~ControllerLink()
     {
+        if (socket_)
+        {
+            socket_->disconnect(this);
+            socket_->abort();
+            delete socket_;
+            socket_ = nullptr;
+        }
 #if defined(Q_OS_WIN)
         if (serial_)
         {
@@ -147,6 +157,11 @@ namespace rm_terminal
             candidates_ = lister_();
             next_candidate_ = 0;
             probeNext();
+            return;
+        }
+        if (tcp_)
+        {
+            openTcp();
             return;
         }
         QString reason;
@@ -217,6 +232,14 @@ namespace rm_terminal
 
     void ControllerLink::detach()
     {
+        if (socket_)
+        {
+            auto* socket = socket_;
+            socket_ = nullptr;
+            socket->disconnect(this);
+            socket->abort();
+            socket->deleteLater();
+        }
         if (!serial_)
             return;
         auto* serial = serial_;
@@ -277,6 +300,14 @@ namespace rm_terminal
 
     void ControllerLink::detach()
     {
+        if (socket_)
+        {
+            auto* socket = socket_;
+            socket_ = nullptr;
+            socket->disconnect(this);
+            socket->abort();
+            socket->deleteLater();
+        }
         if (notifier_)
         {
             // 正处在这个 notifier 的 activated 槽里,不能当场 delete。
@@ -291,6 +322,76 @@ namespace rm_terminal
         }
     }
 #endif
+
+    void ControllerLink::openTcp()
+    {
+        const QUrl url(path_);
+        const int port = url.port();
+        if (!url.isValid() || url.host().isEmpty() || port <= 0 || port > 65535)
+        {
+            retryLater(QStringLiteral("模拟控制器地址无效：%1").arg(path_));
+            return;
+        }
+        port_ = path_;
+        parser_.clearBuffer();
+        auto* socket = new QTcpSocket(this);
+        socket_ = socket;
+        connect(socket, &QTcpSocket::connected, this, &ControllerLink::onTcpConnected);
+        connect(socket, &QTcpSocket::readyRead, this, &ControllerLink::onTcpReadable);
+        connect(socket, &QTcpSocket::disconnected, this, [this, socket]() {
+            if (socket_ != socket)
+                return;
+            closePort(QStringLiteral("模拟控制器断开"));
+        });
+        connect(socket, &QAbstractSocket::errorOccurred, this, [this, socket](QAbstractSocket::SocketError) {
+            if (socket_ != socket)
+                return;
+            if (stats_.open)
+            {
+                closePort(QStringLiteral("模拟控制器断开：%1").arg(socket->errorString()));
+                return;
+            }
+            // 还没连上就失败(假机械臂没开):走 retryLater,相同原因只记一条日志。
+            const QString reason = QStringLiteral("模拟控制器连不上 %1：%2").arg(path_, socket->errorString());
+            detach();
+            retryLater(reason);
+        });
+        socket->connectToHost(url.host(), static_cast<quint16>(port));
+    }
+
+    void ControllerLink::onTcpConnected()
+    {
+        if (!socket_)
+            return;
+        markOpen();
+    }
+
+    void ControllerLink::onTcpReadable()
+    {
+        if (!socket_)
+            return;
+        const QByteArray bytes = socket_->readAll();
+        if (!bytes.isEmpty())
+            parser_.feed(bytes.constData(), bytes.size());
+        drainFrames();
+        reportBadFrames();
+    }
+
+    void ControllerLink::reportBadFrames()
+    {
+        // 还没认定是控制器:这些字节可能来自别的设备,坏帧不记日志。
+        if (probing_)
+            return;
+
+        const std::uint64_t bad = parser_.badFrames() - ignored_bad_;
+        const MonotonicMs now = monotonic_now();
+        if (bad != logged_bad_frames_ && (!bad_logged_at_ || now - *bad_logged_at_ >= 1000))
+        {
+            StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"), {QStringLiteral("state=bad_frames"), QStringLiteral("total=%1").arg(bad)});
+            logged_bad_frames_ = bad;
+            bad_logged_at_ = now;
+        }
+    }
 
     void ControllerLink::markOpen()
     {
@@ -351,6 +452,17 @@ namespace rm_terminal
 
     bool ControllerLink::send(const QByteArray& frame)
     {
+        if (tcp_)
+        {
+            if (!socket_ || socket_->state() != QAbstractSocket::ConnectedState || probing_)
+                return false;
+            if (socket_->bytesToWrite() > 0)
+                return false;
+            if (socket_->write(frame) != frame.size())
+                return false;
+            ++stats_.sent;
+            return true;
+        }
 #if defined(Q_OS_WIN)
         if (!serial_ || !serial_->isOpen() || probing_)
             return false;
@@ -404,18 +516,7 @@ namespace rm_terminal
         }
 #endif
         drainFrames();
-        // 还没认定是控制器:这些字节可能来自别的设备,坏帧不记日志。
-        if (probing_)
-            return;
-
-        const std::uint64_t bad = parser_.badFrames() - ignored_bad_;
-        const MonotonicMs now = monotonic_now();
-        if (bad != logged_bad_frames_ && (!bad_logged_at_ || now - *bad_logged_at_ >= 1000))
-        {
-            StructuredLog::write(LogLevel::warning, QStringLiteral("controller_link"), {QStringLiteral("state=bad_frames"), QStringLiteral("total=%1").arg(bad)});
-            logged_bad_frames_ = bad;
-            bad_logged_at_ = now;
-        }
+        reportBadFrames();
     }
 
     void ControllerLink::drainFrames()

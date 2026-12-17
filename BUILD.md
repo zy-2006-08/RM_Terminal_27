@@ -738,8 +738,16 @@ Windows-specific behaviour:
   and its `.json`, and `ffplay.exe` next to the exe (or in `tts\`). No Python
   is needed on the target machine.
 - `controller_link_test` (POSIX pty) and the simulator-backed integration tests
-  are not built on Windows; the Python simulator still requires WSL or a POSIX
-  environment (the fake arm uses a pty).
+  are not built on Windows. The Python simulator itself runs on Windows:
+  `sim/fake_arm.py --path tcp://127.0.0.1:3402` listens on loopback instead of
+  a pty, and `ControllerLink` connects to `tcp://host:port` with `QTcpSocket`
+  (no virtual COM driver). `controller_link_tcp_test` covers this path on all
+  platforms. `sim/run_simulator.py` is the cross-platform launcher used by the
+  Windows bundle: seat prompt, mosquitto + proxy + match server + video +
+  TCP fake arm + Tk control panel + terminal, loopback `sim.conf` under
+  `%LOCALAPPDATA%\rm_terminal\sim_logs`, child cleanup via a Job Object, and
+  `--seat N --smoke` checks MQTT through the proxy, UDP video, arm frames both
+  ways and the generated config.
 
 ### 打包成双击就能装的安装包
 
@@ -761,13 +769,34 @@ Start Menu shortcuts, opens the UDP inbound firewall rule for
 `.github/workflows/build.yml` has a `windows` job that builds, tests and
 uploads both artifacts.
 
+### 打 Windows 模拟器包
+
+The same script (after the terminal stage) also builds the self-contained
+simulator unless `-SkipSimulator` is passed. It needs a Windows Python 3.12
+with `Lib\tkinter` and `tcl` (`-PythonDir`, default from `python.exe` on PATH)
+and a Mosquitto 2.1.x directory (`-MosquittoDir`, default
+`%ProgramFiles%\mosquitto`). It copies the terminal stage, `sim/`, `generated/`,
+the Python runtime and the Mosquitto files into `build\windows-package-sim\RM Simulator`,
+installs `paho-mqtt==2.2.0` and `protobuf==7.36.2` into the staged
+`Lib\site-packages`, writes the ASCII `启动模拟器.bat` launcher, runs the staged
+Python self-check plus `run_simulator.py --seat 3 --smoke` and `--seat 6 --smoke`,
+and produces `build\windows-package\dist\RM-Simulator-Portable-<version>.zip`
+and (with Inno Setup 6) `RM-Simulator-Setup-<version>.exe` (own AppId, installs to
+`Program Files\RM Simulator`, Start Menu/Desktop `RM 模拟器` shortcut using the
+embedded terminal icon, firewall rule `RM Simulator Video`). CI downloads the
+official Mosquitto 2.1.4 x64 installer, checks SHA-256
+`034017c8f8e3b5b86bdbd971f6c5184370311058e4de7b96a0f10204bbb9e7c8`, installs it
+silently, and uploads the simulator artifacts with `windows-package`. The macOS
+`simulator` job also runs `sim.test_arm_protocol`, `sim.test_fake_arm_tcp`,
+`sim.test_run_simulator` and the seat 3/6 loopback smoke.
+
 ## 平台验证状态 (platform verification status)
 
 | Platform | Build | CTest | Dynamic run (simulator, dual mode, video) |
 | --- | --- | --- | --- |
 | macOS (arm64, Homebrew Qt6) | verified before the 2027 protocol migration | verified before the migration, Debug and Release | verified before the migration |
 | Ubuntu 26.04 (x86_64, Qt 6.10.2, Wayland) | verified, Release | verified, 47/47 default suite (2026-11-16); `mode_regression_e2e` + `link_faults_e2e` last run 2026-10-31 | verified |
-| Windows 10/11 x64 (MSVC 2022, Qt 6.10.2) | not yet verified on a Windows machine | not yet verified; CI `windows` job added | not yet verified |
+| Windows 10/11 x64 (MSVC 2022, Qt 6.10.2) | not yet verified on a real Windows machine; CI `windows` job builds, tests and packages | CI runs CTest incl. `controller_link_tcp`, `--safe-smoke` | CI loopback simulator smoke (MQTT/UDP/TCP); no real-device run yet |
 
 Ubuntu was verified on 2026-10-23 at commit `d1730fe`: Release build, the 25-test
 default CTest suite, `--safe-smoke`, `python -m unittest` over `sim/`,

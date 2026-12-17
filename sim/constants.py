@@ -91,4 +91,9 @@ T_SIM_ARM_FEEDBACK = "sim/Arm/feedback"  # 假机械臂收到的车的回传（�
 # 只断终端这一跳，模拟器自己和控制面板照常连着，按钮才能再把它接回来。
 MQTT_PROXY_PORT = 3335
 # 假机械臂的串口（pty 的符号链接），对应终端配置 controller_serial。
-ARM_SERIAL_PATH = os.environ.get("RM_ARM_SERIAL", "/tmp/rm_terminal_arm")
+# Windows 没有 pty：假机械臂监听回环 TCP，终端用 tcp:// 地址连它，不需要装虚拟串口驱动。
+ARM_TCP_HOST = SERVER_HOST
+ARM_TCP_PORT = int(os.environ.get("RM_ARM_TCP_PORT", "3402"))
+ARM_TCP_PATH = f"tcp://{ARM_TCP_HOST}:{ARM_TCP_PORT}"
+ARM_SERIAL_PATH = os.environ.get(
+    "RM_ARM_SERIAL", ARM_TCP_PATH if os.name == "nt" else "/tmp/rm_terminal_arm")
