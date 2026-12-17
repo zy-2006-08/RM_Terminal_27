@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QIcon>
 #include <QImage>
 #include <QInputDialog>
 #include <QLabel>
@@ -535,6 +536,9 @@ int main(int argc, char* argv[])
     }
 
     QApplication app(argc, argv);
+#if defined(Q_OS_WIN)
+    app.setWindowIcon(QIcon(QStringLiteral(":/images/top_mid/red_team_logo.png")));
+#endif
     auto* input_method_guard = new rm_terminal::InputMethodGuard(&app);
     app.installEventFilter(input_method_guard);
     rm_terminal::Config cfg;
