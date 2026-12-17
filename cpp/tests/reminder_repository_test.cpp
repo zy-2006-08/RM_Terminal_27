@@ -139,9 +139,18 @@ namespace
         ReminderRepository repository(locked);
         QString error;
         check(repository.save(sample(), &error), "baseline save into the directory works");
+#if defined(Q_OS_WIN)
+        // Windows 的目录只读属性不阻止新建文件;目标文件只读才能让原子替换失败。
+        QFile::setPermissions(repository.filePath(), QFileDevice::ReadOwner);
+#else
         QFile::setPermissions(locked, QFileDevice::ReadOwner);
+#endif
         const auto blocked = !repository.save(sample(), &error) && !error.isEmpty();
+#if defined(Q_OS_WIN)
+        QFile::setPermissions(repository.filePath(), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#else
         QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+#endif
         check(blocked, "unwritable directory surfaces a save failure");
         check(repository.load().result == ReminderLoadResult::Loaded, "previous config survives the failed save");
     }

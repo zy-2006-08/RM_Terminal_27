@@ -233,6 +233,8 @@ namespace
 int main(int argc, char* argv[])
 {
 #if defined(Q_OS_WIN)
+    // Qt 只在 stderr 是控制台时输出;测试或重定向到管道时也要保留命令行错误。
+    qputenv("QT_FORCE_STDERR_LOGGING", "1");
     hide_own_console_window();
 #endif
     QCoreApplication::setApplicationName(QStringLiteral("rm_terminal"));
@@ -525,12 +527,10 @@ int main(int argc, char* argv[])
 
     if (!args.isEmpty())
     {
-        qCritical().noquote() << "Unknown argument; supported: --safe-smoke, --config <path>,"
-                                 " --seat <id>, --screenshot <path>, --force-mode <info|video>,"
-                                 " --fullscreen, --display-screen <name>,"
-                                 " --replay <path> [--from/--to <s>, --export-video <mp4>],"
-                                 " --dump-layout <path>, --no-record,"
-                                 " --diagnostic <host> <port> <seconds>";
+        qCritical().noquote() << "Unknown argument; supported: --safe-smoke, --config, --seat,"
+                                 " --screenshot, --force-mode, --fullscreen, --display-screen,"
+                                 " --replay, --from, --to, --export-video, --dump-layout,"
+                                 " --no-record, --diagnostic";
         return rm_terminal::kExitBadArguments;
     }
 
