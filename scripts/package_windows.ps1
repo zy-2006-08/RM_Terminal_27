@@ -180,13 +180,13 @@ if ($VoiceDir) {
     Get-CheckedFile $model @(
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/chaowen/medium/zh_CN-chaowen-medium.onnx",
         "https://hf-mirror.com/rhasspy/piper-voices/resolve/main/zh/zh_CN/chaowen/medium/zh_CN-chaowen-medium.onnx"
-    ) "820d64ac16048fbcf38dd0823d37fab5f5e0c2bd71b01ca5a50f553fac19e746"
+    ) "83a5268616ad0aa2d3e2b67158824b5e23b24e0973473ce28859c059457b824e"
 
     $modelJson = Join-Path $voices "zh_CN-chaowen-medium.onnx.json"
     Get-CheckedFile $modelJson @(
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/chaowen/medium/zh_CN-chaowen-medium.onnx.json",
         "https://hf-mirror.com/rhasspy/piper-voices/resolve/main/zh/zh_CN/chaowen/medium/zh_CN-chaowen-medium.onnx.json"
-    ) "a6bb2caafa0645642f13cbf7e2f6fbbb16fded66e51109fc26d622f6472fa16f"
+    ) "48477042ba5f07dc1f10ac535a25f21bb6a0f9c40581d2f6d0ce5f51a1d347a6"
 
     $piperExtract = Join-Path $cache "piper-extract"
     if (-not (Test-Path (Join-Path $piperExtract "piper\piper.exe"))) {
