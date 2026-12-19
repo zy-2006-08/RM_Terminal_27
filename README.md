@@ -238,7 +238,7 @@ Linux 上是 `build/ubuntu/rm_terminal`，macOS 上是 `build/macos/rm_terminal`
 
 ### 已完成：录像和回放、赛后复盘报告、片段、多局对比
 
-实况默认录制原始 MQTT 消息和图传 UDP 包，`回放录像.command` 能按原速、变速、拖动回放，`--from/--to` 只放一段，`--export-video` 把这一段离屏画成 MP4（要 ffmpeg）。每局结束当场在 `~/.local/share/rm_terminal/reports/` 写一份网页复盘（谁赢和为什么、控制度/基地血量/经济曲线、阵地换手、关键事件和每件事前 10 秒到后 5 秒的片段、录像在哪），有 Chrome/Chromium/Edge 时后台另存 PDF，同时更新 `index.html` 多局对比；`scripts/export_clips.sh <报告.json>` 把一局的片段全导成 MP4。判断方法见 [大局判断表.md](docs/design/大局判断表.md)。
+实况默认录制原始 MQTT 消息和图传 UDP 包，`回放录像.command` 能按原速、变速、拖动回放，`--from/--to` 只放一段，`--export-video` 把这一段离屏画成 MP4（要 ffmpeg）。每局结束当场在 `~/.local/share/rm_terminal/reports/` 写一份网页复盘（谁赢和为什么、控制度/基地血量/经济曲线、阵地换手、关键事件和每件事前 10 秒到后 5 秒的片段、录像在哪），有 Chrome/Chromium/Edge 时后台另存 PDF，同时更新 `index.html` 多局对比；终端状态栏的「复盘」按钮列出所有局，点一局用浏览器打开，也能直接开多局对比或报告文件夹；`scripts/export_clips.sh <报告.json>` 把一局的片段全导成 MP4。判断方法见 [大局判断表.md](docs/design/大局判断表.md)。
 
 ### 低（属于后续阶段，不是遗漏）
 

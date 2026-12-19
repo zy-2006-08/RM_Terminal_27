@@ -309,6 +309,27 @@ namespace rm_terminal
             return true;
         }
 
+        struct ReportRow
+        {
+            QJsonObject json;
+            QString stem;
+        };
+
+        std::vector<ReportRow> read_report_rows(const QDir& dir, QDir::SortFlags order)
+        {
+            std::vector<ReportRow> rows;
+            for (const QFileInfo& info : dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files, order))
+            {
+                QFile file(info.filePath());
+                if (!file.open(QIODevice::ReadOnly))
+                    continue;
+                const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+                if (doc.isObject() && doc.object().contains(QStringLiteral("report")))
+                    rows.push_back({doc.object(), info.completeBaseName()});
+            }
+            return rows;
+        }
+
     } // namespace
 
     QString write_match_report(const QString& directory, const MatchLog& log, const ReportContext& context, QString* error)
@@ -339,24 +360,38 @@ namespace rm_terminal
         return path;
     }
 
+    std::vector<ReportEntry> list_match_reports(const QString& directory)
+    {
+        std::vector<ReportEntry> entries;
+        if (directory.isEmpty())
+            return entries;
+        const QDir dir(directory);
+        for (const ReportRow& row : read_report_rows(dir, QDir::Name | QDir::Reversed))
+        {
+            const QJsonObject& o = row.json;
+            const QString report = o.value(QStringLiteral("report")).toString();
+            const QString html = dir.filePath(report);
+            if (report.isEmpty() || !QFileInfo::exists(html))
+                continue;
+            ReportEntry entry;
+            entry.stem = row.stem;
+            entry.html = QFileInfo(html).absoluteFilePath();
+            const QString pdf = dir.filePath(row.stem + QStringLiteral(".pdf"));
+            if (QFileInfo::exists(pdf))
+                entry.pdf = QFileInfo(pdf).absoluteFilePath();
+            entry.finished = o.value(QStringLiteral("finished")).toString();
+            entry.seat = o.value(QStringLiteral("seat")).toString();
+            entry.verdict = o.value(QStringLiteral("verdict")).toString();
+            entry.round = o.value(QStringLiteral("round")).toInt();
+            entries.push_back(entry);
+        }
+        return entries;
+    }
+
     QString write_report_index(const QString& directory, QString* error)
     {
         const QDir dir(directory);
-        struct Row
-        {
-            QJsonObject json;
-            QString stem;
-        };
-        std::vector<Row> rows;
-        for (const QFileInfo& info : dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name))
-        {
-            QFile file(info.filePath());
-            if (!file.open(QIODevice::ReadOnly))
-                continue;
-            const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-            if (doc.isObject() && doc.object().contains(QStringLiteral("report")))
-                rows.push_back({doc.object(), info.completeBaseName()});
-        }
+        const std::vector<ReportRow> rows = read_report_rows(dir, QDir::Name);
         static const char* palette[] = {"#8ed2f2", "#ecaa46", "#5fd39a", "#ff9a9a", "#c792ea", "#f2e08e", "#84c2ff", "#ff6b6b"};
         QString html = QStringLiteral("<!doctype html><html lang='zh'><head><meta charset='utf-8'><title>多局对比</title><style>"
                                       "body{background:#0b1220;color:#dce7f2;font-family:'Noto Sans CJK SC','PingFang "
@@ -372,7 +407,7 @@ namespace rm_terminal
         // 一张图:每局一条控制度差的线。
         constexpr int w = 1060, h = 300, pad = 40;
         double span = 10;
-        for (const Row& row : rows)
+        for (const ReportRow& row : rows)
             for (const auto& point : row.json.value(QStringLiteral("trend")).toArray())
                 span = std::max(span, std::fabs(point.toArray().at(1).toDouble()));
         const auto x_of = [&](double t) { return pad + (w - 2 * pad) * t / 420.0;

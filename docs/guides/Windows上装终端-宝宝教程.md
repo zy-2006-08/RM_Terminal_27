@@ -32,7 +32,8 @@
 
 - 配置：`C:\ProgramData\RM Terminal\rm_terminal.conf`（优先）或程序旁边的 `rm_terminal.conf`
 - 日志：`%LOCALAPPDATA%\rm_terminal\rm_terminal.log`
-- 录像、报告：`%APPDATA%\rm_terminal\`
+- 录像、报告：`%APPDATA%\rm_terminal\`。看报告不用自己翻目录：点终端状态栏的「复盘」，
+  里面列出每局，点一局就会用浏览器打开网页；旁边的「多局对比」看各局曲线，「打开文件夹」开目录。
 
 ## 四、升级 / 卸载
 

@@ -772,7 +772,7 @@ namespace
         };
         const auto siblings_clear = [](const Dashboard& dashboard, const QWidget* strip) {
             for (const char* name : {"modeBanner", "linkLights", "recordingStatus", "selfCheckEntry",
-                                     "keyboardMouseEntry", "reminderEntry", "uiSettingsEntry"})
+                                     "reportEntry", "keyboardMouseEntry", "reminderEntry", "uiSettingsEntry"})
             {
                 const QWidget* other = dashboard.findChild<QWidget*>(QString::fromLatin1(name));
                 if (other && other->isVisible() && other->geometry().intersects(strip->geometry()))

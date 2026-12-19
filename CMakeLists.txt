@@ -219,6 +219,7 @@ add_library(terminal_dashboard cpp/ui/dashboard.cpp cpp/ui/dashboard.h
     cpp/layout/layout_editor.cpp cpp/layout/layout_editor.h
     cpp/layout/pane_details.cpp cpp/layout/pane_details.h
     cpp/ui/self_check_panel.cpp cpp/ui/self_check_panel.h
+    cpp/ui/report_panel.cpp cpp/ui/report_panel.h
     cpp/ui/settings_panel.cpp cpp/ui/settings_panel.h
 )
 target_link_libraries(terminal_dashboard PUBLIC terminal_map terminal_visual terminal_video terminal_reminder_ui
@@ -380,6 +381,13 @@ if(BUILD_TESTING)
         RM_TERMINAL_ARTIFACT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
     add_test(NAME settings_panel COMMAND settings_panel_test)
     set_tests_properties(settings_panel PROPERTIES ENVIRONMENT "${OFFSCREEN_TEST_ENV}" TIMEOUT 30)
+    # 复盘页:按文件名倒序列出每局报告、点开走系统浏览器、横幅上的「复盘」按钮开关它。
+    add_executable(report_panel_test cpp/tests/report_panel_test.cpp)
+    target_link_libraries(report_panel_test PRIVATE terminal_qrc terminal_dashboard Qt6::Widgets Qt6::QuickWidgets)
+    target_compile_definitions(report_panel_test PRIVATE QT_NO_KEYWORDS
+        RM_TERMINAL_ARTIFACT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
+    add_test(NAME report_panel COMMAND report_panel_test)
+    set_tests_properties(report_panel PROPERTIES ENVIRONMENT "${OFFSCREEN_TEST_ENV}" TIMEOUT 30)
     # 按住的键:长按 F 开能量机关(次数推算、按满一秒才发)、按住 Tab / ~ 的面板。
     add_executable(hold_keys_test cpp/tests/hold_keys_test.cpp)
     target_link_libraries(hold_keys_test PRIVATE terminal_role_panes Qt6::Widgets)

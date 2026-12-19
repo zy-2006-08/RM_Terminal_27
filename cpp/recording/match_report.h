@@ -4,6 +4,7 @@
 
 #include <QDateTime>
 #include <QString>
+#include <vector>
 
 namespace rm_terminal
 {
@@ -39,6 +40,19 @@ namespace rm_terminal
     // 写网页和摘要(<stem>.html、<stem>.json)进 directory,再把多局对比页重出一遍。
     // 返回网页路径;写不了时返回空,原因放进 error。
     QString write_match_report(const QString& directory, const MatchLog& log, const ReportContext& context, QString* error);
+    // 终端里「复盘」按钮列出的一局。网页路径是绝对路径;PDF 没出来时为空。
+    struct ReportEntry
+    {
+        QString stem;
+        QString html;
+        QString pdf;
+        QString finished;
+        QString seat;
+        QString verdict;
+        int round = 0;
+    };
+    // directory 里的复盘,新的在前。没网页的摘要不算。
+    std::vector<ReportEntry> list_match_reports(const QString& directory);
     // 把 directory 里所有摘要汇成 index.html:每局一行,控制度差的线叠在一张图上。
     QString write_report_index(const QString& directory, QString* error);
     // 这台电脑上有 Chrome / Chromium / Edge 就在后台把网页另存成同名 PDF,返回是否开始了。

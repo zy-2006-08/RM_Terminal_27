@@ -807,6 +807,7 @@ int main(int argc, char* argv[])
     rm_terminal::MatchLog match_log;
     dashboard.setMatchLog(&match_log);
     const QString reports = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("reports"));
+    dashboard.setReportsDirectory(reports);
     dashboard.attachReminders(&reminders);
     const rm_terminal::Role seat_role = rm_terminal::Seat::fromRobotId(cfg.self_robot_id) ? rm_terminal::Seat::fromRobotId(cfg.self_robot_id)->role() : rm_terminal::Role::Infantry;
     if (replay && seat_role == rm_terminal::Role::Commander)

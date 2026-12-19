@@ -4,6 +4,7 @@
 #include "layout_editor.h"
 #include "logging.h"
 #include "presentation.h"
+#include "report_panel.h"
 #include "self_check_panel.h"
 #include "ui_profile_store.h"
 #include "tactical_reminder_dialog.h"
@@ -805,6 +806,10 @@ namespace rm_terminal
         keyboard_mouse_entry_->setDimTail(true);
         keyboard_mouse_entry_->setVisible(false);
 
+        report_entry_ = chip_button(QStringLiteral("复盘"), "reportEntry");
+        QObject::connect(report_entry_, &QPushButton::clicked, this, [this] { setReportPanelVisible(!reportPanelVisible());
+        });
+
         ui_settings_entry_ = chip_button(QStringLiteral("界面设置"), "uiSettingsEntry");
         ui_settings_entry_->setVisible(false);
 
@@ -825,6 +830,7 @@ namespace rm_terminal
         banner_row->addWidget(self_check_entry_);
         banner_row->addWidget(keyboard_mouse_entry_);
         banner_row->addWidget(reminder_entry_);
+        banner_row->addWidget(report_entry_);
         banner_row->addWidget(ui_settings_entry_);
         root->addLayout(banner_row);
         root->addSpacing(2);
@@ -1172,6 +1178,11 @@ namespace rm_terminal
         self_check_->setVisible(false);
         QObject::connect(self_check_, &SelfCheckPanel::closeRequested, this, [this] { setSelfCheckVisible(false);
         });
+
+        report_panel_ = new ReportPanel(this);
+        report_panel_->setVisible(false);
+        QObject::connect(report_panel_, &ReportPanel::closeRequested, this, [this] { setReportPanelVisible(false);
+        });
     }
 
     void Dashboard::layoutCells(const LayoutProfile& profile)
@@ -1332,7 +1343,7 @@ namespace rm_terminal
         if (next_popup_mode_)
         {
             next_popup_pane_->setCards(next_cards_);
-            next_popup_->setVisible(urgent && mode() == UiMode::Info && !uiSettingsVisible() && !selfCheckVisible());
+            next_popup_->setVisible(urgent && mode() == UiMode::Info && !uiSettingsVisible() && !selfCheckVisible() && !reportPanelVisible());
             if (next_popup_->isVisible())
                 placeNextPopup();
         }
@@ -1441,6 +1452,7 @@ namespace rm_terminal
         }
         // 和自检页、弹窗、横幅不同时出现:设置页盖住整个窗口,下面那层弹出来谁都看不清。
         setSelfCheckVisible(false);
+        setReportPanelVisible(false);
         showInfoPage();
         if (popup_)
             popup_->setVisible(false);
@@ -1685,6 +1697,18 @@ namespace rm_terminal
         self_check_->raise();
     }
 
+    void Dashboard::placeReportPanel()
+    {
+        if (!report_panel_)
+            return;
+        const int width = std::min(860, this->width() - 40);
+        const int top = top_bar_ ? top_bar_->geometry().bottom() + 16 : 80;
+        const int max_height = std::max(120, this->height() - top - 20);
+        const int height = std::min(report_panel_->sizeHint().height(), max_height);
+        report_panel_->setGeometry((this->width() - width) / 2, top, width, height);
+        report_panel_->raise();
+    }
+
     void Dashboard::paintEvent(QPaintEvent*)
     {
         QPainter painter(this);
@@ -1698,6 +1722,7 @@ namespace rm_terminal
         if (layout_editor_)
             layout_editor_->setGeometry(rect());
         placeSelfCheck();
+        placeReportPanel();
         placeBanner();
         placeAlertStrip();
         if (!popup_)
@@ -1935,7 +1960,7 @@ namespace rm_terminal
         // 战术提醒窗口开着时赛前卡片先让开,和 P 面板一样:不让开的话窗口压在卡片正中,
         // 四周还露着卡片和另外两个按钮,一不小心就点到窗口后面去。
         const bool reminders_open = reminder_dialog_ && reminder_dialog_->isVisible();
-        const bool popup_shown = popup.popup != Popup::None && !replaced && result == GameResult::None && !selfCheckVisible() && !uiSettingsVisible() && !settings_panel_open_ && !(popup.popup == Popup::PreMatch && reminders_open);
+        const bool popup_shown = popup.popup != Popup::None && !replaced && result == GameResult::None && !selfCheckVisible() && !reportPanelVisible() && !uiSettingsVisible() && !settings_panel_open_ && !(popup.popup == Popup::PreMatch && reminders_open);
         popup_->setVisible(popup_shown);
         syncPreMatchCard(popup_shown && popup.popup == Popup::PreMatch);
         if (QQuickItem* overlay = popup_->rootObject())
@@ -1989,7 +2014,7 @@ namespace rm_terminal
         };
         const QMargins margins = layout()->contentsMargins();
         const int left = margins.left() + span({mode_banner_, link_lights_, recording_status_, rune_entry_}) + kGap;
-        const int right = width() - margins.right() - span({self_check_entry_, keyboard_mouse_entry_, reminder_entry_, ui_settings_entry_}) - kGap;
+        const int right = width() - margins.right() - span({self_check_entry_, report_entry_, keyboard_mouse_entry_, reminder_entry_, ui_settings_entry_}) - kGap;
         const int centre = margins.left() + (width() - margins.left() - margins.right()) / 2;
         const QMargins text_margins = alert_strip_->contentsMargins();
         const int padding = text_margins.left() + text_margins.right() + 4;
@@ -2277,10 +2302,39 @@ namespace rm_terminal
         if (!visible)
             return;
         setUiSettingsVisible(false);
+        setReportPanelVisible(false);
         placeSelfCheck();
         // 不等下一个 tick:弹窗多压在自检页上 250ms 也是在挡字。
         if (popup_)
             popup_->setVisible(false);
+    }
+
+    bool Dashboard::reportPanelVisible() const { return report_panel_ && report_panel_->isVisible(); }
+
+    void Dashboard::setReportsDirectory(const QString& directory)
+    {
+        if (report_panel_)
+            report_panel_->setDirectory(directory);
+    }
+
+    void Dashboard::setReportPanelVisible(bool visible)
+    {
+        if (!report_panel_ || report_panel_->isVisible() == visible)
+            return;
+        if (!visible)
+        {
+            report_panel_->setVisible(false);
+            return;
+        }
+        setUiSettingsVisible(false);
+        setSelfCheckVisible(false);
+        if (popup_)
+            popup_->setVisible(false);
+        if (next_popup_)
+            next_popup_->setVisible(false);
+        report_panel_->setVisible(true);
+        placeReportPanel();
+        report_panel_->raise();
     }
 
     void Dashboard::showReplayControls(bool visible) { replay_bar_->setVisible(visible); }

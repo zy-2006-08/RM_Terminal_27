@@ -52,6 +52,7 @@ namespace rm_terminal
 
     class ReminderController;
     class ReminderDialog;
+    class ReportPanel;
     class SelfCheckPanel;
     class UiProfileController;
     class UnitGridLayout;
@@ -222,6 +223,11 @@ namespace rm_terminal
         bool selfCheckVisible() const;
         void setSelfCheckVisible(bool visible);
 
+        // 复盘页:列出 reports 目录里每局自动生成的复盘,点一局用浏览器打开。
+        void setReportsDirectory(const QString& directory);
+        bool reportPanelVisible() const;
+        void setReportPanelVisible(bool visible);
+
         // 事件提醒横幅。排队规则见 BannerQueue;显示在顶部比分栏正下方,不进 layout,
         // 出现和消失都不会推动其他控件。
         void showAlert(const QString& text, AlertLevel level, MonotonicMs now);
@@ -321,6 +327,7 @@ namespace rm_terminal
     private:
         void refreshPage();
         void placeSelfCheck();
+        void placeReportPanel();
         void placeBanner();
         void placeAlertStrip();
         void placeVideo();
@@ -363,6 +370,7 @@ namespace rm_terminal
         ChipLabel* recording_status_;
         ChipLabel* link_lights_;
         GlassButton* self_check_entry_;
+        GlassButton* report_entry_;
         GlassButton* keyboard_mouse_entry_;
         GlassButton* ui_settings_entry_;
         GlassButton* rune_entry_;
@@ -382,6 +390,7 @@ namespace rm_terminal
         bool editing_look_ = false;
         bool ui_locked_ = false;
         SelfCheckPanel* self_check_ = nullptr;
+        ReportPanel* report_panel_ = nullptr;
         bool self_check_enabled_ = false;
         bool was_pre_match_ = false;
         GlowBanner* alert_banner_ = nullptr;
