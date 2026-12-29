@@ -152,6 +152,24 @@ namespace
         return shot;
     }
 
+    // RM_UI_EVIDENCE_DIR 设了才存:把 QML 面板也合成进去,存一张真画面 PNG 给验收看。
+    // 只是测试的取证环境变量,产品里没有这个开关。
+    void capture_dashboard(Dashboard& dashboard, const QString& name)
+    {
+        const QString directory = qEnvironmentVariable("RM_UI_EVIDENCE_DIR");
+        if (directory.isEmpty())
+            return;
+        QImage shot = grab_rendered(&dashboard);
+        QPainter painter(&shot);
+        for (auto* quick : dashboard.findChildren<QQuickWidget*>())
+        {
+            if (quick->isVisible() && quick->status() == QQuickWidget::Ready)
+                painter.drawImage(QRect(quick->mapTo(&dashboard, QPoint()), quick->size()), quick->grabFramebuffer());
+        }
+        painter.end();
+        check(QDir().mkpath(directory) && shot.save(directory + "/" + name + ".png"), "native dashboard PNG saved");
+    }
+
     // Modes are reached only by feeding snapshots through the real update() path.
     // Exposing a mode setter for the test would both pollute the production surface
     // and skip the very state-machine wiring under test.
@@ -315,21 +333,7 @@ namespace
             QApplication::sendEvent(pane, &event);
             settle(dashboard);
         };
-        const auto capture = [&](const QString& name) {
-            const QString directory = qEnvironmentVariable("RM_UI_EVIDENCE_DIR");
-            if (directory.isEmpty())
-                return;
-            QImage shot = grab_rendered(&dashboard);
-            QPainter painter(&shot);
-            for (auto* quick : dashboard.findChildren<QQuickWidget*>())
-            {
-                if (quick->isVisible() && quick->status() == QQuickWidget::Ready)
-                    painter.drawImage(QRect(quick->mapTo(&dashboard, QPoint()), quick->size()),
-                                      quick->grabFramebuffer());
-            }
-            painter.end();
-            check(QDir().mkpath(directory) && shot.save(directory + "/" + name + ".png"), "native dashboard PNG saved");
-        };
+        const auto capture = [&](const QString& name) { capture_dashboard(dashboard, name); };
         check(thumbnail->isVisible() && !full->isVisible(), "info mode starts with only the thumbnail visible");
 
         check(thumbnail->cursor().shape() == Qt::PointingHandCursor && !thumbnail->toolTip().isEmpty() && !full->toolTip().isEmpty(), "video click affordances are present");
@@ -371,6 +375,143 @@ namespace
         check(dashboard.mode() == UiMode::Video, "releasing CLI retains blind exit hysteresis");
         dashboard.update(clear_snapshot(), nullptr, 8800);
         check(dashboard.mode() == UiMode::Info, "automatic mode resumes after CLI release");
+    }
+
+    // 重装的第二路图传(发射机构的工业相机):图传放大页里底盘是主画面、发射机构是右下角画中画,
+    // 点小窗两个视角互换大小(可反复),点主画面照旧回信息页;信息页缩略窗同构图预览、太小就让位;
+    // 第二路掉线清掉画中画并回退底盘主画面;步兵和没收到第二路时一切保持原样。
+    // 设 RM_UI_EVIDENCE_DIR 会多存 heavy-camera-*.png:底盘主画面 / 发射机构主画面 / 掉线后的画面。
+    void the_heavy_swaps_chassis_and_launcher_picture_in_picture()
+    {
+        QImage camera(256, 192, QImage::Format_RGB888);
+        camera.fill(QColor(0, 200, 80));
+        const auto greenish = [](const QColor& c) { return c.green() > 150 && c.red() < 90 && c.blue() < 130; };
+        const auto blueish = [](const QColor& c) { return c.blue() > 170 && c.red() < 90 && c.green() < 140; };
+        const auto click = [](Dashboard& dash, VideoPane* pane, const QPoint& local, Qt::MouseButton button = Qt::LeftButton) {
+            check(dash.childAt(pane->mapTo(&dash, local)) == pane, "native hit testing reaches the video pane");
+            QMouseEvent event(QEvent::MouseButtonPress, local, pane->mapTo(pane->window(), local), pane->mapToGlobal(local), button, button, Qt::NoModifier);
+            QApplication::sendEvent(pane, &event);
+            settle(dash);
+        };
+        const auto pixel = [](VideoPane* pane, const QPoint& p) { return pane->grab().toImage().pixelColor(p); };
+        // grab() 逼一次同步重绘,画中画区域是上一帧画出来的,读它之前先确保画过。
+        const auto live_inset = [](VideoPane* pane) {
+            pane->grab();
+            return pane->insetRect();
+        };
+
+        Config config;
+        config.self_robot_id = 1;
+        Dashboard dashboard(config);
+        dashboard.resize(1440, 900);
+        drive_to_info(dashboard);
+        check(dashboard.role() == Role::Hero, "robot 1 is the heavy seat");
+        auto* thumbnail = const_cast<VideoPane*>(find_pane(dashboard, "infoVideoPane"));
+        auto* full = const_cast<VideoPane*>(find_pane(dashboard, "videoFullPane"));
+        const QString full_tip = full->toolTip();
+        const QString thumb_tip = thumbnail->toolTip();
+
+        // 还没收到第二路:和原来一模一样,没有画中画,提示也不变。
+        check(thumbnail->insetRect().isNull() && full->insetRect().isNull(), "before any second feed there is no picture-in-picture anywhere");
+        check(full->toolTip() == QStringLiteral("点击返回自动视图（致盲或强制图传时保持全屏）"), "before any second feed the full-page tooltip is the original one");
+
+        // 信息页:缩略窗里同构图预览(第二路在右上角),不压底部「图传 / 点击放大」。
+        dashboard.setCameraFrame(camera);
+        settle(dashboard);
+        const QRect preview = live_inset(thumbnail);
+        check(!preview.isNull() && thumbnail->rect().contains(preview), "the info thumbnail previews the second feed inside itself");
+        check(preview.bottom() <= thumbnail->height() - 34, "the thumbnail's picture-in-picture leaves the caption strip clear");
+        check(preview.right() > thumbnail->width() * 2 / 3 && preview.top() < thumbnail->height() / 3, "the thumbnail's picture-in-picture sits in its top-right corner");
+        check(greenish(pixel(thumbnail, preview.center())), "the thumbnail preview really shows the second feed");
+        check(thumbnail->toolTip() == thumb_tip && thumbnail->cursor().shape() == Qt::PointingHandCursor, "the thumbnail keeps its click-to-enlarge affordance");
+        capture_dashboard(dashboard, "heavy-camera-info");
+
+        // 点缩略窗里的画中画也照样放大,不会被小窗吃掉。
+        click(dashboard, thumbnail, preview.center());
+        check(full->isVisible() && dashboard.mode() == UiMode::Video, "clicking the thumbnail (even on its preview) opens the enlarged video page");
+
+        // 放大页:两路同时可见,底盘主画面,发射机构是右下角小窗。
+        const QRect pip = live_inset(full);
+        check(!pip.isNull(), "the enlarged page shows the chassis and the launcher at the same time");
+        check(full->rect().contains(pip) && pip.width() >= 200 && pip.width() <= full->width() / 2, "the second feed is a readable picture-in-picture, not a sliver");
+        check(pip.right() > full->width() * 3 / 4 && pip.bottom() > full->height() * 3 / 4 && pip.right() <= full->width() - 8 && pip.bottom() <= full->height() - 8, "the picture-in-picture hugs the bottom-right corner with a margin, clear of the top-left label and the main view");
+        check(!pip.contains(full->rect().center()), "the picture-in-picture leaves the middle of the main picture uncovered");
+        check(greenish(pixel(full, pip.center())), "before swapping the launcher camera is the small picture");
+        check(!greenish(pixel(full, full->rect().center())), "before swapping the chassis is the main picture");
+        check(full->toolTip().contains(QStringLiteral("点击小窗切换大小")), "the tooltip explains the swap once there are two views");
+        capture_dashboard(dashboard, "heavy-camera-chassis-main");
+
+        // 点小窗:互换大小,不离开图传页;再点(现在的)小窗换回来,反复都行。
+        click(dashboard, full, pip.center());
+        check(dashboard.mode() == UiMode::Video && full->isVisible(), "clicking the small window swaps sizes instead of leaving the video page");
+        const QRect swapped = live_inset(full);
+        check(!swapped.isNull() && swapped != pip, "after swapping the chassis is the small window and the two boxes exchanged places");
+        check(greenish(pixel(full, full->rect().center())), "after swapping the launcher camera is the main picture");
+        check(!greenish(pixel(full, swapped.center())), "after swapping the chassis no longer holds the big picture");
+        capture_dashboard(dashboard, "heavy-camera-launcher-main");
+        click(dashboard, full, swapped.center());
+        check(dashboard.mode() == UiMode::Video && full->isVisible(), "clicking the small window again swaps back without leaving the video page");
+        check(live_inset(full) == pip && greenish(pixel(full, live_inset(full).center())) && !greenish(pixel(full, full->rect().center())), "after swapping back the chassis is the main picture and the launcher is small again");
+
+        // 切到发射机构当大图的时候第二路掉线:清掉画中画,回退底盘主画面,仍留在图传页。
+        click(dashboard, full, pip.center());
+        check(greenish(pixel(full, full->rect().center())), "the launcher is the main picture before the drop");
+        dashboard.setCameraFrame(QImage());
+        settle(dashboard);
+        check(live_inset(full).isNull(), "when the second feed drops the picture-in-picture is cleared");
+        check(!greenish(pixel(full, full->rect().center())), "when the second feed drops while enlarged the main picture falls back to the chassis");
+        check(dashboard.mode() == UiMode::Video, "a second-feed drop alone does not kick the operator out of the video page");
+        check(full->toolTip() == full_tip, "after a drop the tooltip is back to the single-feed wording");
+        capture_dashboard(dashboard, "heavy-camera-offline");
+
+        // 主画面上的点击仍按原来的路回信息页。
+        click(dashboard, full, full->rect().center());
+        check(dashboard.mode() == UiMode::Info && thumbnail->isVisible(), "clicking the main picture still returns to the info page");
+        check(live_inset(thumbnail).isNull(), "the thumbnail's picture-in-picture is gone with the dropped feed");
+
+        // 第二路回来时重新以小窗出现,大图仍是底盘(掉线时回退过,不会记着上次的互换)。
+        QImage returning(256, 192, QImage::Format_RGB888);
+        returning.fill(QColor(0, 80, 220));
+        dashboard.setCameraFrame(returning);
+        settle(dashboard);
+        const QRect back = live_inset(thumbnail);
+        check(back.isValid() && pixel(thumbnail, back.center()).blue() > 150, "when the second feed returns it comes back as the small preview, not as the main picture");
+        click(dashboard, thumbnail, thumbnail->rect().center());
+        const QRect again = live_inset(full);
+        check(dashboard.mode() == UiMode::Video && again.isValid() && pixel(full, again.center()).blue() > 150, "the video page opens with the returning feed as the picture-in-picture");
+        click(dashboard, full, full->rect().center());
+        check(dashboard.mode() == UiMode::Info, "clicking the main picture in dual mode returns to the info page");
+        // 小窗上点右键不算切换,也不算返回。
+        click(dashboard, thumbnail, thumbnail->rect().center());
+        const QRect before = live_inset(full);
+        click(dashboard, full, before.center(), Qt::RightButton);
+        check(dashboard.mode() == UiMode::Video && live_inset(full) == before && !blueish(pixel(full, full->rect().center())) && blueish(pixel(full, before.center())), "right-clicking the small window does not swap or leave the page");
+
+        // 最小窗口:缩略窗要么放得下画中画且不压底部说明,要么干脆不画,绝不越界。
+        Dashboard small(config);
+        small.resize(kMinWidth, kMinHeight);
+        drive_to_info(small);
+        small.setCameraFrame(camera);
+        settle(small);
+        auto* small_thumb = const_cast<VideoPane*>(find_pane(small, "infoVideoPane"));
+        const QRect small_box = live_inset(small_thumb);
+        check(small_box.isNull() || (small_thumb->rect().contains(small_box) && small_box.bottom() <= small_thumb->height() - 34), "at the minimum window the thumbnail's picture-in-picture either fits above the caption or is left out");
+
+        // 非重装:调了 setCameraFrame 也完全无效,信息页、放大页、点击路数都和原来一样。
+        Dashboard infantry(test_config());
+        infantry.resize(1440, 900);
+        drive_to_info(infantry);
+        auto* infantry_thumb = const_cast<VideoPane*>(find_pane(infantry, "infoVideoPane"));
+        auto* infantry_full = const_cast<VideoPane*>(find_pane(infantry, "videoFullPane"));
+        const QString infantry_tip = infantry_full->toolTip();
+        infantry.setCameraFrame(camera);
+        settle(infantry);
+        check(live_inset(infantry_thumb).isNull() && infantry_thumb->currentFrame().isNull() && infantry_full->toolTip() == infantry_tip, "a non-heavy seat ignores the second feed completely on the info page");
+        click(infantry, infantry_thumb, infantry_thumb->rect().center());
+        check(infantry_full->isVisible() && live_inset(infantry_full).isNull() && !greenish(pixel(infantry_full, infantry_full->rect().center())), "a non-heavy seat never shows the second feed on the video page");
+        check(infantry_full->toolTip() == infantry_tip, "a non-heavy seat keeps the original full-page tooltip");
+        click(infantry, infantry_full, infantry_full->rect().center());
+        check(infantry.mode() == UiMode::Info, "a non-heavy seat's click behaviour is unchanged");
     }
 
     // 图传统计只在异常时浮现,但「浮现」必须真的发生 —— 否则等于把模块一已验证的
@@ -1631,6 +1772,7 @@ int main(int argc, char* argv[])
         the_layout_fits_the_requested_screen_size();
         the_thumbnail_and_its_stats_never_overlap();
         clicking_video_panes_switches_the_visible_page();
+        the_heavy_swaps_chassis_and_launcher_picture_in_picture();
         video_stats_stay_quiet_until_something_goes_wrong();
         video_faults_surface_on_change_and_clear_on_recovery();
         video_mode_fills_the_window_and_hides_the_map();

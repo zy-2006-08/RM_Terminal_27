@@ -1,4 +1,5 @@
 #include "referee_frame.h"
+#include "camera_packet.h"
 
 #include <QByteArray>
 
@@ -133,6 +134,20 @@ namespace
         check(longer && *longer == *frame, "a padded 300-byte block relays only the first 25 bytes");
         check(!rm_terminal::arm_feedback_frame(feedback_block(0.1f, 2).left(24), 9), "a short block is not relayed");
         check(!rm_terminal::arm_feedback_frame(feedback_block(std::nanf(""), 2), 9), "a non-finite joint angle is not relayed");
+        QByteArray packet = QByteArray::fromHex("4432c07f00000001").leftJustified(300, 'x');
+        for (int flags = 0; flags < 4; ++flags)
+        {
+            packet[0] = char(0x44 | flags);
+            check(!rm_terminal::arm_feedback_frame(packet, 9), "D camera bytes cannot masquerade as a legacy joint angle");
+            check(rm_terminal::cameraPayloadOffset(packet) == 8 + (flags & 1) * 25 + (flags >> 1) * 81, "D telemetry size follows flags");
+        }
+        packet[6] = 0x41;
+        check(rm_terminal::cameraPayloadOffset(packet) == -1, "oversized D frame rejected");
+        packet[6] = 0;
+        packet[1] = '5';
+        check(rm_terminal::cameraPayloadOffset(packet) == 114, "D5 accepts both telemetry slots");
+        packet[1] = '4';
+        check(rm_terminal::cameraPayloadOffset(packet) == -1, "unrecognised D mode rejected");
     }
 
 } // namespace

@@ -1,6 +1,8 @@
 #include "mqtt_intake.h"
+#include "camera_packet.h"
 #include "clock.h"
 #include "decoder.h"
+#include "radar_intel.h"
 #include "rm_terminal.pb.h"
 #include <mosquitto.h>
 #include <atomic>
@@ -17,6 +19,7 @@ namespace rm_terminal
         QString host;
         int port;
         int keepalive_s = 5;
+        bool camera_demo = false;
         mosquitto* client{};
         Decoder decoder;
         std::atomic<bool> connected{false};
@@ -42,6 +45,7 @@ namespace rm_terminal
     }
     bool MqttIntake::connected() const { return impl_->connected.load(); }
     void MqttIntake::setKeepAlive(int seconds) { impl_->keepalive_s = seconds; }
+    void MqttIntake::enableCameraDemo() { impl_->camera_demo = true; }
     MqttIntake::LinkStats MqttIntake::linkStats() const
     {
         LinkStats stats;
@@ -100,7 +104,26 @@ namespace rm_terminal
             {
                 i->custom_bytes.fetch_add(1);
                 i->last_custom_bytes_at.store(monotonic_now());
-                Q_EMIT i->owner->customBytes(QByteArray::fromStdString(block.data()));
+                const auto data = QByteArray::fromStdString(block.data());
+                if (i->camera_demo)
+                {
+                    const int offset = cameraPayloadOffset(data);
+                    if (offset < 0)
+                        return;
+                    if (data[0] & 1)
+                        Q_EMIT i->owner->customBytes(data.mid(8, 25));
+                    if (data[0] & 2)
+                    {
+                        std::string intel(kRadarIntelOffset, '\0');
+                        intel.append(block.data(), offset - kRadarIntelBytes, kRadarIntelBytes);
+                        if (const auto parsed = parse_radar_intel(intel))
+                            i->store.apply(*parsed, monotonic_now());
+                    }
+                    if (data[6] || data[7])
+                        Q_EMIT i->owner->cameraPacket(data);
+                    return;
+                }
+                Q_EMIT i->owner->customBytes(data);
                 i->decoder.accept(topic, bytes, monotonic_now());
             }
             else

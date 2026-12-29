@@ -149,6 +149,13 @@ namespace rm_terminal
         void setCaption(bool caption);
         // P 设置面板的图传方向「反向」:画面转 180°。
         void setRotated(bool rotated);
+        // 画中画小窗(重装的第二路图传)。空图 = 不画,恢复成只有一个画面的老样子。
+        // hint 非空时小窗右下角写提示、点小窗发 insetClicked,不触发 clicked。
+        void setInset(const QImage& image, const QString& label, const QString& hint = QString());
+        // 主画面左上角的名字条(底盘 / 发射机构)。空串不画。信息页的小窗不叫这个,免得压画面。
+        void setMainLabel(const QString& label);
+        // 上一帧画出来的画中画区域;没有画小窗时为空。给点击命中和测试看。
+        QRect insetRect() const { return insetRect_; }
 
         // Observation only. Returns the owned copy this pane is painting, so a caller
         // can confirm both panes received the same frame.
@@ -156,6 +163,7 @@ namespace rm_terminal
 
     Q_SIGNALS:
         void clicked();
+        void insetClicked();
 
     protected:
         void mousePressEvent(QMouseEvent* event) override;
@@ -167,6 +175,11 @@ namespace rm_terminal
         Scaling scaling_ = Scaling::Fit;
         bool caption_ = false;
         bool rotated_ = false;
+        QImage inset_;
+        QString inset_label_;
+        QString inset_hint_;
+        QString main_label_;
+        QRect insetRect_;
     };
 
     // Hands ONE already-owned full-resolution frame to both panes. The small info-page
@@ -191,6 +204,10 @@ namespace rm_terminal
 
         // 图传单独走快节拍(新帧一到就换),不跟 250ms 的数据快照绑在一起。
         void refreshVideo(const VideoReceiver* video);
+
+        // 重装的第二路图传(发射机构的工业相机)。空图表示掉线:清掉画中画,正在看的大图
+        // 若切到了第二路就回退到底盘主画面。只对重装生效;没收到过第二路时界面和原来一样。
+        void setCameraFrame(const QImage& image);
 
         // 提醒功能后置接入。Dashboard 在测试里被单独构造(布局测试不该被迫拉起语音
         // 后端和配置文件),所以入口按钮先建好、控制器后挂上:没挂时按钮显示为不可用,
@@ -427,6 +444,10 @@ namespace rm_terminal
         void updateNextStep(const Snapshot& snapshot, MonotonicMs now);
         void placeNextPopup();
         void setVideoStatus(const QString& status);
+        // 把底盘帧和第二路(画中画或主画面)铺到信息页和图传页的两块图传上。
+        void showFeeds();
+        // 点画中画小窗:底盘和发射机构互换大小。
+        void toggleCameraMain();
         // 图传小窗藏起来了(只对装在「本车」卡片里的小窗有效)。
         bool video_hidden_ = false;
 
@@ -470,6 +491,10 @@ namespace rm_terminal
         QLabel* video_hp_;
         qint64 last_video_frame_count_ = -1;
         QString video_status_;
+        // 底盘这一路最近一帧;第二路最近一帧(空 = 没收到或掉线)。camera_main_:第二路现在是大图。
+        QImage chassis_frame_;
+        QImage camera_frame_;
+        bool camera_main_ = false;
         VideoWall* wall_compact_ = nullptr;
         VideoWall* wall_full_ = nullptr;
 

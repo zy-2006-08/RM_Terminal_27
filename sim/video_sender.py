@@ -25,8 +25,6 @@ from sim.constants import SERVER_HOST, VIDEO_UDP_PORT
 from sim.video_protocol import pack_frame
 
 _START_CODE = b"\x00\x00\x01"
-# HEVC NAL 类型 32=VPS 33=SPS 34=PPS，属于参数集，需与后续首个切片同帧发送
-_PARAM_SET_TYPES = {32, 33, 34}
 
 
 def _iter_nal_units(stream: bytes):
@@ -41,21 +39,15 @@ def _iter_nal_units(stream: bytes):
 
 
 def split_access_units(stream: bytes) -> list[bytes]:
-    """把 Annex-B 裸流切成一帧一个 access unit（含前置参数集）。"""
+    """模拟素材每帧一个切片，前置参数集和 SEI 随切片发送，不单占一帧。"""
     units: list[bytes] = []
     pending: list[bytes] = []
     for nal in _iter_nal_units(stream):
         nal_type = (nal[0] >> 1) & 0x3F
-        is_slice = nal_type < 32
-        if is_slice and pending and any(((n[0] >> 1) & 0x3F) < 32 for n in pending):
-            units.append(b"".join(pending))
-            pending = []
         pending.append(b"\x00\x00\x00\x01" + nal)
-        if is_slice and nal_type not in _PARAM_SET_TYPES:
+        if nal_type < 32:
             units.append(b"".join(pending))
             pending = []
-    if pending:
-        units.append(b"".join(pending))
     return units
 
 

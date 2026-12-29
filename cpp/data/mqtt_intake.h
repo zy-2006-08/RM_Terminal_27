@@ -17,6 +17,7 @@ namespace rm_terminal
         MqttIntake(Store& store, QString host, int port, int self_robot_id, QObject* parent = nullptr);
         ~MqttIntake() override;
         bool start();
+        void enableCameraDemo(); // 仅在本机模拟器 start() 前启用分时包。
 
         // 链路当前是否连着。mosquitto 的回调跑在它自己的网络线程上,所以底下存的是
         // atomic:GUI 的定时 tick 直接读它,不必等一次信号投递。战术提醒靠它区分
@@ -54,6 +55,7 @@ namespace rm_terminal
         void connectionChanged(bool connected);
         // 车经 0x0310 发来的 CustomByteBlock 数据段。同样从网络线程发出、排到接收者线程。
         void customBytes(QByteArray data);
+        void cameraPacket(QByteArray packet);
 
     public:
         struct Impl;

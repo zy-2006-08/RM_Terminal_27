@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import io
 import os
 import socket
 import sys
 
 from sim import run_simulator as rs
+from sim.video_sender import split_access_units
 
 
 def check(condition: bool, label: str) -> None:
@@ -83,6 +85,26 @@ def test_logs_dir() -> None:
             os.environ["RM_SIM_LOGS"] = old
 
 
+def test_camera_frames() -> None:
+    start = b"\x00\x00\x00\x01"
+    headers = start + b"\x40\x01\xaa" + start + b"\x4e\x01\xbb"
+    key = start + b"\x28\x01\xcc"
+    delta = start + b"\x02\x01\xdd"
+    check(split_access_units(headers + key + delta) == [headers + key, delta], "headers must not consume a frame")
+    check(not split_access_units(headers), "headers alone are not a picture")
+
+
+def test_camera_demo_rejects_invalid_input() -> None:
+    for seat, path, reason in [(6, rs.ROOT / "sim/assets/sim_feed.h265", "重装席位"),
+                               (1, rs.ROOT / "missing-camera.h265", "不存在或为空")]:
+        try:
+            rs.run(argparse.Namespace(seat=seat, camera_demo=path))
+        except ValueError as exc:
+            check(reason in str(exc), f"camera demo: {exc}")
+        else:
+            raise AssertionError("invalid camera demo started")
+
+
 def test_busy_ports() -> None:
     tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     tcp.bind(("127.0.0.1", 0))
@@ -104,6 +126,8 @@ def main() -> int:
     test_seats()
     test_conf()
     test_logs_dir()
+    test_camera_frames()
+    test_camera_demo_rejects_invalid_input()
     test_busy_ports()
     print("test_run_simulator: ok")
     return 0

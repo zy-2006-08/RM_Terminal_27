@@ -215,6 +215,7 @@ target_compile_definitions(terminal_seat_picker PRIVATE QT_NO_KEYWORDS)
 # A library rather than sources compiled straight into the executable, so the
 # offscreen layout test can link the real Dashboard instead of a reimplementation.
 add_library(terminal_dashboard cpp/ui/dashboard.cpp cpp/ui/dashboard.h
+    cpp/video/camera_frame.cpp cpp/video/camera_frame.h
     cpp/video/video_wall.cpp cpp/video/video_wall.h
     cpp/layout/layout_editor.cpp cpp/layout/layout_editor.h
     cpp/layout/pane_details.cpp cpp/layout/pane_details.h
@@ -280,6 +281,10 @@ if(BUILD_TESTING)
     add_executable(video_test cpp/tests/video_test.cpp)
     target_link_libraries(video_test PRIVATE terminal_video)
     add_test(NAME video_protocol COMMAND video_test)
+    add_executable(camera_frame_test cpp/tests/camera_frame_test.cpp cpp/video/camera_frame.cpp)
+    target_include_directories(camera_frame_test PRIVATE cpp/video)
+    target_link_libraries(camera_frame_test PRIVATE Qt6::Gui)
+    add_test(NAME camera_frame COMMAND camera_frame_test)
     add_executable(video_recovery_test cpp/tests/video_recovery_test.cpp)
     target_link_libraries(video_recovery_test PRIVATE terminal_video)
     add_test(NAME video_recovery_policy COMMAND video_recovery_test)

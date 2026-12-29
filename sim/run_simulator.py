@@ -424,6 +424,18 @@ def smoke_verify(seat: int, video: list[tuple[int, int]], sim_conf: Path) -> Non
 
 def run(args: argparse.Namespace) -> int:
     seat = choose_seat(args.seat)
+    if args.camera_demo:
+        if seat not in (1, 101):
+            raise ValueError("相机试播请选择重装席位 1 或 101")
+        if not args.camera_demo.is_file() or not args.camera_demo.stat().st_size:
+            raise ValueError(f"相机试播码流不存在或为空：{args.camera_demo}")
+    elif args.camera_d:
+        raise ValueError("D 试播需指定 --camera-demo 预编码文件")
+    if args.camera_d:
+        from sim.camera_d import LINKS, link_name
+        name = link_name()
+        delay, percent = LINKS[name]
+        print(f"[模拟器] {args.camera_d} 0x0310 链路 {name}：延迟 {delay} ms，丢包 {percent}%")
     root = ROOT
     logs_dir = Path(args.logs_dir) if args.logs_dir else default_logs_dir()
     logs_dir.mkdir(parents=True, exist_ok=True)
@@ -431,6 +443,8 @@ def run(args: argparse.Namespace) -> int:
     conf_source = conf_source_path.read_text(encoding="utf-8") if conf_source_path.is_file() else ""
     video = video_ports(seat, conf_source)
     arm_path = ARM_SERIAL_PATH if ARM_SERIAL_PATH.startswith("tcp://") else ARM_TCP_PATH
+    if args.camera_d:
+        arm_path = ARM_TCP_PATH
     sim_conf = logs_dir / "sim.conf"
     sim_conf.write_text(build_sim_conf(conf_source, arm_path), encoding="utf-8")
 
@@ -445,6 +459,7 @@ def run(args: argparse.Namespace) -> int:
         raise RuntimeError("这些端口被占用了（可能已经开着一个模拟器）：" + "、".join(busy))
 
     env = dict(os.environ)
+    env.pop("RM_CAMERA_D", None)
     env["RM_SELF_ID"] = str(seat)
     env["PYTHONUNBUFFERED"] = "1"
     children: list[subprocess.Popen] = []
@@ -474,7 +489,12 @@ def run(args: argparse.Namespace) -> int:
         wait_tcp(SERVER_HOST, MQTT_PROXY_PORT, 10, proxy_proc, log_paths["proxy"], "链路开关")
 
         print("[模拟器] 3/6 启动模拟赛事服务器")
-        launch("server", py + ["-m", "sim.match_server"], root)
+        server = py + ["-m", "sim.match_server"]
+        if args.camera_demo:
+            server += ["--camera-demo", str(args.camera_demo.resolve())]
+        if args.camera_d:
+            server += ["--camera-d", args.camera_d]
+        launch("server", server, root)
 
         print("[模拟器] 4/6 启动模拟图传发送端")
         if seat in (6, 106):
@@ -482,7 +502,8 @@ def run(args: argparse.Namespace) -> int:
                 launch(f"video-{port}", py + ["-m", "sim.video_sender", "--loss", str(args.loss),
                                               "--port", str(port), "--offset", str(offset)], root)
         else:
-            launch("video", py + ["-m", "sim.video_sender", "--loss", str(args.loss)], root)
+            sender = py + ["-m", "sim.video_sender", "--loss", str(args.loss)]
+            launch("video", sender, root)
 
         print(f"[模拟器] 5/6 启动假机械臂 ({arm_path})")
         arm_proc = launch("arm", py + ["-m", "sim.fake_arm", "--path", arm_path], root)
@@ -504,7 +525,12 @@ def run(args: argparse.Namespace) -> int:
                 print("[模拟器] 当前 Python 没有 tkinter，跳过控制面板；终端照常启动")
 
         print("[模拟器] 6/6 启动终端（关掉终端窗口会一起停止模拟器）")
-        terminal_proc = launch("terminal", [str(terminals), "--config", str(sim_conf)], root)
+        command = [str(terminals), "--config", str(sim_conf)]
+        if args.camera_demo:
+            command.append("--no-record")
+        if args.camera_d:
+            env = dict(env, RM_CAMERA_D="1")
+        terminal_proc = launch("terminal", command, root)
         while terminal_proc.poll() is None:
             time.sleep(0.2)
             if panel_proc is not None and panel_proc.poll() is not None:
@@ -533,6 +559,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="RM 模拟器一键启动")
     parser.add_argument("--seat", default=None, help="席位 1/3/4/6/101/103/104/106")
     parser.add_argument("--loss", default="0", help="图传模拟丢包率 0~1")
+    parser.add_argument("--camera-demo", type=Path, help="重装双路试播：工业相机 MJPEG，不录制比赛")
+    parser.add_argument("--camera-d", choices=("D1", "D2", "D3", "D5"), help="试播预编码 D 码流")
     parser.add_argument("--terminal", default=None, help="终端程序路径（默认包内的 rm_terminal）")
     parser.add_argument("--mosquitto", default=None, help="mosquitto 路径（默认包内或 PATH）")
     parser.add_argument("--no-panel", action="store_true", help="不启动 Tk 控制面板")

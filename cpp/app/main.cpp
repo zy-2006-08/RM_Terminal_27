@@ -32,6 +32,7 @@
 #endif
 
 #include "clock.h"
+#include "camera_frame.h"
 #include "config.h"
 #include "alert_voice.h"
 #include "controller_link.h"
@@ -615,6 +616,11 @@ int main(int argc, char* argv[])
 
     rm_terminal::Store store(cfg.stale_window_ms, cfg.event_history_capacity);
     rm_terminal::MqttIntake intake(store, cfg.mqtt_host, cfg.mqtt_port, cfg.self_robot_id);
+    const bool camera_demo = qEnvironmentVariableIntValue("RM_CAMERA_D") == 1 && replay_path.isEmpty() && no_record &&
+                             (cfg.self_robot_id == 1 || cfg.self_robot_id == 101) && cfg.mqtt_host == QStringLiteral("127.0.0.1") &&
+                             cfg.controller_serial.startsWith(QStringLiteral("tcp://127.0.0.1:"));
+    if (camera_demo)
+        intake.enableCameraDemo();
     QObject::connect(&intake, &rm_terminal::MqttIntake::diagnostic, [](const QString& text) { qInfo().noquote() << text;
     });
 
@@ -810,6 +816,30 @@ int main(int argc, char* argv[])
     dashboard.setReportsDirectory(reports);
     dashboard.attachReminders(&reminders);
     const rm_terminal::Role seat_role = rm_terminal::Seat::fromRobotId(cfg.self_robot_id) ? rm_terminal::Seat::fromRobotId(cfg.self_robot_id)->role() : rm_terminal::Role::Infantry;
+    QTimer camera_timeout;
+    if (!replay && seat_role == rm_terminal::Role::Hero)
+    {
+        camera_timeout.setSingleShot(true);
+        QObject::connect(&camera_timeout, &QTimer::timeout, &dashboard, [&dashboard] { dashboard.setCameraFrame({}); });
+        const auto display = [&dashboard, &camera_timeout](const QImage& image) {
+            if (!image.isNull())
+            {
+                dashboard.setCameraFrame(image);
+                camera_timeout.start(1500);
+            }
+        };
+        if (camera_demo)
+        {
+            auto* stream = new rm_terminal::CameraStream(display, &camera_timeout);
+            QObject::connect(&intake, &rm_terminal::MqttIntake::cameraPacket, stream,
+                             [stream](const QByteArray& block) { stream->push(block, rm_terminal::monotonic_now()); });
+        }
+        else
+            QObject::connect(&intake, &rm_terminal::MqttIntake::customBytes, &camera_timeout,
+                             [display, camera = rm_terminal::CameraFrame{}](const QByteArray& block) mutable {
+                                 display(camera.push(block, rm_terminal::monotonic_now()));
+                             });
+    }
     if (replay && seat_role == rm_terminal::Role::Commander)
     {
         std::vector<rm_terminal::WallFeed> feeds;

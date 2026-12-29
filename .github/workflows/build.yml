@@ -213,6 +213,8 @@ jobs:
           python -m sim.test_arm_protocol
           python -m sim.test_fake_arm_tcp
           python -m sim.test_run_simulator
+          python -m sim.test_camera_demo
+          python -m sim.test_camera_d
 
       # Starts mosquitto, link proxy, match server, video sender and the TCP
       # fake arm, then verifies MQTT via the proxy, UDP video, arm TCP frames

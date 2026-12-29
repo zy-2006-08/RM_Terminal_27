@@ -492,6 +492,26 @@ namespace rm_terminal
         update();
     }
 
+    void VideoPane::setInset(const QImage& image, const QString& label, const QString& hint)
+    {
+        if (inset_.cacheKey() == image.cacheKey() && inset_label_ == label && inset_hint_ == hint)
+            return;
+        inset_ = image;
+        inset_label_ = label;
+        inset_hint_ = hint;
+        if (inset_.isNull())
+            insetRect_ = QRect();
+        update();
+    }
+
+    void VideoPane::setMainLabel(const QString& label)
+    {
+        if (main_label_ == label)
+            return;
+        main_label_ = label;
+        update();
+    }
+
     void Dashboard::setVideoRotated(bool rotated)
     {
         info_video_pane_->setRotated(rotated);
@@ -636,7 +656,11 @@ namespace rm_terminal
         if (event->button() == Qt::LeftButton)
         {
             event->accept();
-            Q_EMIT clicked();
+            // 画中画小窗带「点击切换」时,点它只互换大小;主画面上的点击仍走原来的 clicked。
+            if (!inset_hint_.isEmpty() && insetRect_.contains(event->position().toPoint()))
+                Q_EMIT insetClicked();
+            else
+                Q_EMIT clicked();
             return;
         }
         QWidget::mousePressEvent(event);
@@ -699,6 +723,102 @@ namespace rm_terminal
             painter.setFont(theme::labelPx(13));
             painter.setPen(theme::kTextSecondary);
             painter.drawText(rect(), Qt::AlignCenter, status_);
+        }
+        // 两路同时在场时,大图左上角写清现在是谁(底盘 / 发射机构)。小窗不写,免得压住画面。
+        if (!main_label_.isEmpty() && height() >= 120)
+        {
+            const QFont chip_font = theme::labelPx(14, QFont::Bold);
+            const QRectF chip(12, 12, QFontMetrics(chip_font).horizontalAdvance(main_label_) + 24, 28);
+            const QPainterPath chip_path = theme::chamferPath(chip, 4);
+            painter.fillPath(chip_path, QColor(4, 8, 14, 196));
+            painter.setPen(QPen(theme::kBorderBright, 1));
+            painter.drawPath(chip_path);
+            painter.setFont(chip_font);
+            painter.setPen(theme::kTextPrimary);
+            painter.drawText(chip, Qt::AlignCenter, main_label_);
+        }
+        // 画中画小窗:全屏页贴右下角,不挡主画面左上角的字;信息页缩略图挪到右上角,给底部
+        // 那句「图传 / 点击放大」让位。小窗放不下时(窗口太小)整个不画,只留主画面预览。
+        insetRect_ = QRect();
+        if (!inset_.isNull() || !inset_label_.isEmpty() || !inset_hint_.isEmpty())
+        {
+            // 这一格有名字却还没画面(底盘图传没到):留一个写着名字的暗格,照样能点回去。
+            const qreal aspect = inset_.isNull() ? 16.0 / 9.0 : qreal(inset_.width()) / inset_.height();
+            const qreal margin = caption_ ? std::max<qreal>(4, std::round(width() * 0.02)) : 14;
+            const qreal bottom_room = caption_ && height() >= 40 ? 34 : 0;
+            const qreal avail_h = height() - bottom_room - 2 * margin;
+            qreal inset_h = std::min(avail_h, height() * (caption_ ? 0.46 : 0.32));
+            qreal inset_w = inset_h * aspect;
+            const qreal max_w = width() * (caption_ ? 0.32 : 0.30);
+            if (inset_w > max_w)
+            {
+                inset_w = max_w;
+                inset_h = inset_w / aspect;
+            }
+            // 信息页缩略窗只有 334×120 左右(1440×900 标准方案),小窗按高度和源图比例取,
+            // 下限放到 44×30,仍放不下才整个不画;底边永远在「图传 / 点击放大」说明条上方。
+            if (inset_w >= (caption_ ? 44 : 120) && inset_h >= (caption_ ? 30 : 60))
+            {
+                const QRectF box(width() - margin - inset_w, caption_ ? margin : height() - margin - inset_h, inset_w, inset_h);
+                insetRect_ = box.toAlignedRect();
+                const QPainterPath path = theme::chamferPath(box, 6);
+                painter.save();
+                painter.setClipPath(path);
+                painter.fillRect(box, theme::kVideoBackground);
+                painter.save();
+                if (rotated_)
+                {
+                    painter.translate(box.center());
+                    painter.rotate(180);
+                    painter.translate(-box.center());
+                }
+                // 小窗按铺满裁边画:第二路是用来看细节的,黑边只会把本来就不大的窗再缩小。
+                if (!inset_.isNull())
+                {
+                    if (qreal(inset_.width()) * inset_.height() > 2.0 * inset_w * inset_h)
+                    {
+                        const QImage scaled = inset_.scaled(box.size().toSize(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+                        painter.drawImage(QPointF(box.center().x() - scaled.width() / 2.0, box.center().y() - scaled.height() / 2.0), scaled);
+                    }
+                    else
+                    {
+                        const qreal scale = std::max(inset_w / inset_.width(), inset_h / inset_.height());
+                        const QSizeF size(inset_.width() * scale, inset_.height() * scale);
+                        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+                        painter.drawImage(QRectF(box.center().x() - size.width() / 2.0, box.center().y() - size.height() / 2.0, size.width(), size.height()), inset_);
+                    }
+                }
+                painter.restore();
+                const QFont inset_font = theme::labelPx(12, QFont::DemiBold);
+                const QFontMetrics metrics(inset_font);
+                const int label_w = inset_label_.isEmpty() ? 0 : metrics.horizontalAdvance(inset_label_);
+                const int hint_w = inset_hint_.isEmpty() ? 0 : metrics.horizontalAdvance(inset_hint_);
+                const bool fits = inset_h >= 36 && inset_w >= 56;
+                const bool room_for_label = fits && inset_label_.size() > 0 && label_w + 14 <= inset_w;
+                const bool room_for_hint = fits && inset_hint_.size() > 0 && hint_w + 14 <= inset_w - (room_for_label ? label_w + 10 : 0);
+                if (room_for_label || room_for_hint)
+                {
+                    QLinearGradient shade(0, box.bottom() - 22, 0, box.bottom());
+                    shade.setColorAt(0, QColor(0, 0, 0, 0));
+                    shade.setColorAt(1, QColor(0, 0, 0, 184));
+                    painter.fillRect(QRectF(box.left(), box.bottom() - 22, box.width(), 22), shade);
+                    painter.setFont(inset_font);
+                    const QRectF line(box.left() + 7, box.bottom() - 21, box.width() - 14, 18);
+                    if (room_for_label)
+                    {
+                        painter.setPen(Qt::white);
+                        painter.drawText(line, Qt::AlignLeft | Qt::AlignVCenter, inset_label_);
+                    }
+                    if (room_for_hint)
+                    {
+                        painter.setPen(QColor(255, 255, 255, 204));
+                        painter.drawText(line, Qt::AlignRight | Qt::AlignVCenter, inset_hint_);
+                    }
+                }
+                painter.restore();
+                painter.setPen(QPen(QColor(230, 237, 246, 200), 1.5));
+                painter.drawPath(path);
+            }
         }
         if (!caption_ || height() < 40)
             return;
@@ -1012,6 +1132,8 @@ namespace rm_terminal
         video_full_pane_->setToolTip(QStringLiteral("点击返回自动视图（致盲或强制图传时保持全屏）"));
         video_layout->addWidget(video_full_pane_, 1);
         QObject::connect(video_full_pane_, &VideoPane::clicked, this, &Dashboard::showInfoPage);
+        // 画中画小窗只在重装收到第二路图传时出现,点它和大图互换,不是返回。
+        QObject::connect(video_full_pane_, &VideoPane::insetClicked, this, &Dashboard::toggleCameraMain);
         if (wall_compact_)
         {
             wall_full_ = new VideoWall(VideoWall::Mode::Full, video_page_);
@@ -1763,9 +1885,51 @@ namespace rm_terminal
             // copy to both panes costs no second deep copy.
             const QByteArray frame = video->latestFrame();
             const QImage owned = frame_to_image(frame, video->frameWidth(), video->frameHeight()).copy();
-            apply_frame(info_video_pane_, video_full_pane_, owned);
+            chassis_frame_ = owned;
+            showFeeds();
         }
         setVideoStatus(video->online() ? QStringLiteral("等待画面") : QStringLiteral("图传 %1").arg(video->state()));
+    }
+
+    void Dashboard::setCameraFrame(const QImage& image)
+    {
+        // 第二路只给重装;没收到过画面(空图)时什么都不做,界面和没有第二路时一模一样。
+        if (role_ != Role::Hero || (image.isNull() && camera_frame_.isNull() && !camera_main_))
+            return;
+        // 掉线(空图):清掉第二路;大图正切在第二路上就回退到底盘主画面。
+        if (image.isNull())
+            camera_main_ = false;
+        camera_frame_ = image;
+        showFeeds();
+    }
+
+    void Dashboard::toggleCameraMain()
+    {
+        if (camera_frame_.isNull())
+            return;
+        camera_main_ = !camera_main_;
+        showFeeds();
+    }
+
+    void Dashboard::showFeeds()
+    {
+        // 两页的大图一次铺好:默认底盘,互换后是发射机构;第二路在场时再叠画中画。
+        const bool dual = !camera_frame_.isNull();
+        const bool swapped = dual && camera_main_;
+        apply_frame(info_video_pane_, video_full_pane_, swapped ? camera_frame_ : chassis_frame_);
+        const QImage second = dual ? (swapped ? chassis_frame_ : camera_frame_) : QImage();
+        const QString second_label = dual ? (swapped ? QStringLiteral("底盘") : QStringLiteral("发射机构")) : QString();
+
+        // 信息页缩略窗和放大页同一种构图,才是真的预览;缩略图不带「点击切换」,整格点了就是放大。
+        info_video_pane_->setInset(second, second_label);
+
+        // 图传页:主画面 + 画中画小窗;两个视角的名字写在各自画面上。
+        video_full_pane_->setInset(second, second_label, dual ? QStringLiteral("点击切换") : QString());
+        video_full_pane_->setMainLabel(dual ? (swapped ? QStringLiteral("发射机构") : QStringLiteral("底盘")) : QString());
+        const QString full_tip = dual ? QStringLiteral("点击主画面返回信息页 · 点击小窗切换大小")
+                                      : QStringLiteral("点击返回自动视图（致盲或强制图传时保持全屏）");
+        if (video_full_pane_->toolTip() != full_tip)
+            video_full_pane_->setToolTip(full_tip);
     }
 
     void Dashboard::setVideoStatus(const QString& status)

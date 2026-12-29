@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -2390,7 +2391,62 @@ def _on_message(client, userdata, message):
         userdata.note_km(m)
 
 
+def camera_tails(mjpeg: bytes):
+    # 试播脚本输出连续 JPEG；只循环完整且能在 50 片内发完的帧。
+    frames = [part + b"\xff\xd9" for part in mjpeg.split(b"\xff\xd9")[:-1]
+              if part.startswith(b"\xff\xd8") and len(part) + 2 <= 9000]
+    if not frames:
+        print("[server] 工业相机没有可发送的 JPEG 帧", file=sys.stderr)
+        while True:
+            yield bytes(187)
+    seq = 0
+    while True:
+        for frame in frames:
+            count = (len(frame) + 179) // 180
+            for index in range(count):
+                header = struct.pack(">2sHBH", b"C1", seq, index, len(frame))
+                yield header + frame[index * 180:(index + 1) * 180].ljust(180, b"\0")
+            # 至少占 10 个 tick；大帧发完再取下一帧，不追赶。
+            for _ in range(count, 10):
+                yield bytes(187)
+            seq = (seq + 1) & 0xFFFF
+
+
+def feedback_block(joints, flag, intel, camera=None) -> bytes:
+    payload = feedback_payload(joints, flag)
+    if intel is not None:
+        payload = payload.ljust(32, b"\0") + intel
+    if camera is not None:
+        payload = payload.ljust(113, b"\0") + next(camera)
+    return payload
+
+
+def camera_d_block(packet, joints, flag, intel):
+    block = bytearray(packet)
+    if block[0] & 1:
+        block[8:33] = feedback_payload(joints, flag)
+    if block[0] & 2 and intel is not None:
+        block[33:114] = intel
+    return bytes(block)
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--camera-demo", type=Path)
+    parser.add_argument("--camera-d", choices=("D1", "D2", "D3", "D5"))
+    args = parser.parse_args()
+    camera = None
+    if args.camera_d:
+        if not args.camera_demo or _SELF_LOCAL_ID != 1:
+            parser.error("D 试播需重装席位和预编码文件")
+        from sim.camera_d import DelayedLink, link_name, packets, split_frames
+        try:
+            link = link_name()
+        except ValueError as exc:
+            parser.error(str(exc))
+        camera = packets(split_frames(args.camera_demo.read_bytes(), args.camera_d), args.camera_d)
+    elif args.camera_demo and _SELF_LOCAL_ID == 1:
+        camera = camera_tails(args.camera_demo.read_bytes())
     match = SimulatedMatch()
     match.car_online = True
     match.arm_joints = None
@@ -2819,10 +2875,17 @@ def main() -> int:
 
     stop = threading.Event()
 
-    def loop(period: float, fn) -> None:
+    def loop(period: float, fn, strict=False) -> None:
         due = time.monotonic()
         while not stop.is_set():
             fn()
+            if strict:
+                # 分段等待，减少 macOS 长定时器的唤醒偏差；从发送完成起算，不补包。
+                due = time.monotonic() + period
+                while (remaining := due - time.monotonic()) > 0:
+                    if stop.wait(remaining * 0.8 if remaining > 0.001 else remaining):
+                        return
+                continue
             due += period
             delay = due - time.monotonic()
             if delay > 0:
@@ -2845,6 +2908,11 @@ def main() -> int:
             else [round(value, 1) for value in match.arm_joints],
         }))
 
+    def publish_block(payload):
+        _publish(client, T_CUSTOM_BYTE_BLOCK, pb.CustomByteBlock(data=payload))
+
+    delayed = DelayedLink(link, publish_block, stop) if args.camera_d and link != "ideal" else None
+
     def send_arm_feedback() -> None:
         # 2027：车经 0x0310 把机械臂姿态回传给终端，终端转给控制器。跟随模式下车报一个自己
         # 在动的姿态，控制器收到标志 2 就会跟着车走；平时报它正在跟随的那个姿态。
@@ -2856,13 +2924,18 @@ def main() -> int:
         else:
             joints = match.arm_joints or [0.0] * 6
             flag = 1
-        payload = feedback_payload(joints, flag)
         # 雷达情报只发给有操作手终端的车(重装、步兵);指挥手要等官方组网答疑。
-        if _SELF_LOCAL_ID in (1, 3, 4):
-            intel = match.radar_intel_packet()
-            if intel is not None:
-                payload = payload.ljust(32, b"\0") + intel
-        _publish(client, T_CUSTOM_BYTE_BLOCK, pb.CustomByteBlock(data=payload))
+        if args.camera_d:
+            packet = next(camera)
+            intel = match.radar_intel_packet() if packet[0] & 2 else None
+            payload = camera_d_block(packet, joints, flag, intel)
+        else:
+            intel = match.radar_intel_packet() if _SELF_LOCAL_ID in (1, 3, 4) else None
+            payload = feedback_block(joints, flag, intel, camera)
+        if delayed:
+            delayed.send(payload)
+        else:
+            publish_block(payload)
 
     def send_game_status() -> None:
         stage, remain = match.stage()
@@ -3140,7 +3213,7 @@ def main() -> int:
     workers = [
         # 50Hz 云台/自瞄/目标状态:雷达的「被标记」就来自这里的 target_locked(以前没人调,模拟器从不标记)。
         threading.Thread(target=loop, args=(1 / 50, match.tick_fast), daemon=True),
-        threading.Thread(target=loop, args=(1 / 10, send_arm_feedback), daemon=True),
+        threading.Thread(target=loop, args=(1 / 50 if camera else 1 / 10, send_arm_feedback, camera is not None), daemon=True),
         threading.Thread(target=loop, args=(1 / 5, send_game_status), daemon=True),
         threading.Thread(target=loop, args=(1 / 10, send_dynamic), daemon=True),
         threading.Thread(target=loop, args=(1.0, send_module), daemon=True),
@@ -3160,6 +3233,8 @@ def main() -> int:
         threading.Thread(target=loop, args=(1 / 20, send_events), daemon=True),
         threading.Thread(target=loop, args=(1 / 10, send_arm_echo), daemon=True),
     ]
+    if delayed:
+        workers.append(threading.Thread(target=delayed.run, daemon=True))
     for w in workers:
         w.start()
 
